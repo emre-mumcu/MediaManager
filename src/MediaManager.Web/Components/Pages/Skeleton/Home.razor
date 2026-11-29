@@ -12,35 +12,22 @@
 
 @if (_continueWatching is { Count: > 0 })
 {
-    <section class="mb-5" aria-labelledby="continue-heading">
-        <h2 id="continue-heading" class="h5 mb-3">Devam Et</h2>
-        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3">
-            @foreach (var item in _continueWatching)
-            {
-                <div class="col">
-                    <a class="card h-100 text-decoration-none" href="items/@item.ItemId">
-                        @if (item.ThumbVersion is { } version)
-                        {
-                            <img class="card-img-top" src="api/img/@item.ItemId/thumb?v=@version" alt="" loading="lazy" />
-                        }
-                        @* Doluluk çalışma zamanında hesaplanır; yalnızca CSS custom property olarak verilir (CLAUDE.md §6). *@
-                        <div class="mm-resume-bar w-100 rounded-0" role="progressbar" aria-label="İzlenen" aria-valuenow="@item.ProgressPercent" aria-valuemin="0" aria-valuemax="100" style="--mm-progress: @(item.ProgressPercent)%"></div>
-                        <div class="card-body p-2">
-                            <div class="small fw-semibold text-truncate">@item.Title</div>
-                            <div class="small text-body-secondary">Kaldığın yer @DisplayFormat.Duration(item.Position)</div>
-                        </div>
-                    </a>
-                </div>
-            }
-        </div>
-    </section>
+    <Shelf Title="Devam Et" HeadingId="continue-heading" Shape="CardShape.Thumb">
+        @foreach (var item in _continueWatching)
+        {
+            <MediaTile Href="@($"items/{item.ItemId}")" Title="@item.Title" Shape="CardShape.Thumb"
+                       ImageUrl="@(item.ThumbVersion is { } version ? $"api/img/{item.ItemId}/thumb?v={version}" : null)"
+                       Meta="@($"Kaldığın yer {DisplayFormat.Duration(item.Position)}")"
+                       ProgressPercent="item.ProgressPercent" IsOffline="item.IsOffline" ShowPlayOverlay="true" />
+        }
+    </Shelf>
 }
 
 <h1 class="h3 mb-4">Kütüphaneler</h1>
 
 @if (_libraries is { Count: 0 })
 {
-    <p class="text-body-secondary">Henüz kütüphane yok. Aşağıdan bir klasör ekleyerek başlayın.</p>
+    <EmptyState Icon="bi-collection-play" Title="Henüz kütüphane yok" Description="Aşağıdan bir klasör ekleyerek başlayın." />
 }
 else if (_libraries is not null)
 {

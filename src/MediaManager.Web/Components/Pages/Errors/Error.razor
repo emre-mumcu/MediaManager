@@ -1,0 +1,40 @@
+@page "/error"
+@page "/error/{StatusCode:int}"
+@layout ErrorLayout
+@inject IStringLocalizer<UiText> T
+
+@* Merkezi hata sayfası (CLAUDE.md §4): işlenmeyen istisnalar (UseExceptionHandler) ve 404 dışındaki durum kodları.
+   Kullanıcıya yığın izi veya iç ayrıntı gösterilmez; yalnızca loglardaki kayda karşılık gelen korelasyon kimliği
+   gösterilir. Düzen veritabanına erişmez: hata veritabanından kaynaklansa da sayfa çizilebilir. *@
+<PageTitle>@T["Error.Title"]</PageTitle>
+
+<EmptyState Icon="bi-exclamation-octagon" Title="@T["Error.Title"]" Description="@T["Error.Text"]" HeadingLevel="1">
+    <Actions>
+        <a class="btn btn-mm rounded-pill px-4" href="">@T["Error.BackHome"]</a>
+    </Actions>
+</EmptyState>
+
+<dl class="d-flex flex-wrap justify-content-center gap-3 small text-body-secondary">
+    @if (StatusCode is { } statusCode)
+    {
+        <div class="d-flex gap-1">
+            <dt class="fw-normal">@T["Error.StatusCode"]:</dt>
+            <dd class="mb-0"><code>@statusCode.ToString(CultureInfo.InvariantCulture)</code></dd>
+        </div>
+    }
+    @if (HttpContext?.TraceIdentifier is { Length: > 0 } errorId)
+    {
+        <div class="d-flex gap-1">
+            <dt class="fw-normal">@T["Error.Id"]:</dt>
+            <dd class="mb-0"><code>@errorId</code></dd>
+        </div>
+    }
+</dl>
+
+@code {
+    [Parameter]
+    public int? StatusCode { get; set; }
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+}

@@ -1,0 +1,13 @@
+@page "/not-found"
+@page "/error/404"
+@inject IStringLocalizer<UiText> T
+
+@* Bulunamadı sayfası: Router'ın NotFoundPage'i (Navigation.NotFound()) ve eşleşmeyen sayfa adresleri için
+   durum kodu yeniden yürütmesinin (/error/404) hedefi. Yanıt kodu 404 kalır. *@
+<PageTitle>@T["Error.NotFoundTitle"]</PageTitle>
+
+<EmptyState Icon="bi-signpost-split" Title="@T["Error.NotFoundTitle"]" Description="@T["Error.NotFoundText"]" HeadingLevel="1">
+    <Actions>
+        <a class="btn btn-mm rounded-pill px-4" href="">@T["Error.BackHome"]</a>
+    </Actions>
+</EmptyState>

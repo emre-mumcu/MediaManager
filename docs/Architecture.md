@@ -156,7 +156,7 @@ MediaManager/
 │  │  └─ Security/                    # DataProtectionSetup, CertificateGenerator
 │  └─ MediaManager.Web/
 │     ├─ Program.cs
-│     ├─ Hosting/                     # StorageOptions, AppPathsResolver, LocalSettings, HostingSetup, NetworkOptions, PortSelector, TcpPortProbe, KestrelSetup, WindowsServiceSetup
+│     ├─ Hosting/                     # StorageOptions, AppPathsResolver, LocalSettings, HostingSetup, NetworkOptions, PortSelector, TcpPortProbe, KestrelSetup, WindowsServiceSetup, ErrorPages
 │     ├─ Logging/                     # LoggingSetup, SensitivePropertyMasker, CorrelationIdMiddleware
 │     ├─ Security/                    # LocalNetworkPolicy, ServerIpv6Prefixes, LocalNetworkOnlyMiddleware, SetupGateMiddleware, ...
 │     ├─ Cli/                         # ResetAdminCommand
@@ -166,8 +166,9 @@ MediaManager/
 │     ├─ Components/
 │     │  ├─ App.razor · Routes.razor · _Imports.razor
 │     │  ├─ Pages/Skeleton/           # Phase 3 geçici sayfaları (ADR-0027); İB 4.6'da kaldırılır
-│     │  ├─ Layout/                   # MainLayout (sidebar, üst çubuk, alt gezinme, offcanvas), LibraryNavLinks, LanguagePicker, ThemePicker, SidebarState, NavIcons
-│     │  ├─ Shared/                   # PosterCard, Shelf, ProgressBar, EmptyState, OfflineBadge, Toasts
+│     │  ├─ Pages/Errors/             # NotFound (/not-found, /error/404), Error (/error, /error/{kod}; ErrorLayout)
+│     │  ├─ Layout/                   # MainLayout (sidebar, üst çubuk, alt gezinme, offcanvas), ErrorLayout (veritabanısız), LibraryNavLinks, LanguagePicker, ThemePicker, SidebarState, NavIcons
+│     │  ├─ Shared/                   # MediaTile, Shelf, CardGrid, ProgressBar, EmptyState, OfflineBadge, Toast, CardShape
 │     │  ├─ Account/                  # Login, TwoFactor, Register, ForcedPasswordChange, Security, ...
 │     │  ├─ Setup/                    # İlk kurulum sihirbazı
 │     │  ├─ Home/ · Libraries/ · Movies/ · Shows/ · Photos/ · Player/ · Search/ · Me/
@@ -491,7 +492,17 @@ Renkler yalnızca `Styles/_tokens.scss` dosyasındadır; marka değişikliği te
 - **Oynatıcı:** Siyah tam ekran. Kontroller 3 saniye hareketsizlikten sonra gizlenir. Altta zaman çubuğu ve kontroller, üstte geri ve başlık. Sağdan açılan panelde ses, altyazı, kalite ve hız seçenekleri. "İntro'yu Atla" düğmesi ve "Sıradaki Bölüm" kartı (son 30 saniye).
 - **Fotoğraflar:** Ay ve yıl başlıkları yapışkan (sticky) olarak kalır. Kare ızgara görünümü (sabit oran, `object-fit: cover`) ve sayfa kaydırıldıkça yükleme. Görüntüleyici: siyah zemin, ok tuşları ve kaydırma ile gezinme, alttan açılan EXIF paneli, slayt gösterisi.
 - **Yönetim paneli:** Aynı kabuk, daha yoğun düzen. İstatistik kartları, tablolar, iş ilerleme çubukları. Medya kaynakları sayfasında her klasör için durum rozeti (Çevrimiçi / Çevrimdışı / Erişim Yok).
-- **Durumlar:** Yüklenirken skeleton (Bootstrap placeholder), boş içerik için illüstrasyonsuz sade boş durum ekranı, hatalar için toast mesajları, çevrimdışı içerikte posterde gri filtre ve "Çevrimdışı" rozeti.
+- **Durumlar:**
+  - Boş içerik için illüstrasyonsuz sade boş durum ekranı (`EmptyState`).
+  - Bilgi ve başarı bildirimleri için toast (`Toast`): sunucuda görünür çizilir, `shell.js` 6 sn sonra kapatır, fare ya da odak üzerindeyken bekler. Hatalar toast ile değil, ilgili formun yanında gösterilir (kalıcı ve okunabilir olsun diye).
+  - Çevrimdışı içerikte gri filtre ve "Çevrimdışı" rozeti (`OfflineBadge`). Öğenin çevrimiçi bir klasörde mevcut dosyası yoksa `MediaCard.IsOffline` değeri doğrudur.
+  - Yüklenme iskeleti (Bootstrap placeholder) henüz yok: Static SSR sayfaları akış (streaming) kullanmadığı için yükleme ara durumu oluşmuyor. İlk akışlı veya interaktif sayfayla birlikte eklenecek.
+- **Hata sayfaları (İB 4.5, CLAUDE.md §4):**
+  - İşlenmeyen istisna `UseExceptionHandler("/error")` ile yakalanır. Kullanıcı yalnızca yerelleştirilmiş mesajı ve korelasyon kimliğini görür; yığın izi loga yazılır.
+  - `ErrorLayout` veritabanına erişmez. Hata veritabanından kaynaklansa bile hata sayfası çizilebilir.
+  - Eşleşmeyen sayfa adresleri `/error/{kod}` adresine yeniden yürütülür; 404 için kabuk içindeki `NotFound` sayfası gösterilir. Bu yalnızca tarayıcı sayfa isteklerinde (GET/HEAD, `Accept: text/html`) olur; `/api`, `/health` ve framework yolları kendi gövdesiz durum kodlarını korur.
+  - `UseRouting()` hata ara katmanlarından sonra açıkça çağrılır, aksi halde yeniden yürütme uç noktayı yeniden seçemez.
+  - `X-Correlation-ID` başlığı `OnStarting` ile yeniden yazılır, çünkü hata işleyicisi yanıt başlıklarını temizler.
 
 Tema sınıfları onaylı maketten (`docs/design/gece-seansi/`) `Styles/theme/` klasörüne taşınmıştır:
 - Kabuk: `.mm-shell`, `.mm-sidebar`, `.mm-nav-link`, `.mm-topbar`, `.mm-bottom-nav`.

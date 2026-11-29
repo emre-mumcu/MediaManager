@@ -6,8 +6,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MediaManager.Application.Media;
 
-/// <summary>Liste kartı. Görsel sürümleri <c>/api/img/...?v=</c> için kullanılır; görsel yoksa <c>null</c>.</summary>
-public sealed record MediaCard(Guid Id, string Title, int? Year, MediaItemKind Kind, int? PosterVersion, int? ThumbVersion);
+/// <summary>
+/// Liste kartı. Görsel sürümleri <c>/api/img/...?v=</c> için kullanılır; görsel yoksa <c>null</c>.
+/// <c>IsOffline</c>: öğenin oynatılabilir dosyası yok (dosyaların hiçbiri çevrimiçi bir klasörde mevcut değil; ADR-0028 D6).
+/// </summary>
+public sealed record MediaCard(Guid Id, string Title, int? Year, MediaItemKind Kind, int? PosterVersion, int? ThumbVersion, bool IsOffline);
 
 public sealed record StreamDetails(
     MediaStreamType Type,
@@ -67,7 +70,9 @@ public sealed class MediaQueries(IMediaDbContext db)
                 item.Year,
                 item.Kind,
                 db.Artworks.Where(a => a.MediaItemId == item.Id && a.Type == ArtworkType.Poster).Select(a => (int?)a.Version).FirstOrDefault(),
-                db.Artworks.Where(a => a.MediaItemId == item.Id && a.Type == ArtworkType.Thumb).Select(a => (int?)a.Version).FirstOrDefault()))
+                db.Artworks.Where(a => a.MediaItemId == item.Id && a.Type == ArtworkType.Thumb).Select(a => (int?)a.Version).FirstOrDefault(),
+                !item.Files.Any(file => file.State == MediaFileState.Present
+                    && db.LibraryFolders.Any(folder => folder.Id == file.LibraryFolderId && folder.Status == SourceStatus.Online))))
             .ToListAsync(cancellationToken);
     }
 

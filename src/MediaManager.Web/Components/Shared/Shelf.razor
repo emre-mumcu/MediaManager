@@ -1,0 +1,34 @@
+@* Yatay kaydırmalı şerit (scroll-snap). Kartlar bağlantı olduğundan klavyeyle gezilir; odaklanan kart görünür alana kayar. *@
+<section class="mb-2" aria-labelledby="@HeadingId">
+    <div class="mm-shelf-head">
+        <h2 id="@HeadingId">@Title</h2>
+        @if (MoreHref is not null && MoreText is not null)
+        {
+            <a href="@MoreHref">@MoreText</a>
+        }
+    </div>
+    <div class="mm-shelf @CardShapes.LayoutClass(Shape)">
+        @ChildContent
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    /// <summary>Başlığın sayfada benzersiz kimliği (bölümün erişilebilir adı).</summary>
+    [Parameter, EditorRequired]
+    public string HeadingId { get; set; } = string.Empty;
+
+    [Parameter]
+    public CardShape Shape { get; set; } = CardShape.Poster;
+
+    [Parameter]
+    public string? MoreHref { get; set; }
+
+    [Parameter]
+    public string? MoreText { get; set; }
+
+    [Parameter, EditorRequired]
+    public RenderFragment? ChildContent { get; set; }
+}

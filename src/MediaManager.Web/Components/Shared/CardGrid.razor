@@ -1,0 +1,12 @@
+@* Kart ızgarası: sütun sayısı ekran genişliğine ve kart biçimine göre otomatik (.mm-card-grid). *@
+<div class="mm-card-grid @CardShapes.LayoutClass(Shape)">
+    @ChildContent
+</div>
+
+@code {
+    [Parameter]
+    public CardShape Shape { get; set; } = CardShape.Poster;
+
+    [Parameter, EditorRequired]
+    public RenderFragment? ChildContent { get; set; }
+}

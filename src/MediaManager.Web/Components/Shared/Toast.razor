@@ -1,0 +1,26 @@
+@inject IStringLocalizer<UiText> T
+
+@* Bildirim (Bootstrap toast). Sunucuda görünür olarak çizilir; JavaScript olmadan da kapatma düğmesiyle çalışır.
+   shell.js, data-mm-autohide taşıyan bildirimleri birkaç saniye sonra kapatır. Hatalar bildirime değil,
+   ilgili formun yanına yazılır; bildirim yalnızca bilgi ve başarı içindir. *@
+<div class="toast-container position-fixed end-0 p-3 mm-toast-container">
+    <div class="toast show align-items-center @(Variant == ToastVariant.Success ? "text-bg-success" : "text-bg-dark")"
+         role="status" aria-live="polite" aria-atomic="true" data-mm-autohide>
+        <div class="d-flex">
+            <div class="toast-body d-flex align-items-center gap-2">
+                <i class="bi @(Variant == ToastVariant.Success ? "bi-check-circle" : "bi-info-circle")" aria-hidden="true"></i>
+                @Message
+            </div>
+            <button type="button" class="btn-close me-2 m-auto @(Variant == ToastVariant.Success ? null : "btn-close-white")"
+                    data-bs-dismiss="toast" aria-label="@T["Common.Close"]"></button>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Message { get; set; } = string.Empty;
+
+    [Parameter]
+    public ToastVariant Variant { get; set; } = ToastVariant.Info;
+}

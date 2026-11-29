@@ -3,6 +3,7 @@ using MediaManager.Testing;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace MediaManager.Web.Tests.Infrastructure;
@@ -21,6 +22,7 @@ public sealed class MediaManagerWebFactory : WebApplicationFactory<Program>
 
     private readonly TemporaryDirectory _dataRoot = new("mm-web-");
     private readonly Dictionary<string, string?> _settings = [];
+    private readonly List<Action<IServiceCollection>> _serviceOverrides = [];
 
     public string DataRoot => _dataRoot.Path;
 
@@ -28,6 +30,13 @@ public sealed class MediaManagerWebFactory : WebApplicationFactory<Program>
     public MediaManagerWebFactory WithSetting(string key, string? value)
     {
         _settings[key] = value;
+        return this;
+    }
+
+    /// <summary>Uygulamanın servis kayıtlarından sonra çalışır (ör. hata senaryosu için servis değiştirme). İstemciden önce çağrılmalıdır.</summary>
+    public MediaManagerWebFactory WithServices(Action<IServiceCollection> configure)
+    {
+        _serviceOverrides.Add(configure);
         return this;
     }
 
@@ -41,6 +50,13 @@ public sealed class MediaManagerWebFactory : WebApplicationFactory<Program>
         }
 
         builder.ConfigureServices(services => services.AddSingleton<IStartupFilter, TestRemoteAddressStartupFilter>());
+        builder.ConfigureTestServices(services =>
+        {
+            foreach (var configure in _serviceOverrides)
+            {
+                configure(services);
+            }
+        });
     }
 
     protected override void Dispose(bool disposing)

@@ -40,11 +40,18 @@ try
         await scope.ServiceProvider.GetRequiredService<DatabaseMigrator>().MigrateAsync(app.Lifetime.ApplicationStopping);
     }
 
-    // Sıra: korelasyon kimliği → istek logu → yerel ağ kısıtı (reddedilen istekler de loglanır).
+    // Sıra: korelasyon kimliği → istek logu → hata sayfası → yerel ağ kısıtı (reddedilen istekler de loglanır;
+    // reddedilen istekler hata sayfasına çevrilmez) → kültür → durum kodu sayfaları.
     app.UseMiddleware<CorrelationIdMiddleware>();
     app.UseSerilogRequestLogging();
+    app.UseMediaManagerExceptionHandler();
     app.UseMiddleware<LocalNetworkOnlyMiddleware>();
     app.UseRequestLocalization();
+    app.UseMediaManagerStatusCodePages();
+
+    // Yönlendirme açıkça buradadır: hata ve durum kodu sayfalarının yeniden yürütmesi uç noktayı yeniden seçebilsin
+    // (örtük UseRouting en başta çalışır ve yeniden yürütmede tekrar çalışmaz).
+    app.UseRouting();
     app.UseAntiforgery();
 
     app.MapStaticAssets();

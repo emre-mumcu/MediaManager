@@ -1,0 +1,12 @@
+@inherits LayoutComponentBase
+@inject IConfiguration Configuration
+
+@* Hata sayfası düzeni: kabuğun aksine veritabanına erişmez (kütüphane menüsü yok), böylece hata veritabanından
+   kaynaklansa da çizilebilir. *@
+<main id="main-content" class="mm-content pt-5" tabindex="-1">
+    <a class="mm-brand justify-content-center mb-4" href="">
+        <i class="bi bi-play-btn-fill" aria-hidden="true"></i>
+        <span>@Configuration["MediaManager:ProductName"]</span>
+    </a>
+    @Body
+</main>

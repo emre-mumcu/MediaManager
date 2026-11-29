@@ -1,5 +1,7 @@
 using MediaManager.Application.Abstractions;
 using MediaManager.Domain.Artworks;
+using MediaManager.Domain.Libraries;
+using MediaManager.Domain.Media;
 using MediaManager.Domain.Playback;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -13,7 +15,8 @@ namespace MediaManager.Application.Playback;
 /// <param name="ThumbVersion">Yatay görsel sürümü (<c>/api/img/.../thumb?v=</c>); yoksa <c>null</c>.</param>
 /// <param name="Position">Kaldığı yer.</param>
 /// <param name="ProgressPercent">İzlenen yüzde (0–100).</param>
-public sealed record ContinueWatchingItem(Guid ItemId, string Title, int? Year, int? ThumbVersion, TimeSpan Position, int ProgressPercent);
+/// <param name="IsOffline">Oynatılabilir dosyası şu an yok (kaynak bağlı değil; ADR-0028 D6).</param>
+public sealed record ContinueWatchingItem(Guid ItemId, string Title, int? Year, int? ThumbVersion, TimeSpan Position, int ProgressPercent, bool IsOffline);
 
 /// <summary>Bir öğenin kullanıcıya özel oynatma durumu.</summary>
 public sealed record PlaybackState(TimeSpan ResumePosition, bool IsPlayed, int PlayCount);
@@ -88,6 +91,8 @@ public sealed class PlaybackProgressService(
                     data.PositionTicks,
                     Duration = item.Files.Max(f => f.DurationTicks),
                     Thumb = db.Artworks.Where(a => a.MediaItemId == item.Id && a.Type == ArtworkType.Thumb).Select(a => (int?)a.Version).FirstOrDefault(),
+                    IsOffline = !item.Files.Any(file => file.State == MediaFileState.Present
+                        && db.LibraryFolders.Any(folder => folder.Id == file.LibraryFolderId && folder.Status == SourceStatus.Online)),
                 })
             .Take(ContinueWatchingLimit)
             .ToListAsync(cancellationToken);
@@ -99,7 +104,8 @@ public sealed class PlaybackProgressService(
                 row.Year,
                 row.Thumb,
                 TimeSpan.FromTicks(row.PositionTicks),
-                row.Duration is > 0 ? (int)Math.Clamp(Math.Round(100.0 * row.PositionTicks / row.Duration.Value), 0, 100) : 0))
+                row.Duration is > 0 ? (int)Math.Clamp(Math.Round(100.0 * row.PositionTicks / row.Duration.Value), 0, 100) : 0,
+                row.IsOffline))
             .ToList();
     }
 }

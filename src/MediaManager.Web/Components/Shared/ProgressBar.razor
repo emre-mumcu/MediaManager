@@ -1,0 +1,31 @@
+@using System.Globalization
+@inject IStringLocalizer<UiText> T
+
+@* İlerleme çubuğu. Doluluk yalnızca CSS custom property ile verilir (CLAUDE.md §6). Değer kültürden bağımsız
+   biçimlenir: Türkçe/Almanca ondalık virgülü CSS'i bozardı. *@
+<div class="@(Variant == ProgressBarVariant.Overlay ? "mm-progress" : "mm-resume-bar") @Class" role="progressbar"
+     aria-label="@(Label ?? T["ProgressBar.Watched"])" aria-valuemin="0" aria-valuemax="100"
+     aria-valuenow="@Math.Round(_percent).ToString(CultureInfo.InvariantCulture)"
+     style="--mm-progress: @(_percent.ToString("0.##", CultureInfo.InvariantCulture))%"></div>
+
+@code {
+    private double _percent;
+
+    /// <summary>0–100 arası; dışındaki değerler sınırlanır.</summary>
+    [Parameter, EditorRequired]
+    public double Percent { get; set; }
+
+    /// <summary>Erişilebilir ad; verilmezse "İzlenen".</summary>
+    [Parameter]
+    public string? Label { get; set; }
+
+    [Parameter]
+    public ProgressBarVariant Variant { get; set; } = ProgressBarVariant.Overlay;
+
+    /// <summary>Ek Bootstrap sınıfları (ör. <c>w-100</c>).</summary>
+    [Parameter]
+    public string? Class { get; set; }
+
+    protected override void OnParametersSet() =>
+        _percent = double.IsFinite(Percent) ? Math.Clamp(Percent, 0, 100) : 0;
+}

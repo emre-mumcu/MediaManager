@@ -1,0 +1,68 @@
+@* Medya kartı (MediaTile) (ADR-0028 D3, D6): poster (2:3), yatay (16:9) veya kare. Görsel süs niteliğindedir (alt=""),
+   kartın erişilebilir adı başlıktır. Görsel yoksa türe uygun ikonlu bir zemin gösterilir. *@
+<a class="@(IsOffline ? $"{CardShapes.CardClass(Shape)} mm-offline" : CardShapes.CardClass(Shape))" href="@Href">
+    <div class="mm-art">
+        @if (ImageUrl is not null)
+        {
+            <img src="@ImageUrl" alt="" loading="lazy" decoding="async" />
+        }
+        else
+        {
+            <div class="mm-art-fallback" aria-hidden="true"><i class="bi @FallbackIcon"></i></div>
+        }
+        @if (IsOffline)
+        {
+            <OfflineBadge />
+        }
+        else if (ShowPlayOverlay)
+        {
+            <div class="mm-play-overlay" aria-hidden="true"><span><i class="bi bi-play-fill"></i></span></div>
+        }
+        @if (ProgressPercent is { } percent)
+        {
+            <ProgressBar Percent="percent" />
+        }
+    </div>
+    <div class="mm-card-title" title="@Title">@Title</div>
+    @if (Meta is not null)
+    {
+        <div class="mm-card-meta">@Meta</div>
+    }
+</a>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Href { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    /// <summary>Başlığın altındaki ikincil satır (yıl, süre, kalan süre...).</summary>
+    [Parameter]
+    public string? Meta { get; set; }
+
+    /// <summary>Uygulama içi görsel adresi (<c>api/img/...</c>); yoksa ikonlu zemin.</summary>
+    [Parameter]
+    public string? ImageUrl { get; set; }
+
+    [Parameter]
+    public CardShape Shape { get; set; } = CardShape.Poster;
+
+    /// <summary>İzleme yüzdesi; verilirse görselin altında ilerleme çubuğu çizilir.</summary>
+    [Parameter]
+    public double? ProgressPercent { get; set; }
+
+    [Parameter]
+    public bool IsOffline { get; set; }
+
+    /// <summary>Üzerine gelince oynat simgesi (Devam Et gibi doğrudan oynatma kartları).</summary>
+    [Parameter]
+    public bool ShowPlayOverlay { get; set; }
+
+    private string FallbackIcon => Shape switch
+    {
+        CardShape.Square => "bi-image",
+        CardShape.Thumb => "bi-camera-video",
+        _ => "bi-film",
+    };
+}

@@ -52,9 +52,9 @@
             </div>
             <ValidationSummary class="text-danger mt-2" />
         </EditForm>
-        @if (_message is not null)
+        @if (_message is not null && _messageIsError)
         {
-            <div class="alert @(_messageIsError ? "alert-danger" : "alert-info") mt-3" role="status">@_message</div>
+            <div class="alert alert-danger mt-3" role="alert">@_message</div>
         }
     </div>
     <div class="col-lg-6">
@@ -86,31 +86,23 @@
 <h2 class="h6 text-uppercase text-body-secondary">İçerik</h2>
 @if (_items is { Count: 0 })
 {
-    <p class="text-body-secondary">Bu kütüphanede henüz öğe yok. Tarama bitince sayfayı yenileyin.</p>
+    <EmptyState Icon="bi-hourglass-split" Title="Bu kütüphanede henüz öğe yok" Description="Tarama bitince sayfayı yenileyin." />
 }
 else if (_items is not null)
 {
-    <div class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-6 g-3">
+    var shape = CardShapes.For(_details.Library.Kind);
+    <CardGrid Shape="shape">
         @foreach (var item in _items)
         {
-            <div class="col">
-                <a class="card h-100 text-decoration-none" href="items/@item.Id">
-                    @if (item.PosterVersion is { } version)
-                    {
-                        <img class="card-img-top" src="api/img/@item.Id/poster?v=@version" alt="" loading="lazy" />
-                    }
-                    else
-                    {
-                        <div class="ratio ratio-1x1 bg-body-secondary"><div class="d-flex align-items-center justify-content-center small text-body-secondary">Kapak yok</div></div>
-                    }
-                    <div class="card-body p-2">
-                        <div class="small fw-semibold text-truncate">@item.Title</div>
-                        <div class="small text-body-secondary">@(item.Year?.ToString(CultureInfo.InvariantCulture) ?? SkeletonFormat.Kind(item.Kind))</div>
-                    </div>
-                </a>
-            </div>
+            <MediaTile Href="@($"items/{item.Id}")" Title="@item.Title" Shape="shape" ImageUrl="@ImageUrl(item, shape)"
+                       Meta="@(item.Year?.ToString(CultureInfo.InvariantCulture) ?? SkeletonFormat.Kind(item.Kind))" IsOffline="item.IsOffline" />
         }
-    </div>
+    </CardGrid>
+}
+
+@if (_message is not null && !_messageIsError)
+{
+    <Toast Message="@_message" Variant="ToastVariant.Success" />
 }
 
 @code {
@@ -134,6 +126,12 @@ else if (_items is not null)
             Navigation.NotFound();
         }
     }
+
+    /// <summary>Karta uygun görsel: yatay kartta thumb, posterde poster; yoksa ikonlu zemin.</summary>
+    private static string? ImageUrl(MediaCard item, CardShape shape) =>
+        (shape == CardShape.Thumb ? item.ThumbVersion : item.PosterVersion) is { } version
+            ? $"api/img/{item.Id}/{(shape == CardShape.Thumb ? "thumb" : "poster")}?v={version}"
+            : null;
 
     private async Task LoadAsync()
     {

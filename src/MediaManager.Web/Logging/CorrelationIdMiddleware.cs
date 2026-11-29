@@ -21,6 +21,14 @@ internal sealed class CorrelationIdMiddleware(RequestDelegate next)
         context.TraceIdentifier = correlationId;
         context.Response.Headers[HeaderName] = correlationId;
 
+        // Yanıt başlamadan hemen önce yeniden yazılır: hata sayfası (UseExceptionHandler) yanıt başlıklarını temizlese de
+        // kullanıcının gördüğü hata kimliği başlıkta da bulunur.
+        context.Response.OnStarting(() =>
+        {
+            context.Response.Headers[HeaderName] = correlationId;
+            return Task.CompletedTask;
+        });
+
         using (LogContext.PushProperty(LogPropertyName, correlationId))
         {
             await next(context);

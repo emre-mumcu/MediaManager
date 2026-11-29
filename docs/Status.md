@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-29
 **Güncel faz:** Phase 4 — UI Foundation
-**Güncel adım:** İB 4.5 (ortak bileşenler, hata sayfaları)
+**Güncel adım:** İB 4.6 (Phase 3 sayfalarının yeniden yazılması)
 
 ---
 
@@ -290,9 +290,9 @@ Yok.
 | 4.0 | "Gece Seansı" tasarım maketi (docs/design/) — onay kapısı | ✔ Maket onaylandı (D1–D9, ADR-0028) |
 | 4.1 | Sass hattı, Bootstrap 5.3.9 Sass kaynakları, Bootstrap Icons, Inter | ✔ (cd00140) |
 | 4.2 | Kabuk: sidebar, üst bar, mobil navigasyon | ✔ (b0fe3a5) |
-| 4.3 | Tema: dark/light/sistem, yanıp sönme yok | ✔ (ADR-0030) |
+| 4.3 | Tema: dark/light/sistem, yanıp sönme yok | ✔ (ca9b94e, ADR-0030) |
 | 4.4 | Yerelleştirme altyapısı (tr, en, de) — **4.2'den önce yapıldı** | ✔ (59c7ce3, ADR-0029) |
-| 4.5 | Ortak bileşenler, hata sayfaları | ☐ |
+| 4.5 | Ortak bileşenler, hata sayfaları | ✔ |
 | 4.6 | Phase 3 sayfalarının yeni tasarımla yeniden yazılması (ADR-0027 kapanır) | ☐ |
 
 ### İB 4.1 notları
@@ -389,6 +389,39 @@ Yok.
 - Yeni testler: `ThemeTests` (13).
 - Test sonucu: 467 test; 466 başarılı, 1 atlandı; 0 uyarı.
 
+### İB 4.5 notları
+
+- Ortak bileşenler (`Components/Shared`):
+  - `MediaTile`: poster, yatay veya kare kart; görsel ya da ikonlu zemin, ilerleme, oynat simgesi, çevrimdışı durumu.
+  - `Shelf` (scroll-snap şerit) ve `CardGrid` (biçime göre otomatik sütun).
+  - `ProgressBar`: `--mm-progress` değeri kültürden bağımsız yazılır. Türkçe ondalık virgülü CSS'i bozardı; testli.
+  - `EmptyState`, `OfflineBadge`, `Toast`.
+  - `CardShapes`: kütüphane türüne göre kart biçimi (D3).
+- Bileşen adı `MediaCard` yerine `MediaTile` oldu, çünkü Application'daki `MediaCard` kaydıyla çakışıyordu.
+- Bileşenler ölü kod kalmasın diye hemen kullanıldı:
+  - Ana sayfa: Devam Et şeridi (16:9, ilerleme, oynat simgesi) ve kütüphane yoksa `EmptyState`.
+  - Kütüphane sayfası: tür biçimli kart ızgarası (Videolar için 16:9 thumb; Phase 3'teki "2:3 kırpma fazla yakın" notu böylece giderildi), boş durum ve tarama veya klasör ekleme sonrası başarı bildirimi.
+  - Sayfaların tasarımla baştan yazılması ve sabit metinlerin kaldırılması İB 4.6'da.
+- **Yüklenme iskeleti (Skeleton placeholder) ertelendi:** Static SSR akış kullanmadığı için tüketicisi yok; ilk akışlı veya interaktif sayfayla eklenecek (Architecture §8.2).
+- Application: `MediaCard.IsOffline` ve `ContinueWatchingItem.IsOffline`. Tanım: çevrimiçi bir klasörde mevcut dosyası yok; `FileDetails.IsAvailable` ile aynı. Kopyalardan biri erişilebilirse öğe çevrimiçi sayılır.
+- Hata yönetimi:
+  - `UseExceptionHandler("/error")`; `Error` sayfası yerelleştirilmiş, korelasyon kimliği gösteriliyor, yığın izi yok ve `ErrorLayout` veritabanısız.
+  - Tarayıcı sayfa isteklerinde durum kodu yeniden yürütmesi var; 404 kabuk içindeki `NotFound` sayfasına gider, API yanıtları HTML'e çevrilmez.
+  - Eski `Skeleton/NotFound.razor` kaldırıldı.
+- **Bulunan ve düzeltilen hatalar:**
+  - Minimal hosting'in örtük `UseRouting`'i en başta çalıştığı için durum kodu ve hata yeniden yürütmesi uç nokta bulamıyor, boş 404 dönüyordu. `UseRouting()` artık açıkça hata ara katmanlarından sonra.
+  - `UseExceptionHandler` yanıt başlıklarını temizlediği için 500 yanıtlarında `X-Correlation-ID` kayboluyordu. Başlık artık `OnStarting` ile yeniden yazılıyor.
+- Test altyapısı:
+  - Bileşenler ASP.NET Core'un yerleşik `HtmlRenderer`'ı ile test ediliyor; ek paket yok.
+  - `MediaManagerWebFactory.WithServices` (ConfigureTestServices) servis değiştirmeye izin veriyor; hata senaryosu bununla test edildi.
+- Gerçek tarayıcı doğrulaması (headless Edge, DevTools protokolü):
+  - Ana sayfa şeridi ve `--mm-progress: 47%` doğru.
+  - Kütüphane ızgarası 1400 px'te 4 sütun 16:9.
+  - "Şimdi tara" sonrası bildirim göründü ve 7 sn sonra kapandı.
+  - Bilinmeyen adres kabuk içinde "Sayfa bulunamadı" gösterdi.
+- Yeni testler (+28): `SharedComponentTests` (16), `ErrorPagesTests` (7), `MediaQueriesTests` (5).
+- Test sonucu: 495 test; 494 başarılı, 1 atlandı; 0 uyarı.
+
 ## Sıradaki adım
 
-İB 4.5: Ortak bileşenler (PosterCard, Shelf, ProgressBar, EmptyState, Skeleton, Toast, OfflineBadge) ve hata sayfaları.
+İB 4.6: Phase 3 sayfalarının yeni tasarımla yeniden yazılması (ana sayfa hero ve şeritler, kütüphane, detay), sabit metinlerin kaynak dosyalarına taşınması ve ADR-0027'nin kapatılması.

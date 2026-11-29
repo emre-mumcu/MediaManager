@@ -194,3 +194,25 @@ $mm-scrim: rgb(8, 10, 15);
   background: rgba(0, 0, 0, .7);
   border-radius: 999px;
 }
+
+// Görseli olmayan kart: türe uygun ikonlu zemin
+.mm-art-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 2rem;
+  color: var(--mm-muted);
+  background: linear-gradient(160deg, var(--mm-surface-2), var(--mm-surface));
+}
+
+// Kart ızgarası: sütun sayısı kart biçimine göre otomatik
+.mm-card-grid {
+  display: grid;
+  gap: 1.25rem 1rem;
+  margin-bottom: 2rem;
+
+  &.posters { grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
+  &.thumbs { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+  &.squares { grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); }
+}

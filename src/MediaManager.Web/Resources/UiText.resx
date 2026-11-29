@@ -54,4 +54,31 @@
   <data name="Shell.SkipToContent" xml:space="preserve">
     <value>İçeriğe atla</value>
   </data>
+  <data name="Error.BackHome" xml:space="preserve">
+    <value>Ana sayfaya dön</value>
+  </data>
+  <data name="Error.Id" xml:space="preserve">
+    <value>Hata kimliği</value>
+  </data>
+  <data name="Error.NotFoundText" xml:space="preserve">
+    <value>Aradığınız sayfa veya içerik yok ya da kaldırılmış.</value>
+  </data>
+  <data name="Error.NotFoundTitle" xml:space="preserve">
+    <value>Sayfa bulunamadı</value>
+  </data>
+  <data name="Error.StatusCode" xml:space="preserve">
+    <value>Durum kodu</value>
+  </data>
+  <data name="Error.Text" xml:space="preserve">
+    <value>İstek işlenirken beklenmeyen bir hata oluştu. Sorun sürerse yöneticiye aşağıdaki hata kimliğini iletin.</value>
+  </data>
+  <data name="Error.Title" xml:space="preserve">
+    <value>Bir şeyler ters gitti</value>
+  </data>
+  <data name="Media.Offline" xml:space="preserve">
+    <value>Çevrimdışı</value>
+  </data>
+  <data name="ProgressBar.Watched" xml:space="preserve">
+    <value>İzlenen</value>
+  </data>
 </root>

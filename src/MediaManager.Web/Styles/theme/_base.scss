@@ -156,3 +156,17 @@ h1, h2, h3, .display-5, .display-6 {
     transition: none;
   }
 }
+
+// Boş durum ve hata ekranları: okunabilir satır uzunluğu
+.mm-empty {
+  max-width: 34rem;
+}
+
+// Bildirimler sağ altta; mobilde alt gezinmenin üstünde kalır
+.mm-toast-container {
+  bottom: 0;
+
+  @include media-breakpoint-down(lg) {
+    bottom: 4.5rem;
+  }
+}
