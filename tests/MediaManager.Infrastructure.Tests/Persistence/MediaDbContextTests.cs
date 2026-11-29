@@ -12,7 +12,8 @@ public sealed class MediaDbContextTests
     [Fact]
     public async Task Model_has_no_DateTimeOffset_properties()
     {
-        // ADR-0010: SQLite'ta DateTimeOffset sıralanamaz ve karşılaştırılamaz.
+        // ADR-0010: SQLite'ta DateTimeOffset sıralanamaz ve karşılaştırılamaz. Identity'nin değiştirilemeyen LockoutEnd
+        // özelliği gibi istisnalar ancak UTC DateTime olarak saklanıyorsa kabul edilir.
         using var database = await TestDatabase.CreateAsync(migrate: false);
         await using var context = database.CreateContext();
 
@@ -20,6 +21,7 @@ public sealed class MediaDbContextTests
             .SelectMany(entity => entity.GetProperties())
             .Where(property => Nullable.GetUnderlyingType(property.ClrType) == typeof(DateTimeOffset)
                 || property.ClrType == typeof(DateTimeOffset))
+            .Where(property => property.GetValueConverter()?.ProviderClrType != typeof(DateTime))
             .Select(property => $"{property.DeclaringType.Name}.{property.Name}")
             .ToList();
 

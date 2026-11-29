@@ -15,7 +15,7 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129174812_P4_2_LibraryNameCollation";
+    public override string LastMigrationId => "20261129220445_P5_1_Identity";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -507,6 +507,290 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("UserItemData");
             });
 
+        modelBuilder.Entity("MediaManager.Infrastructure.Identity.ApplicationUser", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("AccessFailedCount")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("AvatarPath")
+                    .HasMaxLength(1024)
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("CanTranscode")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER")
+                    .HasDefaultValue(true);
+
+                b.Property<string>("ConcurrencyStamp")
+                    .IsConcurrencyToken()
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("DisplayName")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Email")
+                    .HasMaxLength(256)
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("EmailConfirmed")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("HideUnratedContent")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("IsActive")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER")
+                    .HasDefaultValue(true);
+
+                b.Property<DateTime?>("LastLoginAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("LockoutEnabled")
+                    .HasColumnType("INTEGER");
+
+                b.Property<DateTime?>("LockoutEnd")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("ManagedByUserId")
+                    .HasColumnType("TEXT");
+
+                b.Property<int?>("MaxContentRatingAge")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int?>("MaxStreamingBitrate")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("MustChangePassword")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("NormalizedEmail")
+                    .HasMaxLength(256)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("NormalizedUserName")
+                    .HasMaxLength(128)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("PasswordHash")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("PhoneNumber")
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("PhoneNumberConfirmed")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("PreferredAudioLanguage")
+                    .HasMaxLength(3)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("PreferredCulture")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(10)
+                    .HasColumnType("TEXT")
+                    .HasDefaultValue("tr-TR");
+
+                b.Property<string>("PreferredSubtitleLanguage")
+                    .HasMaxLength(4)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("SecurityStamp")
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("TwoFactorEnabled")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("UserName")
+                    .HasMaxLength(64)
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ManagedByUserId");
+
+                b.HasIndex("NormalizedEmail")
+                    .HasDatabaseName("EmailIndex");
+
+                b.HasIndex("NormalizedUserName")
+                    .IsUnique()
+                    .HasDatabaseName("UserNameIndex");
+
+                b.ToTable("AspNetUsers");
+            });
+
+        modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ConcurrencyStamp")
+                    .IsConcurrencyToken()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Name")
+                    .HasMaxLength(256)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("NormalizedName")
+                    .HasMaxLength(256)
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("NormalizedName")
+                    .IsUnique()
+                    .HasDatabaseName("RoleNameIndex");
+
+                b.ToTable("AspNetRoles");
+
+                b.HasData(
+                    new
+                    {
+                        Id = new Guid("019a0000-0000-7000-8000-0000000000a1"),
+                        ConcurrencyStamp = "019a00000000700080000000000000a1",
+                        Name = "SuperAdmin",
+                        NormalizedName = "superadmin"
+                    },
+                    new
+                    {
+                        Id = new Guid("019a0000-0000-7000-8000-0000000000a2"),
+                        ConcurrencyStamp = "019a00000000700080000000000000a2",
+                        Name = "Admin",
+                        NormalizedName = "admin"
+                    },
+                    new
+                    {
+                        Id = new Guid("019a0000-0000-7000-8000-0000000000a3"),
+                        ConcurrencyStamp = "019a00000000700080000000000000a3",
+                        Name = "FamilyAdmin",
+                        NormalizedName = "familyadmin"
+                    },
+                    new
+                    {
+                        Id = new Guid("019a0000-0000-7000-8000-0000000000a4"),
+                        ConcurrencyStamp = "019a00000000700080000000000000a4",
+                        Name = "User",
+                        NormalizedName = "user"
+                    },
+                    new
+                    {
+                        Id = new Guid("019a0000-0000-7000-8000-0000000000a5"),
+                        ConcurrencyStamp = "019a00000000700080000000000000a5",
+                        Name = "Child",
+                        NormalizedName = "child"
+                    });
+            });
+
+        modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
+            {
+                b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("ClaimType")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ClaimValue")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("RoleId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("RoleId");
+
+                b.ToTable("AspNetRoleClaims");
+            });
+
+        modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
+            {
+                b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("ClaimType")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ClaimValue")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserId");
+
+                b.ToTable("AspNetUserClaims");
+            });
+
+        modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<System.Guid>", b =>
+            {
+                b.Property<string>("LoginProvider")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ProviderKey")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ProviderDisplayName")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("LoginProvider", "ProviderKey");
+
+                b.HasIndex("UserId");
+
+                b.ToTable("AspNetUserLogins");
+            });
+
+        modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<System.Guid>", b =>
+            {
+                b.Property<Guid>("UserId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("RoleId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("UserId", "RoleId");
+
+                b.HasIndex("RoleId");
+
+                b.ToTable("AspNetUserRoles");
+            });
+
+        modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<System.Guid>", b =>
+            {
+                b.Property<Guid>("UserId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("LoginProvider")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Name")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Value")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("UserId", "LoginProvider", "Name");
+
+                b.ToTable("AspNetUserTokens");
+            });
+
         modelBuilder.Entity("MediaManager.Domain.Media.Movie", b =>
             {
                 b.HasBaseType("MediaManager.Domain.Media.MediaItem");
@@ -585,6 +869,65 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("MediaManager.Domain.Media.MediaItem", null)
                     .WithMany()
                     .HasForeignKey("MediaItemId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("MediaManager.Infrastructure.Identity.ApplicationUser", b =>
+            {
+                b.HasOne("MediaManager.Infrastructure.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("ManagedByUserId")
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
+        modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
+            {
+                b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", null)
+                    .WithMany()
+                    .HasForeignKey("RoleId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
+            {
+                b.HasOne("MediaManager.Infrastructure.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<System.Guid>", b =>
+            {
+                b.HasOne("MediaManager.Infrastructure.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<System.Guid>", b =>
+            {
+                b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", null)
+                    .WithMany()
+                    .HasForeignKey("RoleId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("MediaManager.Infrastructure.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<System.Guid>", b =>
+            {
+                b.HasOne("MediaManager.Infrastructure.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });

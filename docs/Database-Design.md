@@ -94,6 +94,8 @@ Identity'nin standart tabloları (`AspNetUsers`, `AspNetRoles`, `AspNetUserRoles
 
 `AspNetUserTokens` içinde `AuthenticatorKey` şifreli tutulur. `RecoveryCodes` değerleri hash'lenmiş olarak, `;` ile ayrılmış biçimde saklanır (ADR-0013).
 
+`NormalizedUserName` ve `NormalizedName` değerleri `TextFolding` ile üretilir (ADR-0032). `LockoutEnd` UTC `DateTime` olarak saklanır (ADR-0010 istisnası). Roller (`AspNetRoles`) `P5_1_Identity` migration'ı ile sabit kimliklerle tohumlanır. Kullanıcıya bağlı yabancı anahtarlar (`UserItemData.UserId` → Cascade, `BackgroundJob.RequestedByUserId` → SetNull) İB 5.3'te eklenir.
+
 **UserSession** — sunucu tarafı oturumlar (ADR-0014)
 
 | Sütun | Tip | Not |

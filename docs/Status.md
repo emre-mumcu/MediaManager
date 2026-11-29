@@ -4,8 +4,8 @@
 > Her iş biriminin, turun ve fazın sonunda güncellenir (bkz. CLAUDE.md §0).
 
 **Son güncelleme:** 2026-11-29
-**Güncel faz:** Phase 4 — UI Foundation
-**Güncel adım:** Phase 4 tamamlandı → Phase 5 planı (Identity & Security)
+**Güncel faz:** Phase 5 — Identity & Security
+**Güncel adım:** İB 5.2 (ilk kurulum sihirbazı)
 
 ---
 
@@ -16,8 +16,8 @@
 | Phase 1 — Analysis & Architecture | ✔ Tamamlandı (2026-11-29) |
 | Phase 2 — Foundation | ✔ Tamamlandı (2026-11-29); 7b (NVENC) ortam koşulu olarak kabul edildi |
 | Phase 3 — Walking Skeleton | ✔ Tamamlandı (2026-11-29); ScanIssue İB 6.3'e kaldı |
-| Phase 4 — UI Foundation | Devam ediyor |
-| Phase 5 — Identity & Security | Başlamadı |
+| Phase 4 — UI Foundation | ✔ Tamamlandı (2026-11-29); kabul maddeleri 5 (375 px) ve 6 (Lighthouse) kullanıcı kontrolünde |
+| Phase 5 — Identity & Security | Devam ediyor |
 | Phase 6 — Media Management | Başlamadı |
 | Phase 7 — Playback | Başlamadı |
 | Phase 8 — Photo Gallery | Başlamadı |
@@ -465,6 +465,38 @@ Yok.
 | 7 | Arayüz TR, EN, DE; koda gömülü kullanıcı metni yok | ✔ | `LocalizationTests`, `EnumDisplayTests`, `ResourceFilesTests` (Razor taraması dahil) |
 | 8 | XSS: betik içeren dosya adı ve başlık metin olarak görünür (S9) | ✔ | `MediaPagesTests.Script_in_titles_and_file_names_is_rendered_as_text`, `ShellTests`, `SharedComponentTests` |
 
+---
+
+## Phase 5 iş birimleri
+
+**Kararlar (2026-11-29, kullanıcı):** Yaygın parola listesi kullanılmaz; yalnızca en az 10 karakter kuralı uygulanır. Admin ve SuperAdmin için 2FA zorunluluğu ayarının varsayılanı **kapalı**dır. Architecture §5.1 ve §5.3'e işlendi.
+
+| İB | İçerik | Durum |
+|---|---|---|
+| 5.1 | Identity (Guid), `ApplicationUser`, `ProtectedUserStore`, roller ve tohum, migration | ✔ (ADR-0032) |
+| 5.2 | İlk kurulum sihirbazı + `SetupGateMiddleware` (yalnızca loopback) | ☐ |
+| 5.3 | Giriş/çıkış, kilitleme, rate limit, `UserSession` + `UserDevice`, aktif oturumlar, zorunlu parola değişikliği; `LocalDevelopmentUser` kaldırılır ve verisi aktarılır; kullanıcı yabancı anahtarları | ☐ |
+| 5.4 | Policy'ler, resource handler'lar, `AccessibleItems`, ebeveyn filtresi, endpoint tarama testi | ☐ |
+| 5.5 | Kullanıcı yönetimi, davet kodları, FamilyAdmin kapsamı, admin tarafından sıfırlama | ☐ |
+| 5.6 | TOTP 2FA (QRCoder SVG), recovery code'lar, güvenilir cihaz, yeni cihaz bildirimi, yeniden kimlik doğrulama | ☐ |
+| 5.7 | `reset-admin` CLI | ☐ |
+| 5.8 | HTTPS, yerel ağda dinleme, güvenlik başlıkları ve CSP, `X-MM-Request`; güvenlik dokümanları | ☐ |
+
+### İB 5.1 notları
+
+- Paket: Microsoft.AspNetCore.Identity.EntityFrameworkCore 11.0.0 (MIT; dolaylı Identity.Stores ve Identity.Core, MIT).
+- `MediaDbContext`, `IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>` oldu. Migration `P5_1_Identity` yalnızca Identity tablolarını, indeksleri ve 5 rol tohumunu ekliyor. Geliştirme veritabanına yedek alınarak uygulandı.
+- `ApplicationUser` (Infrastructure/Identity) Database-Design §3.1'deki bütün alanları taşıyor; kimlik GUID v7.
+- `ProtectedUserStore` (ADR-0013):
+  - Authenticator anahtarı Data Protection ile şifreleniyor (`MediaManager.Identity.AuthenticatorKey.v1`); çözülemezse "yok" sayılıyor.
+  - Recovery code'lar SHA-256 ile hash'leniyor, sabit zamanlı karşılaştırılıyor ve tek kullanımlık.
+- **Bulunan sorun ve karar (ADR-0032):** Identity'nin varsayılan normalleştiricisi Türkçe adlarda harf büyüklüğüne göre eşleşmeyi bozuyordu ("İlker" ve "ilker"). `TurkishLookupNormalizer` (`TextFolding`) ile düzeltildi.
+- **ADR-0010 istisnası:** Identity'nin `LockoutEnd` (`DateTimeOffset`) alanı UTC `DateTime` olarak saklanıyor; model testi yalnızca bu dönüştürücüyle kabul ediyor.
+- Kullanıcıya bağlı yabancı anahtarlar İB 5.3'e bırakıldı, çünkü `LocalDevelopmentUser` verisi o zaman aktarılacak.
+- Henüz arayüz yok: giriş, kurulum ve kullanıcı yönetimi sonraki iş birimlerinde. Uygulama hâlâ `LocalDevelopmentUser` ile ve yalnızca loopback'te çalışıyor.
+- Yeni testler: `IdentityStoreTests` (14). `MediaDbContextTests` ADR-0010 istisnasına göre güncellendi.
+- Test sonucu: 539 test; 538 başarılı, 1 atlandı; 0 uyarı.
+
 ## Sıradaki adım
 
-Phase 4 kabulü: kullanıcı 5. (375 px mobil) ve 6. (Lighthouse erişilebilirlik) maddeleri kontrol eder; kabul edilirse Phase 5 (Identity & Security) başlar.
+İB 5.2: ilk kurulum sihirbazı (SuperAdmin hesabı, varsayılan dil) ve `SetupGateMiddleware` (kullanıcı yokken her istek `/setup`'a; `/setup` yalnızca loopback'ten; kurulumdan sonra kalıcı kapanır).

@@ -4,12 +4,16 @@ using MediaManager.Domain.Libraries;
 using MediaManager.Domain.Media;
 using MediaManager.Domain.Operations;
 using MediaManager.Domain.Playback;
+using MediaManager.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace MediaManager.Infrastructure.Persistence;
 
-/// <summary>Uygulamanın tek veritabanı bağlamı (SQLite). Bkz. docs/Database-Design.md.</summary>
-public sealed class MediaDbContext(DbContextOptions<MediaDbContext> options) : DbContext(options), IMediaDbContext
+/// <summary>Uygulamanın tek veritabanı bağlamı (SQLite); Identity tablolarını da içerir (İB 5.1). Bkz. docs/Database-Design.md.</summary>
+public sealed class MediaDbContext(DbContextOptions<MediaDbContext> options)
+    : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options), IMediaDbContext
 {
     public DbSet<MediaLibrary> MediaLibraries => Set<MediaLibrary>();
 
@@ -29,8 +33,11 @@ public sealed class MediaDbContext(DbContextOptions<MediaDbContext> options) : D
 
     public DbSet<AuditEntry> AuditLog => Set<AuditEntry>();
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(MediaDbContext).Assembly);
+    }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

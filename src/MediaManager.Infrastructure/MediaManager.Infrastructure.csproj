@@ -16,6 +16,8 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <!-- Identity EF Core store (ADR-0013); ProtectedUserStore bunun üzerine kurulur. -->
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
     <PackageReference Include="SkiaSharp" />
     <!-- Yalnızca migration üretimi için (dotnet ef); yayına girmez. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />

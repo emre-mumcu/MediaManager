@@ -1,6 +1,7 @@
 using MediaManager.Application.Abstractions;
 using MediaManager.Application.Artworks;
 using MediaManager.Application.Playback;
+using MediaManager.Infrastructure.Identity;
 using MediaManager.Infrastructure.Imaging;
 using MediaManager.Infrastructure.FFmpeg;
 using MediaManager.Infrastructure.FileSystem;
@@ -39,6 +40,7 @@ public static class DependencyInjection
         services.AddDbContext<MediaDbContext>(options => SqliteDatabase.Configure(options, databasePath));
         services.AddScoped<IMediaDbContext>(provider => provider.GetRequiredService<MediaDbContext>());
         services.AddScoped<DatabaseMigrator>();
+        services.AddMediaManagerIdentity();
         services.AddSingleton<IDbWriteGate, DbWriteGate>();
 
         services.AddSingleton<IMediaFileSystem, LocalMediaFileSystem>();

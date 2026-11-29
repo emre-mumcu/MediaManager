@@ -79,6 +79,7 @@ Tur 2'de kabul edilenler (her biri `docs/adr/` altında ayrı dosya):
 | 0029 | Yerelleştirme: Türkçe nötr kaynak dili, özellik bazlı `.resx`, çerez tabanlı kültür seçimi (`Accept-Language` yok), `POST /culture` (§8.4) | Varsayılan dil her zaman Türkçe; dil bir kez seçilip hatırlanır |
 | 0030 | Tema tercihi `mm.theme` çerezinde; koyu/açık sunucuda çizilir, sistem modu `theme-init.js` (head, eşzamanlı) ile ilk boyamadan önce çözülür; `POST /theme` | Yanıp sönme yok; JavaScript yalnızca sunucunun bilemeyeceği sistem tercihi için |
 | 0031 | Dile bağımsız hata kodları (`DomainErrorCode`, `LibraryError`) ve iş mesajları (`JobMessage`, `ProgressText` = `Tür;1;2`); metin arayüzde `EnumText` kaynağından | Application/Domain katmanından arayüze Türkçe metin gitmez; şema değişmez |
+| 0032 | Identity çekirdeği: `ApplicationUser` Infrastructure'da, tek `IdentityDbContext`, `TurkishLookupNormalizer` (TextFolding), `LockoutEnd` UTC DateTime (ADR-0010 istisnası), roller migration tohumu | Domain bağımsız kalır; Türkçe kullanıcı adları harf büyüklüğünden bağımsız |
 
 ---
 
@@ -204,8 +205,8 @@ MediaManager/
 
 - `IdentityUser<Guid>` / `IdentityRole<Guid>` (ADR-0009).
 - `ApplicationUser` ek alanları: `DisplayName`, `AvatarArtworkPath`, `PreferredCulture`, `PreferredAudioLanguage`, `PreferredSubtitleLanguage`, `IsActive`, `MustChangePassword`, `ManagedByUserId` (FamilyAdmin bağı), `MaxContentRatingAge`, `HideUnratedContent`, `CanTranscode`, `MaxStreamingBitrate`, `CreatedAt`, `LastLoginAt`.
-- `RequireConfirmedAccount = false` (e-posta yok). `User.RequireUniqueEmail = false`.
-- **Parola politikası:** en az 10 karakter, kompozisyon kuralı yok (NIST 800-63B). Yaygın parolalar yerel bir listeyle (uygulamaya gömülü, ~10.000 kayıt) reddedilir.
+- `RequireConfirmedAccount = false` (e-posta yok). `User.RequireUniqueEmail = false`. Kullanıcı adı normalleştirmesi `TurkishLookupNormalizer` ile (ADR-0032): "İlker", "ilker" ve "ILKER" aynı hesaptır.
+- **Parola politikası:** en az 10 karakter, kompozisyon kuralı yok (NIST 800-63B). Yaygın parola listesi kullanılmaz (kullanıcı kararı, 2026-11-29: ev içi kullanım için yalnızca uzunluk kuralı).
 - **Kilitleme:** 5 başarısız deneme → 15 dakika. Bunun yanında giriş endpoint'inde IP başına rate limit (dakikada 10 istek).
 
 ### 5.2 Cookie ve oturum
@@ -226,7 +227,7 @@ MediaManager/
 - Etkinleştirme akışı: anahtar üretilir → QR ve manuel anahtar gösterilir → kullanıcı kodu doğrular → 2FA etkinleşir → 10 recovery code gösterilir.
 - **Güvenilir cihaz:** Identity'nin `TwoFactorRememberMe` cookie'si (30 gün). "Güvenilir cihazları unut" işlemi security stamp'i yeniler.
 - **Yeni cihaz bildirimi:** Girişte cihaz parmak izi (user-agent ailesi + kalıcı cihaz cookie'si) `UserDevice` tablosunda yoksa uygulama içi bildirim oluşturulur.
-- Admin/SuperAdmin için 2FA zorunluluğu bir ayardır. Zorunluysa 2FA'sı olmayan admin girişten sonra 2FA kurulum sayfasına yönlendirilir.
+- Admin/SuperAdmin için 2FA zorunluluğu bir ayardır; **varsayılan kapalı** (kullanıcı kararı, 2026-11-29). Zorunluysa 2FA'sı olmayan admin girişten sonra 2FA kurulum sayfasına yönlendirilir.
 
 ### 5.4 Hassas işlemlerde yeniden kimlik doğrulama
 
