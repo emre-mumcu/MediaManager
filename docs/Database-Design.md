@@ -148,7 +148,7 @@ IX (LibraryId)
 | Sütun | Tip | Not |
 |---|---|---|
 | Id | Guid | PK |
-| Name | TEXT(100) | UX (NormalizedName) |
+| Name | TEXT(100) | `COLLATE MM_TR` (menü ve listelerde Türk alfabesi sırası; P4_2). Benzersizlik: UX (NormalizedName) |
 | NormalizedName | TEXT(100) | |
 | Kind | int | Movies=1, TvShows=2, Videos=3, Photos=4 |
 | DefaultContentRatingId | Guid? | FK → ContentRating (SetNull) |

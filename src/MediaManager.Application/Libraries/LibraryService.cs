@@ -28,6 +28,9 @@ public sealed record LibrarySummary(
 
 public sealed record LibraryDetails(LibrarySummary Library, IReadOnlyList<JobSummary> RecentJobs);
 
+/// <summary>Gezinme menüsündeki kütüphane bağlantısı (ad ve türe göre ikon).</summary>
+public sealed record LibraryLink(Guid Id, string Name, LibraryKind Kind);
+
 /// <summary>
 /// Kütüphane yönetimi kullanım senaryoları (P0 §6). Phase 3'te yalnızca Movies ve Videos türleri taranabilir.
 /// Klasör eklenince tarama otomatik kuyruğa alınır. Yetkilendirme Phase 5'te eklenir.
@@ -35,6 +38,13 @@ public sealed record LibraryDetails(LibrarySummary Library, IReadOnlyList<JobSum
 public sealed class LibraryService(IMediaDbContext db, IMediaFileSystem fileSystem, IJobQueue jobQueue, TimeProvider timeProvider)
 {
     public static readonly IReadOnlyList<LibraryKind> SupportedKinds = [LibraryKind.Movies, LibraryKind.Videos];
+
+    /// <summary>Kabuktaki menü için kütüphaneler; her sayfada çağrıldığı için klasör ve sayım yüklemez.</summary>
+    public async Task<IReadOnlyList<LibraryLink>> ListLinksAsync(CancellationToken cancellationToken) =>
+        await db.MediaLibraries.AsNoTracking()
+            .OrderBy(l => l.SortOrder).ThenBy(l => l.Name)
+            .Select(l => new LibraryLink(l.Id, l.Name, l.Kind))
+            .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<LibrarySummary>> ListAsync(CancellationToken cancellationToken)
     {

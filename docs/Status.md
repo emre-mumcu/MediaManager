@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-29
 **Güncel faz:** Phase 4 — UI Foundation
-**Güncel adım:** İB 4.2 (kabuk)
+**Güncel adım:** İB 4.3 (tema)
 
 ---
 
@@ -289,9 +289,9 @@ Yok.
 |---|---|---|
 | 4.0 | "Gece Seansı" tasarım maketi (docs/design/) — onay kapısı | ✔ Maket onaylandı (D1–D9, ADR-0028) |
 | 4.1 | Sass hattı, Bootstrap 5.3.9 Sass kaynakları, Bootstrap Icons, Inter | ✔ (cd00140) |
-| 4.2 | Kabuk: sidebar, üst bar, mobil navigasyon | ☐ |
+| 4.2 | Kabuk: sidebar, üst bar, mobil navigasyon | ✔ |
 | 4.3 | Tema: dark/light/sistem, yanıp sönme yok | ☐ |
-| 4.4 | Yerelleştirme altyapısı (tr, en, de) — **4.2'den önce yapıldı** | ✔ (ADR-0029) |
+| 4.4 | Yerelleştirme altyapısı (tr, en, de) — **4.2'den önce yapıldı** | ✔ (59c7ce3, ADR-0029) |
 | 4.5 | Ortak bileşenler, hata sayfaları | ☐ |
 | 4.6 | Phase 3 sayfalarının yeni tasarımla yeniden yazılması (ADR-0027 kapanır) | ☐ |
 
@@ -336,6 +336,37 @@ Yok.
 - Test sonucu: 445 test; 444 başarılı, 1 atlandı (isteğe bağlı TestVideo testi); 0 uyarı.
 - Gerçek uygulama: varsayılan `Content-Language: tr-TR`; `en-US` çereziyle `<html lang="en">` ve "Choose language".
 
+### İB 4.2 notları
+
+- Kabuk (`MainLayout`, D4):
+  - Masaüstünde sol menü: marka, Ana sayfa, kütüphaneler (türe göre ikon) ve menüyü daraltma düğmesi.
+  - Üst çubuk: mobilde marka, sağda dil seçici.
+  - 992 px altında alt gezinme: Ana sayfa ve Kütüphaneler. Kütüphaneler düğmesi offcanvas panel açar.
+  - Bütün metinler `UiText` kaynağından gelir (tr/en/de). Yeni anahtarlar: `Nav.*`, `Shell.*`, `Common.Close`.
+- Menüde yalnızca çalışan sayfalar var. Arama (Phase 9), profil (Phase 5) ve yönetim (Phase 10) bağlantıları özellikleriyle birlikte eklenecek; boş yer tutucu bağlantı yok.
+- Menüyü daraltma:
+  - Durum `mm.sidebar` çerezinde; sunucu ilk çizimde verir.
+  - `wwwroot/js/shell.js` (vanilla, olay yetkilendirmesi) sınıfı, `aria-expanded`, etiketi ve çerezi günceller.
+  - Daraltılmış menüde etiketler görsel olarak gizlenir ama ekran okuyucuya açık kalır; bağlantılarda `title` vardır.
+- Application: `LibraryService.ListLinksAsync` her sayfada çağrıldığı için klasör ve sayım yüklemeyen hafif bir sorgu.
+- **Bulunan ve düzeltilen hata:**
+  - `MediaLibrary.Name` sütununda Türkçe collation yoktu. Kütüphaneler ikili sırada listeleniyordu (ör. "Videolar", "Çizgi Filmler"den önce).
+  - Düzeltme: `COLLATE MM_TR` (ADR-0021 ile uyumlu), migration `P4_2_LibraryNameCollation`. Database-Design güncellendi.
+  - Geliştirme veritabanına yedek alınarak uygulandı.
+- **Bulunan ve düzeltilen erişilebilirlik sorunları:**
+  - "İçeriğe atla" Blazor tarafından yakalanıyor, sayfa kaydırılıyor ama odak taşınmıyordu. Artık tarayıcının yerel fragment gezinmesine bırakılıyor; odak `main` öğesine geçiyor.
+  - Dropdown'da etkin öğe kehribar zemin üzerinde beyaz metinle gösteriliyordu (yaklaşık 1,9:1). `$component-active-color` artık koyu mürekkep rengi.
+- Gerçek tarayıcı doğrulaması (headless Edge, DevTools protokolü üzerinden; betik scratchpad'te, depoya girmedi):
+  - Daralt tıklaması sınıfı ve çerezi ayarlıyor. Yeniden yüklemede ve enhanced navigation sonrasında durum korunuyor; genişletince çerez siliniyor.
+  - İlk Tab "İçeriğe atla"ya gidiyor; Enter ile odak `main-content` öğesine geçiyor.
+  - Dil dropdown'u açılıyor.
+  - Ekran görüntüleri: masaüstü 1400 px (açık ve daraltılmış menü), 600 px (alt gezinme).
+- **Açık kontrol:** 375 px mobil görünüm headless Edge'in en küçük pencere sınırı nedeniyle doğrulanamadı. Gerçek telefonda veya tarayıcının cihaz öykünmesinde kontrol edilmeli (Phase 4 kabul kriteri).
+- Yeni testler (+9):
+  - `ShellTests` (8): kabuk parçaları, iki menüde etkin kütüphane, ana sayfa etkinliği, "İçeriğe atla" adresi ve konumu, çerezden menü durumu, Almanca metinler, XSS.
+  - `LibraryServiceTests` (1): Türkçe sıralama.
+- Test sonucu: 454 test; 453 başarılı, 1 atlandı; 0 uyarı.
+
 ## Sıradaki adım
 
-İB 4.2: Uygulama kabuğu (sidebar, üst bar, mobil alt navigasyon, "İçeriğe atla"; D4). Metinler `UiText` kaynaklarından gelir.
+İB 4.3: Tema (koyu, açık ve sistem; sayfa açılırken yanıp sönme yok; tercih saklama).

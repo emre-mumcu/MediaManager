@@ -91,6 +91,22 @@ public sealed class LibraryServiceTests
         Assert.Equal([(JobKind.LibraryScan, (Guid?)libraryId)], queue.Enqueued);
     }
 
+    [Fact]
+    public async Task Navigation_links_are_sorted_by_turkish_name()
+    {
+        using var database = await TestDatabase.CreateAsync();
+        var fileSystem = new FakeMediaFileSystem();
+        await CreateAsync(database, fileSystem, new RecordingJobQueue(), "Videolar", LibraryKind.Videos, @"D:\V");
+        await CreateAsync(database, fileSystem, new RecordingJobQueue(), "İzlenecekler", LibraryKind.Movies, @"D:\I");
+        await CreateAsync(database, fileSystem, new RecordingJobQueue(), "Çizgi Filmler", LibraryKind.Movies, @"D:\C");
+
+        await using var context = database.CreateContext();
+        var links = await new LibraryService(context, fileSystem, new RecordingJobQueue(), new FixedTimeProvider(Now)).ListLinksAsync(Ct);
+
+        Assert.Equal(["Çizgi Filmler", "İzlenecekler", "Videolar"], links.Select(l => l.Name));
+        Assert.Equal(LibraryKind.Videos, links[^1].Kind);
+    }
+
     private static async Task<OperationResult> CreateAsync(
         TestDatabase database, FakeMediaFileSystem fileSystem, RecordingJobQueue queue, string name, LibraryKind kind, string folder)
     {

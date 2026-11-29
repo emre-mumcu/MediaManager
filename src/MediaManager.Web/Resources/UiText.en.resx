@@ -12,8 +12,34 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Common.Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
   <data name="LanguagePicker.Label" xml:space="preserve">
     <value>Choose language</value>
-    <comment>Dil seçici düğmesinin erişilebilir adı (aria-label).</comment>
+  </data>
+  <data name="Nav.Home" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="Nav.Libraries" xml:space="preserve">
+    <value>Libraries</value>
+  </data>
+  <data name="Nav.Main" xml:space="preserve">
+    <value>Main navigation</value>
+  </data>
+  <data name="Nav.Mobile" xml:space="preserve">
+    <value>Bottom navigation</value>
+  </data>
+  <data name="Nav.NoLibraries" xml:space="preserve">
+    <value>No libraries yet</value>
+  </data>
+  <data name="Shell.CollapseSidebar" xml:space="preserve">
+    <value>Collapse menu</value>
+  </data>
+  <data name="Shell.ExpandSidebar" xml:space="preserve">
+    <value>Expand menu</value>
+  </data>
+  <data name="Shell.SkipToContent" xml:space="preserve">
+    <value>Skip to content</value>
   </data>
 </root>

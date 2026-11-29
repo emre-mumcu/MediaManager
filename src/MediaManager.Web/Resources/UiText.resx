@@ -12,8 +12,34 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Common.Close" xml:space="preserve">
+    <value>Kapat</value>
+  </data>
   <data name="LanguagePicker.Label" xml:space="preserve">
     <value>Dil seçin</value>
-    <comment>Dil seçici düğmesinin erişilebilir adı (aria-label).</comment>
+  </data>
+  <data name="Nav.Home" xml:space="preserve">
+    <value>Ana sayfa</value>
+  </data>
+  <data name="Nav.Libraries" xml:space="preserve">
+    <value>Kütüphaneler</value>
+  </data>
+  <data name="Nav.Main" xml:space="preserve">
+    <value>Ana gezinme</value>
+  </data>
+  <data name="Nav.Mobile" xml:space="preserve">
+    <value>Alt gezinme</value>
+  </data>
+  <data name="Nav.NoLibraries" xml:space="preserve">
+    <value>Henüz kütüphane yok</value>
+  </data>
+  <data name="Shell.CollapseSidebar" xml:space="preserve">
+    <value>Menüyü daralt</value>
+  </data>
+  <data name="Shell.ExpandSidebar" xml:space="preserve">
+    <value>Menüyü genişlet</value>
+  </data>
+  <data name="Shell.SkipToContent" xml:space="preserve">
+    <value>İçeriğe atla</value>
   </data>
 </root>

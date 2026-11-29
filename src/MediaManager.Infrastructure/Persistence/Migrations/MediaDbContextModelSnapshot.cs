@@ -15,7 +15,7 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129143252_P3_1_MediaCore";
+    public override string LastMigrationId => "20261129174812_P4_2_LibraryNameCollation";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -127,7 +127,8 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Name")
                     .IsRequired()
                     .HasMaxLength(100)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("TEXT")
+                    .UseCollation("MM_TR");
 
                 b.Property<string>("NormalizedName")
                     .IsRequired()

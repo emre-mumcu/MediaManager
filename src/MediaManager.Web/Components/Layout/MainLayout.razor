@@ -1,16 +1,103 @@
 @inherits LayoutComponentBase
+@using MediaManager.Application.Libraries
 @inject IConfiguration Configuration
+@inject LibraryService LibraryService
+@inject NavigationManager Navigation
+@inject IStringLocalizer<UiText> T
 
-@* Phase 3 iskelet düzeni; İB 4.2'de sidebar'lı kabukla değiştirilecek. *@
-<nav class="navbar navbar-expand bg-body-tertiary border-bottom mb-4">
-    <div class="container">
-        <a class="navbar-brand fw-semibold" href="/">@Configuration["MediaManager:ProductName"]</a>
-        <div class="ms-auto">
-            <LanguagePicker />
-        </div>
+@* Uygulama kabuğu (İB 4.2, ADR-0028 D4): masaüstünde sol menü, 992 px altında üst çubuk + alt gezinme ve
+   kütüphane paneli (offcanvas). Menüde yalnızca çalışan sayfalara bağlantı verilir; arama, profil ve yönetim
+   bağlantıları ilgili özelliklerle birlikte eklenir. *@
+<a class="mm-skip-link visually-hidden-focusable" href="@_skipLinkHref" data-enhance-nav="false">@T["Shell.SkipToContent"]</a>
+
+<div class="mm-shell @(_collapsed ? "is-collapsed" : null)">
+    <nav class="mm-sidebar" id="mm-sidebar" aria-label="@T["Nav.Main"]">
+        <a class="mm-brand" href="" title="@_productName">
+            <i class="bi bi-play-btn-fill" aria-hidden="true"></i>
+            <span class="mm-nav-label">@_productName</span>
+        </a>
+        <NavLink class="mm-nav-link" href="" Match="NavLinkMatch.All" title="@T["Nav.Home"]">
+            <i class="bi bi-house-door" aria-hidden="true"></i>
+            <span class="mm-nav-label">@T["Nav.Home"]</span>
+        </NavLink>
+
+        <div class="mm-nav-section" id="mm-nav-libraries">@T["Nav.Libraries"]</div>
+        <LibraryNavLinks Libraries="_libraries" />
+
+        <button type="button" class="mm-nav-link mm-sidebar-toggle mt-auto"
+                data-mm-sidebar-toggle
+                data-mm-cookie="@SidebarState.CookieName"
+                data-mm-cookie-value="@SidebarState.CollapsedValue"
+                data-mm-label-collapse="@T["Shell.CollapseSidebar"]"
+                data-mm-label-expand="@T["Shell.ExpandSidebar"]"
+                aria-controls="mm-sidebar"
+                aria-expanded="@(_collapsed ? "false" : "true")"
+                aria-label="@_toggleLabel" title="@_toggleLabel">
+            <i class="bi bi-layout-sidebar-inset" aria-hidden="true"></i>
+        </button>
+    </nav>
+
+    <div class="mm-main">
+        <header class="mm-topbar">
+            <a class="mm-brand d-lg-none p-0" href="">
+                <i class="bi bi-play-btn-fill" aria-hidden="true"></i>
+                <span>@_productName</span>
+            </a>
+            <div class="ms-auto d-flex align-items-center gap-2">
+                <LanguagePicker />
+            </div>
+        </header>
+
+        <main id="main-content" class="mm-content" tabindex="-1">
+            @Body
+        </main>
     </div>
-</nav>
 
-<main class="container pb-5">
-    @Body
-</main>
+    <nav class="mm-bottom-nav" aria-label="@T["Nav.Mobile"]">
+        <NavLink href="" Match="NavLinkMatch.All">
+            <i class="bi bi-house-door" aria-hidden="true"></i>
+            <span>@T["Nav.Home"]</span>
+        </NavLink>
+        <button type="button" data-bs-toggle="offcanvas" data-bs-target="#mm-library-menu" aria-controls="mm-library-menu">
+            <i class="bi bi-collection-play" aria-hidden="true"></i>
+            <span>@T["Nav.Libraries"]</span>
+        </button>
+    </nav>
+
+    <div class="offcanvas offcanvas-start mm-offcanvas" tabindex="-1" id="mm-library-menu" aria-labelledby="mm-library-menu-title">
+        <div class="offcanvas-header">
+            <h2 class="offcanvas-title h5" id="mm-library-menu-title">@T["Nav.Libraries"]</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="@T["Common.Close"]"></button>
+        </div>
+        <nav class="offcanvas-body d-flex flex-column gap-1" aria-labelledby="mm-library-menu-title">
+            <LibraryNavLinks Libraries="_libraries" FullPageNavigation="true" />
+        </nav>
+    </div>
+</div>
+
+@code {
+    private IReadOnlyList<LibraryLink> _libraries = [];
+    private bool _collapsed;
+    private string _productName = string.Empty;
+    private string _toggleLabel = string.Empty;
+    private string _skipLinkHref = "#main-content";
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _productName = Configuration["MediaManager:ProductName"] ?? string.Empty;
+        _collapsed = SidebarState.IsCollapsed(HttpContext);
+        _toggleLabel = _collapsed ? T["Shell.ExpandSidebar"] : T["Shell.CollapseSidebar"];
+        _libraries = await LibraryService.ListLinksAsync(HttpContext?.RequestAborted ?? CancellationToken.None);
+    }
+
+    protected override void OnParametersSet()
+    {
+        // <base href="/"> nedeniyle "#main-content" ana sayfaya gider; bağlantı geçerli sayfanın yolunu içermelidir.
+        var path = Navigation.ToBaseRelativePath(Navigation.Uri);
+        var fragmentStart = path.IndexOf('#', StringComparison.Ordinal);
+        _skipLinkHref = "/" + (fragmentStart >= 0 ? path[..fragmentStart] : path) + "#main-content";
+    }
+}

@@ -1,0 +1,28 @@
+@using MediaManager.Application.Libraries
+@inject IStringLocalizer<UiText> T
+
+@* Kütüphane bağlantıları: masaüstü menüsünde ve mobil kütüphane panelinde (offcanvas) kullanılır. *@
+@if (Libraries.Count == 0)
+{
+    <p class="mm-nav-empty small text-body-secondary px-3 mb-0">@T["Nav.NoLibraries"]</p>
+}
+@foreach (var library in Libraries)
+{
+    <NavLink class="mm-nav-link" href="@($"libraries/{library.Id}")" title="@library.Name"
+             data-enhance-nav="@(FullPageNavigation ? "false" : null)">
+        <i class="bi @NavIcons.For(library.Kind)" aria-hidden="true"></i>
+        <span class="mm-nav-label">@library.Name</span>
+    </NavLink>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<LibraryLink> Libraries { get; set; } = [];
+
+    /// <summary>
+    /// Bağlantılar tam sayfa yüklemesiyle açılır. Offcanvas içinde kullanılır: enhanced navigation DOM'u yamarken
+    /// Bootstrap'in body'ye eklediği arka plan katmanı kalmasın diye (ADR-0022).
+    /// </summary>
+    [Parameter]
+    public bool FullPageNavigation { get; set; }
+}

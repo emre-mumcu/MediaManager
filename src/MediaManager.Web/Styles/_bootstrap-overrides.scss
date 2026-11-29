@@ -4,6 +4,8 @@
 
 // Renkler
 $primary: $mm-dark-accent;
+// Kehribar zemin üzerindeki etkin öğeler (dropdown, nav-pills, list-group) koyu metinle (WCAG AA).
+$component-active-color: $mm-dark-accent-ink;
 $success: $mm-success;
 $danger: $mm-danger;
 

@@ -164,7 +164,7 @@ MediaManager/
 │     ├─ Components/
 │     │  ├─ App.razor · Routes.razor · _Imports.razor
 │     │  ├─ Pages/Skeleton/           # Phase 3 geçici sayfaları (ADR-0027); İB 4.6'da kaldırılır
-│     │  ├─ Layout/                   # MainLayout, Sidebar, MobileNav, TopBar, LanguagePicker
+│     │  ├─ Layout/                   # MainLayout (sidebar, üst çubuk, alt gezinme, offcanvas), LibraryNavLinks, LanguagePicker, SidebarState, NavIcons
 │     │  ├─ Shared/                   # PosterCard, Shelf, ProgressBar, EmptyState, OfflineBadge, Toasts
 │     │  ├─ Account/                  # Login, TwoFactor, Register, ForcedPasswordChange, Security, ...
 │     │  ├─ Setup/                    # İlk kurulum sihirbazı
@@ -180,7 +180,7 @@ MediaManager/
 │     │  └─ vendor/bootstrap-5.3.9/   # sabitlenmiş Bootstrap Sass kaynakları (değiştirilmez)
 │     └─ wwwroot/
 │        ├─ css/app.css               # derlenmiş, sıkıştırılmış (git'e girmez)
-│        ├─ js/                       # theme-init.js, player.js, gallery.js, ui.js
+│        ├─ js/                       # shell.js (menü daraltma), player-progress.js, theme-init.js, player.js, gallery.js
 │        └─ lib/                      # bootstrap-5.3.9/js, bootstrap-icons-1.13.2/, inter-4.1/, hls.js
 └─ tests/
    ├─ MediaManager.Domain.Tests/
@@ -511,6 +511,9 @@ Bu konseptin görsel maketi İB 4.0'da onaylandı (ADR-0028).
 - Başlatma gerektiren bileşenler (tooltip, popover) kullanılmaz. Bunların yerine `title` özniteliği ve Bootstrap'in görünür metin desenleri tercih edilir.
 - Interactive Server bileşenlerinde modal, toast ve dropdown durumu **Blazor tarafından** yönetilir. Bootstrap'in yalnızca CSS sınıfları kullanılır, Bootstrap JS çağrılmaz. Böylece DOM'u iki taraf aynı anda değiştirmez.
 - Tema geçişi: `wwwroot/js/theme-init.js` `<head>` içinde senkron yüklenir (inline script yok, CSP `self` ile uyumlu). Tema çerezden veya localStorage'dan okunup `data-bs-theme` özniteliğine yazılır, böylece sayfa açılırken tema yanıp sönmez.
+- Offcanvas içindeki bağlantılar `data-enhance-nav="false"` ile tam sayfa yüklemesi yapar. Enhanced navigation DOM'u yamadığında Bootstrap'in body'ye eklediği arka plan katmanı ekranda kalabiliyor (İB 4.2).
+- "İçeriğe atla" bağlantısı geçerli sayfanın yolunu içerir (`<base href="/">` nedeniyle). `data-enhance-nav="false"` ile tarayıcının yerel fragment gezinmesine bırakılır, çünkü Blazor yalnızca kaydırır ve odağı taşımaz. Hedef `<main id="main-content" tabindex="-1">` olduğundan odak ana içeriğe geçer (İB 4.2, tarayıcıda doğrulandı).
+- Menü daraltma durumu `mm.sidebar` çerezindedir. Sunucu ilk çizimde sınıfı verir, `shell.js` yalnızca tıklamada sınıfı ve çerezi değiştirir; böylece sayfa açılırken ve enhanced navigation sırasında menü zıplamaz.
 
 ### 8.4 Erişilebilirlik ve yerelleştirme
 

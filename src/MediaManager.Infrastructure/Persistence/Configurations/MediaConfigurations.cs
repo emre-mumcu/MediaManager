@@ -21,7 +21,7 @@ internal sealed class MediaLibraryConfiguration : IEntityTypeConfiguration<Media
         builder.ToTable("MediaLibrary");
         builder.HasKey(library => library.Id);
         builder.Property(library => library.Id).ValueGeneratedNever();
-        builder.Property(library => library.Name).HasMaxLength(MediaLibrary.MaxNameLength);
+        builder.Property(library => library.Name).HasMaxLength(MediaLibrary.MaxNameLength).UseCollation(TurkishCollation.Name);
         builder.Property(library => library.NormalizedName).HasMaxLength(MediaLibrary.MaxNameLength * 2);
         builder.Property(library => library.Version).IsConcurrencyToken();
         builder.HasIndex(library => library.NormalizedName).IsUnique();
