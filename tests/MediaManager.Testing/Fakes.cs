@@ -101,6 +101,12 @@ public sealed class RecordingProgress : IJobProgress
     public void Report(double progress, string? text) => Reports.Add((progress, text));
 }
 
+/// <summary>Sabit kullanıcı.</summary>
+public sealed class FixedCurrentUser(Guid userId) : ICurrentUser
+{
+    public Guid UserId { get; } = userId;
+}
+
 /// <summary>Sabit zaman döndüren saat.</summary>
 public sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
 {

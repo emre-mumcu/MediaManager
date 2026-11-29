@@ -1,0 +1,105 @@
+using MediaManager.Application.Abstractions;
+using MediaManager.Domain.Artworks;
+using MediaManager.Domain.Playback;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+
+namespace MediaManager.Application.Playback;
+
+/// <summary>"Devam Et" kartı.</summary>
+/// <param name="ItemId">Medya öğesi.</param>
+/// <param name="Title">Başlık.</param>
+/// <param name="Year">Yıl.</param>
+/// <param name="ThumbVersion">Yatay görsel sürümü (<c>/api/img/.../thumb?v=</c>); yoksa <c>null</c>.</param>
+/// <param name="Position">Kaldığı yer.</param>
+/// <param name="ProgressPercent">İzlenen yüzde (0–100).</param>
+public sealed record ContinueWatchingItem(Guid ItemId, string Title, int? Year, int? ThumbVersion, TimeSpan Position, int ProgressPercent);
+
+/// <summary>Bir öğenin kullanıcıya özel oynatma durumu.</summary>
+public sealed record PlaybackState(TimeSpan ResumePosition, bool IsPlayed, int PlayCount);
+
+/// <summary>
+/// İzleme ilerlemesi (P0 §7, ADR-0012). Süre her zaman analiz sonucundan (veritabanı) alınır; istemcinin bildirdiği
+/// süreye güvenilmez. Erişim kontrolü İB 5.4'te eklenir.
+/// </summary>
+public sealed class PlaybackProgressService(
+    IMediaDbContext db,
+    ICurrentUser currentUser,
+    IOptions<PlaybackOptions> options,
+    TimeProvider timeProvider)
+{
+    internal const int ContinueWatchingLimit = 20;
+
+    /// <returns>Dosya bulunamazsa <c>null</c>; aksi halde sonuç.</returns>
+    public async Task<ProgressOutcome?> ReportAsync(Guid fileId, TimeSpan position, CancellationToken cancellationToken)
+    {
+        var file = await db.MediaFiles.AsNoTracking()
+            .Where(f => f.Id == fileId)
+            .Select(f => new { f.MediaItemId, f.DurationTicks })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (file is null)
+        {
+            return null;
+        }
+
+        if (file.DurationTicks is not { } durationTicks)
+        {
+            // Analiz edilmemiş dosyada oran hesaplanamaz.
+            return ProgressOutcome.Ignored;
+        }
+
+        var userId = currentUser.UserId;
+        var data = await db.UserItemData.SingleOrDefaultAsync(d => d.UserId == userId && d.MediaItemId == file.MediaItemId, cancellationToken);
+        if (data is null)
+        {
+            data = new UserItemData(userId, file.MediaItemId);
+            db.UserItemData.Add(data);
+        }
+
+        var outcome = data.ReportProgress(position, TimeSpan.FromTicks(durationTicks), options.Value.ToThresholds(), timeProvider.GetUtcNow().UtcDateTime);
+        await db.SaveChangesAsync(cancellationToken);
+        return outcome;
+    }
+
+    public async Task<PlaybackState> GetStateAsync(Guid itemId, CancellationToken cancellationToken)
+    {
+        var userId = currentUser.UserId;
+        var data = await db.UserItemData.AsNoTracking()
+            .SingleOrDefaultAsync(d => d.UserId == userId && d.MediaItemId == itemId, cancellationToken);
+        return data is null
+            ? new PlaybackState(TimeSpan.Zero, false, 0)
+            : new PlaybackState(TimeSpan.FromTicks(data.PositionTicks), data.IsPlayed, data.PlayCount);
+    }
+
+    /// <summary>Yarıda bırakılan öğeler, en son izlenen önce (IX_UserItemData_ContinueWatching).</summary>
+    public async Task<IReadOnlyList<ContinueWatchingItem>> GetContinueWatchingAsync(CancellationToken cancellationToken)
+    {
+        var userId = currentUser.UserId;
+        var rows = await (
+                from data in db.UserItemData.AsNoTracking()
+                where data.UserId == userId && data.PositionTicks > 0 && !data.IsPlayed
+                join item in db.MediaItems.AsNoTracking() on data.MediaItemId equals item.Id
+                orderby data.LastPlayedAt descending
+                select new
+                {
+                    item.Id,
+                    item.Title,
+                    item.Year,
+                    data.PositionTicks,
+                    Duration = item.Files.Max(f => f.DurationTicks),
+                    Thumb = db.Artworks.Where(a => a.MediaItemId == item.Id && a.Type == ArtworkType.Thumb).Select(a => (int?)a.Version).FirstOrDefault(),
+                })
+            .Take(ContinueWatchingLimit)
+            .ToListAsync(cancellationToken);
+
+        return rows
+            .Select(row => new ContinueWatchingItem(
+                row.Id,
+                row.Title,
+                row.Year,
+                row.Thumb,
+                TimeSpan.FromTicks(row.PositionTicks),
+                row.Duration is > 0 ? (int)Math.Clamp(Math.Round(100.0 * row.PositionTicks / row.Duration.Value), 0, 100) : 0))
+            .ToList();
+    }
+}

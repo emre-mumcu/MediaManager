@@ -1,5 +1,6 @@
 using MediaManager.Application.Abstractions;
 using MediaManager.Application.Artworks;
+using MediaManager.Application.Playback;
 using MediaManager.Infrastructure.Imaging;
 using MediaManager.Infrastructure.FFmpeg;
 using MediaManager.Infrastructure.FileSystem;
@@ -41,6 +42,7 @@ public static class DependencyInjection
         services.AddSingleton<IDbWriteGate, DbWriteGate>();
 
         services.AddSingleton<IMediaFileSystem, LocalMediaFileSystem>();
+        services.AddHostedService<TemporaryDirectoryJanitor>();
 
         services.AddSingleton<JobChannel>();
         services.AddScoped<IJobQueue, JobQueue>();
@@ -54,6 +56,10 @@ public static class DependencyInjection
         services.AddSingleton<IVideoFrameSource, FfmpegFrameSource>();
         services.AddSingleton<IArtworkRenderer, SkiaArtworkRenderer>();
         services.Configure<ArtworkOptions>(configuration.GetSection(ArtworkOptions.SectionName));
+        services.AddOptions<PlaybackOptions>()
+            .Bind(configuration.GetSection(PlaybackOptions.SectionName))
+            .Validate(ValidThresholds, "MediaManager:Playback eşikleri geçersiz (0 < devam < tamamlandı ≤ 100).")
+            .ValidateOnStart();
         services.AddHostedService<FfmpegStartupProbe>();
 
         services.AddHealthChecks()
@@ -63,5 +69,18 @@ public static class DependencyInjection
             .AddCheck<DiskSpaceHealthCheck>(HealthCheckNames.DiskSpace);
 
         return services;
+    }
+
+    private static bool ValidThresholds(PlaybackOptions options)
+    {
+        try
+        {
+            options.ToThresholds();
+            return true;
+        }
+        catch (Domain.Common.DomainException)
+        {
+            return false;
+        }
     }
 }

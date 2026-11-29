@@ -4,8 +4,8 @@
 > Her iş biriminin, turun ve fazın sonunda güncellenir (bkz. CLAUDE.md §0).
 
 **Son güncelleme:** 2026-11-29
-**Güncel faz:** Phase 3 — Walking Skeleton
-**Güncel adım:** İB 3.1 (Domain ve migration: medya çekirdeği)
+**Güncel faz:** Phase 4 — UI Foundation
+**Güncel adım:** İB 4.0 (tasarım maketi — onay kapısı)
 
 ---
 
@@ -15,8 +15,8 @@
 |---|---|
 | Phase 1 — Analysis & Architecture | ✔ Tamamlandı (2026-11-29) |
 | Phase 2 — Foundation | ✔ Tamamlandı (2026-11-29); 7b (NVENC) ortam koşulu olarak kabul edildi |
-| Phase 3 — Walking Skeleton | Devam ediyor |
-| Phase 4 — UI Foundation | Başlamadı |
+| Phase 3 — Walking Skeleton | ✔ Tamamlandı (2026-11-29); ScanIssue İB 6.3'e kaldı |
+| Phase 4 — UI Foundation | Devam ediyor |
 | Phase 5 — Identity & Security | Başlamadı |
 | Phase 6 — Media Management | Başlamadı |
 | Phase 7 — Playback | Başlamadı |
@@ -201,7 +201,7 @@ Yok.
 | 3.2 | Film adı ayrıştırıcı, tarama işi, SafePathResolver, FFprobe istemcisi | ✔ Build 0 uyarı, 316/316 test (uçtan uca tarama dahil) |
 | 3.3 | Kapak üretimi (kare seçimi, SkiaSharp), `/api/img` | ✔ Build 0 uyarı, 353/353 test + TestVideo (10 gerçek video) |
 | 3.4 | Minimal arayüz, `/api/stream` (Range) | ✔ Build 0 uyarı, 373/373 test (+1 isteğe bağlı), gerçek uygulamada TestVideo ile doğrulandı |
-| 3.5 | WatchProgressPolicy (%5/%90), `/api/progress`, Devam Et | Devam ediyor |
+| 3.5 | WatchProgressPolicy (%5/%90), `/api/progress`, Devam Et | ✔ Build 0 uyarı, 406/406 test (+1 isteğe bağlı; 3 ardışık çalıştırma), gerçek uygulamada ve tarayıcıda doğrulandı |
 
 ### İB 3.1 notları
 
@@ -252,6 +252,47 @@ Yok.
 - **Gerçek uygulama doğrulaması:** Formdan "Test Videoları" kütüphanesi (`TestVideo/`) eklendi → tarama, analiz ve kapak 15 sn'de tamamlandı → 10 kart, 10 poster; detay sayfasında akış bilgileri; Range isteği `206 bytes 0-1023/153057147`. Bu kütüphane geliştirme veritabanında (`C:\ProgramData\MediaManager-Dev`) duruyor, İB 3.5'te kullanılacak.
 - Bilinen sınırlama: MKV ve tarayıcının desteklemediği codec'ler `<video>` ile oynatılamayabilir; Direct Stream/Transcode Phase 7'de.
 
+### İB 3.5 notları
+
+- Kurallar Domain'de: `UserItemData.ReportProgress` + `WatchThresholds` (0 < devam < tamamlandı ≤ 1). %5 altı ilerlemeyi siler; %5–90 konumu kaydeder; ≥ %90 izlendi, konum sıfır, oynatma sayısı yalnızca geçişte bir kez artar (tekrar izleme yeniden sayar).
+- `PlaybackProgressService`: süre veritabanından (analiz edilmemiş dosyada rapor yok sayılır); kullanıcıya özel durum; "Devam Et" en fazla 20 öğe, en son izlenen önce (filtreli index).
+- `/api/progress`: `X-MM-Request: 1` zorunlu (S10), geçersiz konum 400, bilinmeyen dosya 404, başarı 204.
+- `player-progress.js`: kaldığı yerden başlatma, 10 sn'de bir / duraklatma / bitiş / `pagehide` (fetch keepalive) raporu; Blazor `enhancedload` ile yeniden bağlanır.
+- Ana sayfa "Devam Et" şeridi (thumb + ilerleme çubuğu; genişlik çalışma zamanı değeri), detay sayfasında "İzlendi" ve "Kaldığın yer".
+- **Geçici (İB 5.3'te kaldırılacak):** `LocalDevelopmentUser` (sabit kimlik `019a0000-0000-7000-8000-000000000001`). Bu kimliğe yazılmış izleme verisi İB 5.3'te ilk SuperAdmin'e aktarılacak.
+- Tekrar izleme yarıdayken öğe "Devam Et"te görünmez (filtre `IsPlayed = 0`); detay sayfası yine kaldığı yerden başlatır. Davranış Phase 7'de oynatıcıyla birlikte gözden geçirilebilir.
+- **Bulunan ve düzeltilen hata:** Geçici kare dosyası virüs tarayıcısı kilidi nedeniyle silinemeyip `Cache\tmp`'de kalabiliyordu ve koddaki "başlangıçta temizlenir" yorumu gerçekte uygulanmamıştı. Silme yeniden deneniyor; `TemporaryDirectoryJanitor` başlangıçta `Cache\tmp`'yi temizliyor (testli).
+- Yapılandırma: `MediaManager:Playback:{ResumeMinimumPercent, CompletedPercent}` (geçersiz değerde uygulama açılmaz).
+- Gerçek uygulama: TestVideo'dan bir öğeye %45 ilerleme → "Devam Et"te göründü, detayda `data-mm-resume="100"`; başlıksız POST 403.
+
+## Phase 3 kabul kriterleri (Roadmap.md §2)
+
+| # | Kriter | Sonuç | Kanıt |
+|---|---|---|---|
+| 1 | `TestVideo/` kütüphane olarak eklenip tarandığında bütün videolar listelenir | ✔ | Gerçek uygulama: form ile eklendi, 10/10 öğe (İB 3.4) |
+| 2 | 1. dakikadan (kısa videoda %10) kapak; siyah kare seçilmez | ✔ | `FfmpegFrameSourceTests` (gerçek FFmpeg, siyah giriş), `FrameSelectionPolicyTests`, `ArtworkServiceTests`; TestVideo kontak sayfası |
+| 3 | H.264/AAC MP4 tarayıcıda oynatılır ve sarılabilir (Range) | ✔ | Kullanıcı tarayıcıda doğruladı (2026-11-29);  `SkeletonUiTests` (206, Content-Range), gerçek dosyada `206 bytes 0-1023/153057147` |
+| 4 | %5 / %90 kuralları; kaldığı yerden devam | ✔ | Kullanıcı tarayıcıda doğruladı (2026-11-29);  `UserItemDataTests`, `PlaybackProgressServiceTests`, `ProgressApiTests`; gerçek uygulamada API ile |
+| 5 | Path traversal (`..`, mutlak yol, junction) | ✔ | `MediaItemAndFileTests`, `ResolveFullPathTests`, `LocalMediaFileSystemTests` (gerçek junction), `StreamableFilesTests`, `ImageEndpointTests` |
+| 6 | Bozuk dosya tarama işini düşürmez; ScanIssue kaydı oluşur | ◐ | İşi düşürmüyor ✔ (`ScanPipelineTests`); hata `MediaFile.ProbeError`'a yazılıyor. **ScanIssue tablosu İB 6.3'e kaldı** (sapma) |
+| 7 | Yalnızca localhost'tan erişilebilir | ✔ | `TcpPortProbeTests`, İB 2.3 çalıştırma doğrulaması |
+
+**Karar (2026-11-29):** Phase 3 kabul edildi. Madde 6'daki ScanIssue kaydı İB 6.3'te yapılacak.
+
+---
+
+## Phase 4 iş birimleri
+
+| İB | İçerik | Durum |
+|---|---|---|
+| 4.0 | "Gece Seansı" tasarım maketi (docs/design/) — onay kapısı | Devam ediyor |
+| 4.1 | Sass hattı, Bootstrap 5.3.9 Sass kaynakları, Bootstrap Icons, Inter | ☐ |
+| 4.2 | Kabuk: sidebar, üst bar, mobil navigasyon | ☐ |
+| 4.3 | Tema: dark/light/sistem, yanıp sönme yok | ☐ |
+| 4.4 | Yerelleştirme altyapısı (tr, en, de) | ☐ |
+| 4.5 | Ortak bileşenler, hata sayfaları | ☐ |
+| 4.6 | Phase 3 sayfalarının yeni tasarımla yeniden yazılması (ADR-0027 kapanır) | ☐ |
+
 ## Sıradaki adım
 
-İB 3.5 (WatchProgressPolicy %5/%90, `/api/progress`, Devam Et, kaldığı yerden devam) → Phase 3 kabul kontrolü.
+İB 4.0: tasarım maketi hazırlanır ve kullanıcının onayına sunulur. Onaydan önce arayüz kodu yazılmaz.

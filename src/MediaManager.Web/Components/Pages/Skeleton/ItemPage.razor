@@ -1,7 +1,9 @@
 @page "/items/{Id:guid}"
 @using MediaManager.Application.Media
+@using MediaManager.Application.Playback
 @using MediaManager.Domain.Media
 @inject MediaQueries Media
+@inject PlaybackProgressService Progress
 @inject NavigationManager Navigation
 
 @* Phase 3 iskelet sayfası: sabit Türkçe metinler geçici (ADR-0027). Özel oynatıcı Phase 7'de gelir. *@
@@ -21,7 +23,17 @@
 </nav>
 
 <h1 class="h3">@_item.Title @if (_item.Year is { } year) { <span class="text-body-secondary fw-normal">(@year)</span> }</h1>
-<p class="text-body-secondary">@SkeletonFormat.Kind(_item.Kind)</p>
+<p class="text-body-secondary">
+    @SkeletonFormat.Kind(_item.Kind)
+    @if (_state!.IsPlayed)
+    {
+        <span class="badge text-bg-success ms-2">İzlendi</span>
+    }
+    @if (_state.ResumePosition > TimeSpan.Zero)
+    {
+        <span class="ms-2">· Kaldığın yer @SkeletonFormat.Duration(_state.ResumePosition)</span>
+    }
+</p>
 
 @foreach (var file in _item.Files)
 {
@@ -29,7 +41,10 @@
         @if (file.IsAvailable)
         {
             <div class="ratio ratio-16x9 bg-black mb-3">
-                <video controls preload="metadata" src="api/stream/@file.Id" poster="@(_item.BackdropVersion is { } v ? $"api/img/{_item.Id}/backdrop?v={v}" : null)"></video>
+                <video controls preload="metadata" src="api/stream/@file.Id"
+                       poster="@(_item.BackdropVersion is { } v ? $"api/img/{_item.Id}/backdrop?v={v}" : null)"
+                       data-mm-file-id="@file.Id"
+                       data-mm-resume="@_state!.ResumePosition.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture)"></video>
             </div>
         }
         else
@@ -72,6 +87,7 @@
 
 @code {
     private MediaDetails? _item;
+    private PlaybackState? _state;
 
     [Parameter]
     public Guid Id { get; set; }
@@ -82,7 +98,10 @@
         if (_item is null)
         {
             Navigation.NotFound();
+            return;
         }
+
+        _state = await Progress.GetStateAsync(Id, CancellationToken.None);
     }
 
     private static string Detail(StreamDetails stream) => stream.Type switch

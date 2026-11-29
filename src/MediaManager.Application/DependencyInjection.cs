@@ -20,6 +20,7 @@ public static class DependencyInjection
         services.AddScoped<LibraryService>();
         services.AddScoped<MediaQueries>();
         services.AddScoped<StreamableFiles>();
+        services.AddScoped<PlaybackProgressService>();
 
         services.AddScoped<IBackgroundJobHandler, LibraryScanJobHandler>();
         services.AddScoped<IBackgroundJobHandler, ProbeBatchJobHandler>();

@@ -23,6 +23,7 @@ try
     var portSelection = builder.ConfigureMediaManagerKestrel();
 
     builder.Services.AddLocalNetworkRestriction();
+    builder.Services.AddLocalDevelopmentUser();
     builder.Services.AddMediaManagerApplication();
     builder.Services.AddMediaManagerInfrastructure(paths, builder.Configuration);
     builder.Services.AddRazorComponents();
@@ -49,6 +50,7 @@ try
     app.MapHealthChecks("/health", new HealthCheckOptions { ResponseWriter = HealthReportWriter.WriteAsync });
     app.MapImageEndpoints();
     app.MapStreamEndpoints();
+    app.MapProgressEndpoints();
     app.MapRazorComponents<App>();
 
     app.Logger.LogInformation("Veri dizini: {DataRoot}", paths.Root);

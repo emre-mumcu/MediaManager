@@ -75,6 +75,10 @@ Alt dizinler: `Data` (veritabanı, `keys`, `appsettings.Local.json`), `Cache`, `
 | `MediaManager:Storage:BackupDirectory` | `{DataRoot}\Backups` | Mutlak yol |
 | `MediaManager:Network:Port` | Boş = 11977 → 12977 → … → 19977 | Doluysa sabit portta otomatik geçiş yapılmaz |
 | `MediaManager:FFmpeg:Directory` | Boş = PATH | `ffmpeg.exe` ve `ffprobe.exe`'nin bulunduğu dizin |
+| `MediaManager:ProductName` | MediaManager | Arayüzde görünen ürün adı |
+| `MediaManager:Artwork:FrameSeconds` | 60 | Kapak karesinin zaman noktası (saniye); 2 dk'dan kısa videolarda sürenin %10'u |
+| `MediaManager:Playback:ResumeMinimumPercent` | 5 | Bu yüzdenin altında izlenen içerik "Devam Et"e eklenmez |
+| `MediaManager:Playback:CompletedPercent` | 90 | Bu yüzdeye ulaşan içerik izlendi sayılır (geçersiz eşiklerde uygulama açılmaz) |
 | `Serilog:MinimumLevel:*` | Information (Development: Debug) | Log seviyeleri |
 
 Komut satırı örneği: `dotnet run --project src\MediaManager.Web -- --MediaManager:Network:Port=8080`

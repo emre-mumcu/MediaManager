@@ -16,15 +16,23 @@ internal sealed class TemporaryVideoFrame(string filePath, TimeSpan time, FrameS
 
     public FrameStatistics Statistics { get; } = statistics;
 
+    /// <summary>Virüs tarayıcısı gibi süreçler yeni yazılan dosyayı kısa süre kilitleyebilir; silme birkaç kez denenir.</summary>
+    internal const int DeleteAttempts = 4;
+
     public void Dispose()
     {
-        try
+        for (var attempt = 1; attempt <= DeleteAttempts; attempt++)
         {
-            File.Delete(FilePath);
-        }
-        catch (IOException)
-        {
-            // Geçici dosya; bir sonraki başlangıçta tmp dizini temizlenir.
+            try
+            {
+                File.Delete(FilePath);
+                return;
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                // Son denemede de silinemezse dosya kalır; uygulama başlangıcında TemporaryDirectoryJanitor temizler.
+                Thread.Sleep(25 * attempt);
+            }
         }
     }
 }

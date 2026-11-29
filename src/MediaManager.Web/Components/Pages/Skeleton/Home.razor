@@ -1,12 +1,42 @@
 @page "/"
 @using System.ComponentModel.DataAnnotations
 @using MediaManager.Application.Libraries
+@using MediaManager.Application.Playback
 @using MediaManager.Domain.Libraries
 @inject LibraryService Libraries
+@inject PlaybackProgressService Progress
 @inject NavigationManager Navigation
 
 @* Phase 3 iskelet sayfası: sabit Türkçe metinler geçici (ADR-0027). *@
 <PageTitle>Kütüphaneler</PageTitle>
+
+@if (_continueWatching is { Count: > 0 })
+{
+    <section class="mb-5" aria-labelledby="continue-heading">
+        <h2 id="continue-heading" class="h5 mb-3">Devam Et</h2>
+        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3">
+            @foreach (var item in _continueWatching)
+            {
+                <div class="col">
+                    <a class="card h-100 text-decoration-none" href="items/@item.ItemId">
+                        @if (item.ThumbVersion is { } version)
+                        {
+                            <img class="card-img-top" src="api/img/@item.ItemId/thumb?v=@version" alt="" loading="lazy" />
+                        }
+                        <div class="progress rounded-0" role="progressbar" aria-label="İzlenen" aria-valuenow="@item.ProgressPercent" aria-valuemin="0" aria-valuemax="100">
+                            @* Genişlik çalışma zamanında hesaplanır (CLAUDE.md §6 izni); İB 4.5'te --mm-progress ile tema sınıfına taşınır. *@
+                            <div class="progress-bar" style="width: @(item.ProgressPercent)%"></div>
+                        </div>
+                        <div class="card-body p-2">
+                            <div class="small fw-semibold text-truncate">@item.Title</div>
+                            <div class="small text-body-secondary">Kaldığın yer @SkeletonFormat.Duration(item.Position)</div>
+                        </div>
+                    </a>
+                </div>
+            }
+        </div>
+    </section>
+}
 
 <h1 class="h3 mb-4">Kütüphaneler</h1>
 
@@ -72,6 +102,7 @@ else if (_libraries is not null)
 
 @code {
     private IReadOnlyList<LibrarySummary>? _libraries;
+    private IReadOnlyList<ContinueWatchingItem>? _continueWatching;
     private string? _error;
 
     [SupplyParameterFromForm(FormName = "create-library")]
@@ -81,6 +112,7 @@ else if (_libraries is not null)
     {
         Form ??= new CreateLibraryForm();
         _libraries = await Libraries.ListAsync(CancellationToken.None);
+        _continueWatching = await Progress.GetContinueWatchingAsync(CancellationToken.None);
     }
 
     private async Task CreateAsync()

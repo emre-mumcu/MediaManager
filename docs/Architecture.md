@@ -403,7 +403,7 @@ Girdi: MediaFile + akışlar, seçili ses/altyazı, ClientProfile, kullanıcı l
 
 **Altyazılar:** `GET /api/subs/{fileId}/{streamIndex}.vtt`. Metin tabanlı gömülü veya harici altyazılar ilk istekte FFmpeg ile WebVTT'ye çevrilir ve cache'lenir. Altyazı zaman kaydırma istemci tarafında yapılır (cue zamanları JS ile kaydırılır). Görüntü tabanlı altyazılar Transcode kararını tetikler.
 
-**İlerleme:** `POST /api/progress`. `WatchProgressPolicy` (Domain) %5 ve %90 eşiklerini uygular; eşikler yapılandırmadan okunur.
+**İlerleme:** `POST /api/progress` (`X-MM-Request: 1` zorunlu). Eşik kuralları `UserItemData.ReportProgress` (Domain) içindedir; `WatchThresholds` yapılandırmadan (`MediaManager:Playback`) gelir. Süre istemciden değil, analiz sonucundan alınır. Oynatıcı tarafı: `wwwroot/js/player-progress.js` (kaldığı yerden başlatma; 10 sn'de bir, duraklatma, bitiş ve sayfa kapanışında `fetch keepalive` ile rapor). Kullanıcı `ICurrentUser` ile çözülür; Phase 3'te geçici `LocalDevelopmentUser`, İB 5.3'te oturum kullanıcısı.
 
 ### 6.8 Arama (ADR-0021)
 
