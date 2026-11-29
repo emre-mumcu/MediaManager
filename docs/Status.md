@@ -109,13 +109,22 @@ Yok.
 
 | İB | İçerik | Durum |
 |---|---|---|
-| 2.1 | Solution iskeleti, build ayarları, paket yönetimi, projeler | Devam ediyor |
-| 2.2 | Hosting: veri dizinleri, yapılandırma, Serilog | ☐ |
+| 2.1 | Solution iskeleti, build ayarları, paket yönetimi, projeler | ✔ Build 0 uyarı, 9/9 test |
+| 2.2 | Hosting: veri dizinleri, yapılandırma, Serilog | Devam ediyor |
 | 2.3 | PortSelector, loopback dinleme, LocalNetworkOnlyMiddleware | ☐ |
 | 2.4 | Persistence: DbContext, interceptor, collation, ilk migration | ☐ |
 | 2.5 | Data Protection, FFmpeg locator/NVENC, Job Object, health checks | ☐ |
 | 2.6 | MediaManager.Testing, Third-Party-Licenses, Development-Guide | ☐ |
 
+### İB 2.1 notları
+
+- Test çalıştırıcısı: xUnit v3 4.x, **Microsoft.Testing.Platform** üzerinde çalışır (`global.json` → `test.runner`). VSTest paketleri (`Microsoft.NET.Test.Sdk`, `xunit.runner.visualstudio`) gerekmez. Komut: `dotnet test --solution MediaManager.slnx`.
+- Testi olmayan test projeleri "sıfır test" (çıkış kodu 8) bildirir; genel sonuç başarılıdır. Testler ilgili iş birimlerinde eklenecek.
+- Derlemede zorlanan kurallar: IDE0005 (kullanılmayan using), IDE0161 (file-scoped namespace), CA1304/1305/1307/1309/1310/1311 (kültür ve karşılaştırma). Doğrulandı.
+- Mimari testler (Web.Tests/Architecture): katman bağımlılık yönü ve `src/` lock dosyalarında telemetri paketi olmaması.
+- **Bilgi:** Test araçları dolaylı olarak `Microsoft.ApplicationInsights` ve `Microsoft.Testing.Extensions.Telemetry` getiriyor (yalnızca tests/). Telemetri, geliştirme makinesinde kullanıcı ortam değişkenleri `TESTINGPLATFORM_TELEMETRY_OPTOUT=1` ve `DOTNET_CLI_TELEMETRY_OPTOUT=1` ile kapatıldı (kullanıcı onayıyla, 2026-11-29).
+- `dotnet sln add` referans verilen projeleri de otomatik eklediği için `.slnx` elle yazıldı.
+
 ## Sıradaki adım
 
-İB 2.1'in tamamlanması, build/test raporu ve commit onayı.
+İB 2.2 (Hosting: veri dizinleri, yapılandırma, Serilog).

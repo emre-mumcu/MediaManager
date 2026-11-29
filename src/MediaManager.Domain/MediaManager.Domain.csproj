@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Domain hiçbir projeye ve pakete bağımlı değildir (CLAUDE.md §3). -->
+
+</Project>

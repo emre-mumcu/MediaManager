@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\MediaManager.Application\MediaManager.Application.csproj" />
+    <!-- Infrastructure yalnızca DI kompozisyonu için kullanılır (Architecture.md §3). -->
+    <ProjectReference Include="..\MediaManager.Infrastructure\MediaManager.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

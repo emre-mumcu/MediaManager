@@ -1,0 +1,11 @@
+<Project>
+  <!-- Central Package Management (ADR-0026). Paketler yalnızca kullanıldıkları iş biriminde eklenir;
+       her paketin lisansı docs/Third-Party-Licenses.md dosyasına işlenir. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup Label="Test">
+    <!-- xUnit v3, Microsoft.Testing.Platform üzerinde çalışır (global.json "test.runner"). -->
+    <PackageVersion Include="xunit.v3" Version="4.0.3" />
+  </ItemGroup>
+</Project>

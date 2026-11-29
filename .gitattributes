@@ -1,0 +1,31 @@
+# Satır sonu normalizasyonu: depoda LF, Windows çalışma kopyasında CRLF.
+* text=auto
+
+*.cs       text diff=csharp
+*.razor    text
+*.cshtml   text
+*.csproj   text
+*.props    text
+*.targets  text
+*.slnx     text
+*.json     text
+*.md       text
+*.scss     text
+*.css      text
+*.js       text
+*.resx     text
+*.ps1      text eol=crlf
+*.sh       text eol=lf
+
+# İkili dosyalar
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.webp  binary
+*.gif   binary
+*.ico   binary
+*.woff  binary
+*.woff2 binary
+*.mp4   binary
+*.mkv   binary
+*.db    binary

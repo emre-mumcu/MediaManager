@@ -1,0 +1,25 @@
+<Project>
+  <!-- Bütün projeler için ortak derleme ayarları (CLAUDE.md §4). -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+
+    <!-- tr-TR kültürü gerekli: InvariantGlobalization kapalı kalmalı. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <SatelliteResourceLanguages>tr;en;de</SatelliteResourceLanguages>
+
+    <!-- XML dokümantasyonu "uygun yerlerde" (CLAUDE.md §4): dosya üretilir, eksik yorum hata sayılmaz.
+         Dosya üretimi ayrıca IDE0005'in (kullanılmayan using) derlemede çalışması için gereklidir. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+
+    <AnalysisLevel>latest</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+
+    <!-- Bağımlılık tedarik zinciri (Risks.md S15). -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RestoreLockedMode Condition="'$(ContinuousIntegrationBuild)' == 'true'">true</RestoreLockedMode>
+  </PropertyGroup>
+</Project>

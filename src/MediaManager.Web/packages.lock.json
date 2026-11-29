@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "dependencies": {
+    "net11.0": {
+      "mediamanager.application": {
+        "type": "Project",
+        "dependencies": {
+          "MediaManager.Domain": "[1.0.0, )"
+        }
+      },
+      "mediamanager.domain": {
+        "type": "Project"
+      },
+      "mediamanager.infrastructure": {
+        "type": "Project",
+        "dependencies": {
+          "MediaManager.Application": "[1.0.0, )"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MediaManager.Domain/MediaManager.Domain.csproj" />
+    <Project Path="src/MediaManager.Application/MediaManager.Application.csproj" />
+    <Project Path="src/MediaManager.Infrastructure/MediaManager.Infrastructure.csproj" />
+    <Project Path="src/MediaManager.Web/MediaManager.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MediaManager.Domain.Tests/MediaManager.Domain.Tests.csproj" />
+    <Project Path="tests/MediaManager.Application.Tests/MediaManager.Application.Tests.csproj" />
+    <Project Path="tests/MediaManager.Infrastructure.Tests/MediaManager.Infrastructure.Tests.csproj" />
+    <Project Path="tests/MediaManager.Web.Tests/MediaManager.Web.Tests.csproj" />
+    <Project Path="tests/MediaManager.Testing/MediaManager.Testing.csproj" />
+  </Folder>
+  <Folder Name="/solution/">
+    <File Path=".editorconfig" />
+    <File Path=".gitattributes" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="tests/Directory.Build.props" />
+  </Folder>
+</Solution>

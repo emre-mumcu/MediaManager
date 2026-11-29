@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MediaManager.Domain\MediaManager.Domain.csproj" />
+  </ItemGroup>
+
+</Project>
