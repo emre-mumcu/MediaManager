@@ -8,7 +8,12 @@ Uygulama tamamen çevrimdışı çalışır (ADR-0003). Uygulama projelerinin (`
 
 ## Uygulama (src/)
 
-Henüz paket yok.
+| Paket | Sürüm | Lisans | Proje | Eklendiği İB | Amaç |
+|---|---|---|---|---|---|
+| Serilog.AspNetCore | 11.0.0 | Apache-2.0 | Web | 2.2 | Loglama, istek logu |
+| Serilog.Sinks.File | 7.0.0 | Apache-2.0 | Web | 2.2 | Dosyaya log, rotasyon |
+
+Dolaylı bağımlılıklar: `Serilog` 4.4.0, `Serilog.Extensions.Hosting` 11.0.0, `Serilog.Extensions.Logging` 11.0.0, `Serilog.Settings.Configuration` 11.0.0, `Serilog.Formatting.Compact` 3.0.0, `Serilog.Sinks.Console` 6.1.1, `Serilog.Sinks.Debug` 3.0.0 (hepsi Apache-2.0), `Microsoft.Extensions.DependencyModel` 11.0.0 (MIT). Hiçbiri ağ bağlantısı kurmaz.
 
 ## Test araçları (tests/) — yalnızca geliştirme
 

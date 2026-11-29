@@ -1,0 +1,34 @@
+using MediaManager.Application.Abstractions;
+
+namespace MediaManager.Web.Hosting;
+
+/// <summary>Veri dizinlerinin ve yapılandırma kaynaklarının hazırlanması.</summary>
+internal static class HostingSetup
+{
+    /// <summary>
+    /// Veri dizinlerini çözümler ve oluşturur, <c>appsettings.Local.json</c> dosyasını yapılandırmaya ekler
+    /// ve <see cref="AppPaths"/> nesnesini DI'a kaydeder.
+    /// </summary>
+    public static AppPaths AddMediaManagerPaths(this WebApplicationBuilder builder)
+    {
+        // Veri kökü Local dosyası eklenmeden önce okunur: Local dosyası bu kökün içindedir.
+        var dataRoot = builder.Configuration.GetSection(StorageOptions.SectionName)[nameof(StorageOptions.DataRoot)];
+        var programData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+        var isDevelopment = builder.Environment.IsDevelopment();
+
+        var preliminary = AppPathsResolver.Resolve(new StorageOptions { DataRoot = dataRoot }, isDevelopment, programData);
+        LocalSettings.Insert(builder.Configuration, Path.Combine(preliminary.Data, LocalSettings.FileName));
+
+        var options = builder.Configuration.GetSection(StorageOptions.SectionName).Get<StorageOptions>() ?? new StorageOptions();
+        options.DataRoot = dataRoot;
+
+        var paths = AppPathsResolver.Resolve(options, isDevelopment, programData);
+        foreach (var directory in paths.All)
+        {
+            Directory.CreateDirectory(directory);
+        }
+
+        builder.Services.AddSingleton(paths);
+        return paths;
+    }
+}

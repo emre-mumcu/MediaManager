@@ -1,7 +1,33 @@
-// İB 2.1: Yalnızca host iskeleti. Veri dizinleri, yapılandırma, loglama (İB 2.2),
-// port seçimi ve yerel ağ kısıtı (İB 2.3) sonraki iş birimlerinde eklenir.
-var builder = WebApplication.CreateBuilder(args);
+using MediaManager.Web.Hosting;
+using MediaManager.Web.Logging;
+using Serilog;
 
-var app = builder.Build();
+Log.Logger = LoggingSetup.CreateBootstrapLogger();
 
-app.Run();
+try
+{
+    var builder = WebApplication.CreateBuilder(args);
+
+    var paths = builder.AddMediaManagerPaths();
+    builder.AddMediaManagerLogging(paths);
+
+    // İB 2.3: port seçimi, loopback dinleme ve yerel ağ kısıtı burada eklenecek.
+
+    var app = builder.Build();
+
+    app.UseMiddleware<CorrelationIdMiddleware>();
+    app.UseSerilogRequestLogging();
+
+    app.Logger.LogInformation("Veri dizini: {DataRoot}", paths.Root);
+
+    await app.RunAsync();
+}
+catch (Exception exception) when (exception is not HostAbortedException)
+{
+    Log.Fatal(exception, "Uygulama başlatılamadı");
+    throw;
+}
+finally
+{
+    await Log.CloseAndFlushAsync();
+}

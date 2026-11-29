@@ -4,6 +4,10 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
+  <ItemGroup Label="Uygulama">
+    <PackageVersion Include="Serilog.AspNetCore" Version="11.0.0" />
+    <PackageVersion Include="Serilog.Sinks.File" Version="7.0.0" />
+  </ItemGroup>
   <ItemGroup Label="Test">
     <!-- xUnit v3, Microsoft.Testing.Platform üzerinde çalışır (global.json "test.runner"). -->
     <PackageVersion Include="xunit.v3" Version="4.0.3" />

@@ -110,8 +110,8 @@ Yok.
 | İB | İçerik | Durum |
 |---|---|---|
 | 2.1 | Solution iskeleti, build ayarları, paket yönetimi, projeler | ✔ Build 0 uyarı, 9/9 test |
-| 2.2 | Hosting: veri dizinleri, yapılandırma, Serilog | Devam ediyor |
-| 2.3 | PortSelector, loopback dinleme, LocalNetworkOnlyMiddleware | ☐ |
+| 2.2 | Hosting: veri dizinleri, yapılandırma, Serilog | ✔ Build 0 uyarı, 36/36 test, çalıştırma doğrulandı |
+| 2.3 | PortSelector, loopback dinleme, LocalNetworkOnlyMiddleware | Devam ediyor |
 | 2.4 | Persistence: DbContext, interceptor, collation, ilk migration | ☐ |
 | 2.5 | Data Protection, FFmpeg locator/NVENC, Job Object, health checks | ☐ |
 | 2.6 | MediaManager.Testing, Third-Party-Licenses, Development-Guide | ☐ |
@@ -125,6 +125,14 @@ Yok.
 - **Bilgi:** Test araçları dolaylı olarak `Microsoft.ApplicationInsights` ve `Microsoft.Testing.Extensions.Telemetry` getiriyor (yalnızca tests/). Telemetri, geliştirme makinesinde kullanıcı ortam değişkenleri `TESTINGPLATFORM_TELEMETRY_OPTOUT=1` ve `DOTNET_CLI_TELEMETRY_OPTOUT=1` ile kapatıldı (kullanıcı onayıyla, 2026-11-29).
 - `dotnet sln add` referans verilen projeleri de otomatik eklediği için `.slnx` elle yazıldı.
 
+### İB 2.2 notları
+
+- `AppPaths` (çözümlenmiş dizinler) Application/Abstractions'tadır, çünkü Infrastructure de kullanacak; çözümleme `Web/Hosting/AppPathsResolver`'dadır (Architecture.md güncellendi).
+- Yapılandırma anahtarları: `MediaManager:Storage:{DataRoot, CacheDirectory, TranscodingDirectory, BackupDirectory}` (mutlak yol zorunlu). `Data\appsettings.Local.json` isteğe bağlıdır.
+- Loglar: `{DataRoot}\Logs\mm-YYYYMMDD.log`, günlük rotasyon, 30 dosya, 50 MB'ta bölme, InvariantCulture. Hassas alan maskeleme `SensitivePropertyMasker` ile yapılır; istek logunda query string yoktur.
+- `launchSettings.json`: `dotnet run` Development ortamında `http://127.0.0.1:11977` üzerinde çalışır (İB 2.3'te PortSelector ile değiştirilecek).
+- Çalıştırma doğrulaması: `C:\ProgramData\MediaManager-Dev\{Data,Cache,Uploads,Transcoding,Backups,Logs}` oluştu; log satırlarında korelasyon kimliği var.
+
 ## Sıradaki adım
 
-İB 2.2 (Hosting: veri dizinleri, yapılandırma, Serilog).
+İB 2.3 (PortSelector, loopback dinleme, LocalNetworkOnlyMiddleware).

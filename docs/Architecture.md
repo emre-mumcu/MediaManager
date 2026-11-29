@@ -119,7 +119,7 @@ MediaManager/
 │  │  ├─ Access/                      # UserLibraryAccess, Invitation, Roles (sabitler)
 │  │  └─ System/                      # BackgroundJob, ScanIssue, AuditEntry, Notification, BackupRecord, ServerSetting
 │  ├─ MediaManager.Application/
-│  │  ├─ Abstractions/                # IMediaDbContext, IClock, ICurrentUser, IJobQueue, ...
+│  │  ├─ Abstractions/                # AppPaths, IMediaDbContext, IClock, ICurrentUser, IJobQueue, ...
 │  │  ├─ Access/                      # AccessibleItems, LibraryAccessService, ParentalFilter
 │  │  ├─ Libraries/                   # LibraryService, MediaSourceService
 │  │  ├─ Scanning/                    # ScanPlanner, Naming/ (MovieNameParser, EpisodeNameParser, ...)
@@ -147,9 +147,10 @@ MediaManager/
 │  │  └─ Security/                    # CertificateGenerator, DataProtection yapılandırması
 │  └─ MediaManager.Web/
 │     ├─ Program.cs
-│     ├─ Hosting/                     # PortSelector, KestrelSetup, DataDirectories, WindowsServiceSetup
+│     ├─ Hosting/                     # StorageOptions, AppPathsResolver, LocalSettings, HostingSetup, PortSelector, KestrelSetup, WindowsServiceSetup
+│     ├─ Logging/                     # LoggingSetup, SensitivePropertyMasker, CorrelationIdMiddleware
 │     ├─ Cli/                         # ResetAdminCommand
-│     ├─ Middleware/                  # LocalNetworkOnlyMiddleware, SetupGateMiddleware, CorrelationIdMiddleware
+│     ├─ Middleware/                  # LocalNetworkOnlyMiddleware, SetupGateMiddleware
 │     ├─ Endpoints/                   # StreamEndpoints, HlsEndpoints, ImageEndpoints, SubtitleEndpoints, ProgressEndpoints
 │     ├─ Components/
 │     │  ├─ App.razor · Routes.razor · _Imports.razor
@@ -433,7 +434,7 @@ Ayrıca:
 ## 7. Başlatma, port ve ağ
 
 1. Komut satırı argümanları ayrıştırılır (`reset-admin` → CLI yolu).
-2. Veri dizinleri hazırlanır (`DataDirectories`). Varsayılan yol üretimde `C:\ProgramData\MediaManager`, `Development` ortamında `C:\ProgramData\MediaManager-Dev`.
+2. Veri dizinleri hazırlanır (`AppPathsResolver` → `AppPaths`). Varsayılan yol üretimde `C:\ProgramData\MediaManager`, `Development` ortamında `C:\ProgramData\MediaManager-Dev`. Yapılandırma sırası: `appsettings.json` → `appsettings.{Env}.json` → `Data\appsettings.Local.json` → ortam değişkenleri → komut satırı. Veri kökü (`MediaManager:Storage:DataRoot`) Local dosyasından okunmaz, çünkü Local dosyası bu kökün içindedir.
 3. Serilog başlatılır (`Logs\mm-.log`, günlük rotasyon, 30 gün saklama).
 4. Migration öncesi otomatik backup alınır (bekleyen migration varsa), ardından migration uygulanır.
 5. **PortSelector:** Port yapılandırmada sabitlenmişse yalnızca o port denenir. Sabitlenmemişse 11977, 12977, … 19977 sırasıyla `TcpListener` ile denenir ve ilk boş port seçilir. Kestrel o porta bağlanır. Seçilen port log, konsol ve Server Information sayfasında gösterilir.

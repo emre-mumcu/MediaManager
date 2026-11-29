@@ -6,4 +6,13 @@
     <ProjectReference Include="..\MediaManager.Infrastructure\MediaManager.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Serilog.AspNetCore" />
+    <PackageReference Include="Serilog.Sinks.File" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="MediaManager.Web.Tests" />
+  </ItemGroup>
+
 </Project>
