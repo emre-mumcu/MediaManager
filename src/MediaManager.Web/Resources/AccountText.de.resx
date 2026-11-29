@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Login.Failed" xml:space="preserve">
+    <value>Benutzername oder Passwort ist falsch.</value>
+  </data>
+  <data name="Login.Incomplete" xml:space="preserve">
+    <value>Die Anmeldung konnte nicht abgeschlossen werden. Wenden Sie sich an Ihren Administrator.</value>
+  </data>
+  <data name="Login.LockedOut" xml:space="preserve">
+    <value>Zu viele Fehlversuche. Das Konto ist für {0} Minuten gesperrt.</value>
+  </data>
+  <data name="Login.NoAccount" xml:space="preserve">
+    <value>Wenn Sie kein Konto haben, wenden Sie sich an Ihren Administrator.</value>
+  </data>
+  <data name="Login.NotAllowed" xml:space="preserve">
+    <value>Dieses Konto wurde deaktiviert. Wenden Sie sich an Ihren Administrator.</value>
+  </data>
+  <data name="Login.Password" xml:space="preserve">
+    <value>Passwort</value>
+  </data>
+  <data name="Login.Remember" xml:space="preserve">
+    <value>Angemeldet bleiben (30 Tage)</value>
+  </data>
+  <data name="Login.Submit" xml:space="preserve">
+    <value>Anmelden</value>
+  </data>
+  <data name="Login.Throttled" xml:space="preserve">
+    <value>Zu viele Anmeldeversuche. Versuchen Sie es in einer Minute erneut.</value>
+  </data>
+  <data name="Login.Title" xml:space="preserve">
+    <value>Anmelden</value>
+  </data>
+  <data name="Login.UserName" xml:space="preserve">
+    <value>Benutzername</value>
+  </data>
+  <data name="UserMenu.Label" xml:space="preserve">
+    <value>Kontomenü</value>
+  </data>
+  <data name="UserMenu.SignOut" xml:space="preserve">
+    <value>Abmelden</value>
+  </data>
+</root>

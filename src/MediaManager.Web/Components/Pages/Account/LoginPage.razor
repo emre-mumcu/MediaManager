@@ -1,0 +1,118 @@
+@page "/account/login"
+@layout MinimalLayout
+@attribute [AllowAnonymous]
+@using MediaManager.Application.Accounts
+@using MediaManager.Application.Abstractions
+@using MediaManager.Application.Users
+@using MediaManager.Web.Endpoints
+@using Microsoft.AspNetCore.Localization
+@inject LoginService Login
+@inject NavigationManager Navigation
+@inject TimeProvider TimeProvider
+@inject IStringLocalizer<AccountText> T
+
+@* Giriş (Architecture §5.1–5.2). Hata mesajı kullanıcı adının var olup olmadığını belli etmez. Parola sayfaya geri
+   yazılmaz. Dönüş adresi yalnızca uygulama içi bir yol olabilir. Hatalı denemeler kilitlemeye sayılır (5 → 15 dk);
+   form gönderimi ayrıca IP başına dakikada 10 ile sınırlıdır. *@
+<PageTitle>@T["Login.Title"]</PageTitle>
+
+<div class="mm-auth mx-auto">
+    <h1 class="h2 mb-4">@T["Login.Title"]</h1>
+
+    <EditForm Model="Form" FormName="login" OnSubmit="SignInAsync" method="post" Enhance>
+        @if (_error is { } error)
+        {
+            <div class="alert alert-danger" role="alert">@error</div>
+        }
+        <div class="mb-3">
+            <label class="form-label" for="login-username">@T["Login.UserName"]</label>
+            <InputText id="login-username" class="form-control" @bind-Value="Form.UserName" autocomplete="username" autofocus required />
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="login-password">@T["Login.Password"]</label>
+            <InputText id="login-password" type="password" class="form-control" @bind-Value="Form.Password" autocomplete="current-password" required />
+        </div>
+        <div class="form-check mb-4">
+            <InputCheckbox id="login-remember" class="form-check-input" @bind-Value="Form.Remember" />
+            <label class="form-check-label" for="login-remember">@T["Login.Remember"]</label>
+        </div>
+        <button type="submit" class="btn btn-mm rounded-pill px-4 w-100">@T["Login.Submit"]</button>
+    </EditForm>
+    <p class="text-body-secondary small mt-4 mb-0">@T["Login.NoAccount"]</p>
+</div>
+
+@code {
+    private string? _error;
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromQuery(Name = "ReturnUrl")]
+    private string? ReturnUrl { get; set; }
+
+    [SupplyParameterFromForm(FormName = "login")]
+    private LoginForm Form { get; set; } = null!;
+
+    protected override void OnInitialized()
+    {
+        Form ??= new LoginForm();
+
+        // Oturumu açık kullanıcı giriş sayfasında kalmaz.
+        if (HttpContext?.User.Identity?.IsAuthenticated == true && !HttpMethods.IsPost(HttpContext.Request.Method))
+        {
+            Navigation.NavigateTo(SafeReturnUrl);
+        }
+    }
+
+    private string SafeReturnUrl => PreferenceCookies.IsLocalPath(ReturnUrl) ? ReturnUrl : "/";
+
+    private async Task SignInAsync()
+    {
+        var attempt = await Login.LoginAsync(
+            Form.UserName ?? string.Empty,
+            Form.Password ?? string.Empty,
+            Form.Remember,
+            HttpContext?.Connection.RemoteIpAddress?.ToString(),
+            CancellationToken.None);
+        Form.Password = null;
+
+        switch (attempt.Outcome)
+        {
+            case SignInOutcome.Succeeded:
+                // Kullanıcının dil tercihi bu tarayıcının dil çerezine yazılır (kültür sırası: kullanıcı → çerez → sunucu).
+                if (HttpContext is not null && AppCultures.Find(attempt.PreferredCulture) is { } culture)
+                {
+                    PreferenceCookies.Write(
+                        HttpContext,
+                        TimeProvider,
+                        CookieRequestCultureProvider.DefaultCookieName,
+                        CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(culture)));
+                }
+
+                Navigation.NavigateTo(SafeReturnUrl);
+                return;
+            case SignInOutcome.LockedOut:
+                _error = T["Login.LockedOut", AccountLimits.LockoutMinutes];
+                break;
+            case SignInOutcome.NotAllowed:
+                _error = T["Login.NotAllowed"];
+                break;
+            case SignInOutcome.RequiresTwoFactor:
+                // İkinci adım (TOTP) İB 5.6'da eklenir; o zamana kadar 2FA etkinleştirilemediği için bu durum oluşmaz.
+                _error = T["Login.Incomplete"];
+                break;
+            default:
+                _error = T["Login.Failed"];
+                break;
+        }
+    }
+
+    private sealed class LoginForm
+    {
+        public string? UserName { get; set; }
+
+        public string? Password { get; set; }
+
+        public bool Remember { get; set; }
+    }
+}

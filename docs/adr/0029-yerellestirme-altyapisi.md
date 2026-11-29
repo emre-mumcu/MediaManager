@@ -43,6 +43,9 @@ Kullanıcı, kabuk (İB 4.2) ilk günden çok dilli yazılsın diye İB 4.4'ün 
 - **İngilizce nötr dil:** Reddedildi. Varsayılan ve birincil dil Türkçedir; nötr dili Türkçe seçmek, Türkçe için uydu derleme aramasını gereksiz kılar.
 - **Dil seçimi için sorgu dizesi (`?culture=`):** Reddedildi. GET ile durum değiştirmek doğru değildir ve bağlantılarda dil sızıntısına yol açar.
 
+## Ek (İB 5.3a, 2026-11-30)
+Kullanıcı tercihi ayrı bir kültür sağlayıcısı yerine girişte dil çerezine yazılarak uygulanır. Etkin sıra "kullanıcı tercihi → çerez → kurulumda seçilen sunucu varsayılanı → tr-TR" olur ve oturum açmamış sayfalar (giriş, kurulum) da aynı çerezle çalışır. Dil seçicinin tercihi hesaba kaydetmesi profil sayfasıyla birlikte gelir (Phase 6–10, "Me").
+
 ## Sonuçlar
 
 - `ResourceFilesTests` her nötr `.resx` dosyası için şunları doğrular: her dilde çeviri dosyası vardır, anahtar kümeleri aynıdır, boş değer yoktur ve yetim çeviri dosyası yoktur. Ayrıca derlenmiş uydu kaynaklarının her kültürde okunabildiğini doğrular.

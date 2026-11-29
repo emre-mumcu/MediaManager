@@ -63,6 +63,9 @@ internal sealed class UserAccounts(
         return new AccountResult(user.Id, []);
     }
 
+    public async Task<Guid?> FirstInRoleAsync(string role, CancellationToken cancellationToken) =>
+        (await users.GetUsersInRoleAsync(role)).OrderBy(user => user.CreatedAt).Select(user => (Guid?)user.Id).FirstOrDefault();
+
     private List<AccountError> Map(IEnumerable<IdentityError> identityErrors)
     {
         var errors = new List<AccountError>();

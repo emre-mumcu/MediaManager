@@ -1,6 +1,7 @@
 @page "/error"
 @page "/error/{StatusCode:int}"
 @layout ErrorLayout
+@attribute [AllowAnonymous]
 @inject IStringLocalizer<UiText> T
 
 @* Merkezi hata sayfası (CLAUDE.md §4): işlenmeyen istisnalar (UseExceptionHandler) ve 404 dışındaki durum kodları.

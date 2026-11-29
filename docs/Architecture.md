@@ -216,6 +216,16 @@ MediaManager/
 - Varsayılan oturum tarayıcı oturumu kadar sürer; "Beni hatırla" seçilirse 30 gün, kayan süreli (sliding expiration).
 - **Sunucu tarafı oturum kaydı (ADR-0014):** Girişte bir `UserSession` satırı oluşturulur ve oturumun ID'si cookie'ye claim olarak eklenir. `OnValidatePrincipal` olayında bu oturum kontrol edilir (sonuç 60 saniye bellekte tutulur). Oturum iptal edildiyse veya kullanıcı pasifse cookie geçersiz sayılır. Kullanıcı "My Devices / Active Sessions" sayfasından tek bir oturumu veya tüm oturumlarını sonlandırabilir.
 - Security stamp doğrulama aralığı 1 dakikadır. Parola değişimi, 2FA değişimi ve `reset-admin` stamp'i yeniler, böylece diğer oturumlar düşer.
+- **Uygulama (İB 5.3a):**
+  - Varsayılan yetkilendirme politikası oturum ister. Açık olanlar: giriş, kurulum ve hata sayfaları, statik dosyalar, dil/tema tercihi; `/health` İB 5.4'e kadar açık.
+  - Oturumsuz sayfa isteği `/account/login?ReturnUrl=` adresine, API isteği 401'e gider.
+  - Giriş formu gönderimi IP başına dakikada 10 ile sınırlıdır (429).
+  - Hata mesajı kullanıcı adının var olup olmadığını belli etmez; bilinmeyen kullanıcıda da parola hash doğrulaması yapılır (zamanlama eşitliği).
+  - Pasif hesap giriş yapamaz.
+  - Çıkış antiforgery korumalı POST'tur (`/account/logout`).
+  - Giriş, hatalı giriş ve çıkış denetim kaydına yazılır; parola yazılmaz.
+  - Girişte kullanıcının dil tercihi bu tarayıcının dil çerezine yazılır. Böylece kültür sırası "kullanıcı → çerez → sunucu varsayılanı" olur (ADR-0029).
+  - `__Host-` önekli Secure çerez, HTTPS gelene kadar (İB 5.8) `http://localhost` ve `http://127.0.0.1` üzerinde çalışır; tarayıcılar bunları güvenli bağlam sayar (Edge ile doğrulandı). Yerel ağa açılma HTTPS ile birlikte gelir.
 
 ### 5.3 TOTP 2FA
 

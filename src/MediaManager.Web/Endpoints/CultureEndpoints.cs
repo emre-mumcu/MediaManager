@@ -15,7 +15,7 @@ internal static class CultureEndpoints
 
     public static IEndpointRouteBuilder MapCultureEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapPost(Route, SetCulture);
+        endpoints.MapPost(Route, SetCulture).AllowAnonymous(); // giriş ve kurulum sayfalarında da kullanılır
         return endpoints;
     }
 

@@ -1,3 +1,4 @@
+using MediaManager.Infrastructure.Identity;
 using MediaManager.Domain.Operations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -33,7 +34,7 @@ internal sealed class BackgroundJobConfiguration : IEntityTypeConfiguration<Back
         builder.HasIndex(job => new { job.Kind, job.TargetId });
         builder.HasIndex(job => job.ParentJobId);
 
-        // RequestedByUserId → AspNetUsers (SetNull) yabancı anahtarı Identity ile birlikte eklenecek (İB 5.1).
+        builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(job => job.RequestedByUserId).OnDelete(DeleteBehavior.SetNull);
     }
 }
 
@@ -53,6 +54,7 @@ internal sealed class AuditEntryConfiguration : IEntityTypeConfiguration<AuditEn
         builder.HasIndex(entry => new { entry.UserId, entry.Timestamp }).IsDescending(false, true);
         builder.HasIndex(entry => entry.Action);
 
-        // UserId → AspNetUsers (SetNull) yabancı anahtarı Identity ile birlikte eklenecek (İB 5.1).
+        // Denetim kaydı kullanıcı silinse de kalır; kimlik boşaltılır.
+        builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(entry => entry.UserId).OnDelete(DeleteBehavior.SetNull);
     }
 }

@@ -5,7 +5,6 @@ using MediaManager.Infrastructure.Identity;
 using MediaManager.Infrastructure.Persistence;
 using MediaManager.Web.Tests.Infrastructure;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -22,7 +21,7 @@ public sealed class SetupTests
     public async Task Before_setup_every_page_redirects_to_setup_and_apis_are_unavailable()
     {
         using var factory = new MediaManagerWebFactory().WithoutSetup();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = factory.CreateClient(MediaManagerWebFactory.NoRedirect());
 
         foreach (var url in new[] { "/", "/libraries", $"/items/{Guid.CreateVersion7()}", "/olmayan" })
         {
@@ -74,7 +73,7 @@ public sealed class SetupTests
     public async Task Completing_setup_creates_the_super_admin_and_closes_setup_for_good()
     {
         using var factory = new MediaManagerWebFactory().WithoutSetup();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = factory.CreateClient(MediaManagerWebFactory.NoRedirect());
 
         using var response = await HtmlForms.SubmitAsync(client, "/setup", "setup", Fields("Emre", "uzun-bir-parola", "uzun-bir-parola", "en-US"), Ct);
 
@@ -91,12 +90,16 @@ public sealed class SetupTests
             Assert.True(await db.ServerSettings.AnyAsync(s => s.Key == SetupService.CompletedAtKey, Ct));
         }
 
-        // Kurulumda seçilen dil, dil seçmemiş istemcinin varsayılanıdır; tarayıcı dili yine dikkate alınmaz.
-        using var home = PageRequest("/");
-        home.Headers.AcceptLanguage.ParseAdd("de-DE");
-        using var homeResponse = await client.SendAsync(home, Ct);
-        Assert.Equal(HttpStatusCode.OK, homeResponse.StatusCode);
-        Assert.Contains("<html lang=\"en\"", await homeResponse.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+        // Kurulumdan sonra oturumsuz ziyaretçi giriş sayfasına gider (İB 5.3). Kurulumda seçilen dil, dil seçmemiş istemcinin
+        // varsayılanıdır; tarayıcı dili yine dikkate alınmaz.
+        using var home = await client.SendAsync(PageRequest("/"), Ct);
+        Assert.Equal(HttpStatusCode.Redirect, home.StatusCode);
+        Assert.StartsWith("/account/login", new Uri(client.BaseAddress!, home.Headers.Location!).AbsolutePath, StringComparison.Ordinal);
+        using var login = PageRequest("/account/login");
+        login.Headers.AcceptLanguage.ParseAdd("de-DE");
+        using var loginResponse = await client.SendAsync(login, Ct);
+        Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
+        Assert.Contains("<html lang=\"en\"", await loginResponse.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
 
         using var setupAgain = await client.SendAsync(PageRequest("/setup"), Ct);
         Assert.Equal(HttpStatusCode.NotFound, setupAgain.StatusCode);

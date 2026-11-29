@@ -1,6 +1,5 @@
 using System.Net;
 using MediaManager.Web.Tests.Infrastructure;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace MediaManager.Web.Tests.Integration;
 
@@ -78,7 +77,7 @@ public sealed class LocalizationTests
     public async Task Choosing_a_language_sets_the_cookie_and_returns_to_the_page()
     {
         using var factory = new MediaManagerWebFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = factory.CreateClient(MediaManagerWebFactory.NoRedirect());
 
         using var response = await HtmlForms.PostAsync(client, "/", "/culture", new Dictionary<string, string>
         {
@@ -106,7 +105,7 @@ public sealed class LocalizationTests
     public async Task Return_url_outside_the_application_redirects_home(string returnUrl)
     {
         using var factory = new MediaManagerWebFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = factory.CreateClient(MediaManagerWebFactory.NoRedirect());
 
         using var response = await HtmlForms.PostAsync(client, "/", "/culture", new Dictionary<string, string>
         {
@@ -122,7 +121,7 @@ public sealed class LocalizationTests
     public async Task Unsupported_culture_is_rejected_without_setting_a_cookie()
     {
         using var factory = new MediaManagerWebFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = factory.CreateClient(MediaManagerWebFactory.NoRedirect());
 
         using var response = await HtmlForms.PostAsync(client, "/", "/culture", new Dictionary<string, string>
         {
@@ -139,7 +138,7 @@ public sealed class LocalizationTests
     public async Task Culture_change_without_antiforgery_token_is_rejected()
     {
         using var factory = new MediaManagerWebFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = factory.CreateClient(MediaManagerWebFactory.NoRedirect());
         using var content = new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["culture"] = "en-US",

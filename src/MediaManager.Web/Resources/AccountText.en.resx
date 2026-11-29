@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Login.Failed" xml:space="preserve">
+    <value>The user name or password is incorrect.</value>
+  </data>
+  <data name="Login.Incomplete" xml:space="preserve">
+    <value>Sign-in could not be completed. Contact your administrator.</value>
+  </data>
+  <data name="Login.LockedOut" xml:space="preserve">
+    <value>Too many failed attempts. The account is locked for {0} minutes.</value>
+  </data>
+  <data name="Login.NoAccount" xml:space="preserve">
+    <value>If you do not have an account, ask your administrator.</value>
+  </data>
+  <data name="Login.NotAllowed" xml:space="preserve">
+    <value>This account has been disabled. Contact your administrator.</value>
+  </data>
+  <data name="Login.Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Login.Remember" xml:space="preserve">
+    <value>Remember me (30 days)</value>
+  </data>
+  <data name="Login.Submit" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="Login.Throttled" xml:space="preserve">
+    <value>Too many sign-in attempts. Try again in a minute.</value>
+  </data>
+  <data name="Login.Title" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="Login.UserName" xml:space="preserve">
+    <value>User name</value>
+  </data>
+  <data name="UserMenu.Label" xml:space="preserve">
+    <value>Account menu</value>
+  </data>
+  <data name="UserMenu.SignOut" xml:space="preserve">
+    <value>Sign out</value>
+  </data>
+</root>

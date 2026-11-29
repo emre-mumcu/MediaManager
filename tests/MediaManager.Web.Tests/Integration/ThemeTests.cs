@@ -1,7 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using MediaManager.Web.Tests.Infrastructure;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace MediaManager.Web.Tests.Integration;
 
@@ -75,7 +74,7 @@ public sealed partial class ThemeTests
     public async Task Choosing_a_theme_sets_the_cookie_and_returns_to_the_page()
     {
         using var factory = new MediaManagerWebFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = factory.CreateClient(MediaManagerWebFactory.NoRedirect());
 
         using var response = await HtmlForms.PostAsync(client, "/", "/theme", new Dictionary<string, string>
         {
@@ -100,7 +99,7 @@ public sealed partial class ThemeTests
     public async Task Unknown_theme_is_rejected(string theme)
     {
         using var factory = new MediaManagerWebFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = factory.CreateClient(MediaManagerWebFactory.NoRedirect());
 
         using var response = await HtmlForms.PostAsync(client, "/", "/theme", new Dictionary<string, string>
         {
@@ -115,7 +114,7 @@ public sealed partial class ThemeTests
     public async Task External_return_url_redirects_home()
     {
         using var factory = new MediaManagerWebFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = factory.CreateClient(MediaManagerWebFactory.NoRedirect());
 
         using var response = await HtmlForms.PostAsync(client, "/", "/theme", new Dictionary<string, string>
         {
@@ -130,7 +129,7 @@ public sealed partial class ThemeTests
     public async Task Theme_change_without_antiforgery_token_is_rejected()
     {
         using var factory = new MediaManagerWebFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = factory.CreateClient(MediaManagerWebFactory.NoRedirect());
         using var content = new FormUrlEncodedContent(new Dictionary<string, string> { ["theme"] = "light" });
 
         using var response = await client.PostAsync("/theme", content, Ct);

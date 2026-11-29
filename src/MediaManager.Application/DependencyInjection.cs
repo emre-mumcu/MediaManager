@@ -1,3 +1,4 @@
+using MediaManager.Application.Accounts;
 using MediaManager.Application.Artworks;
 using MediaManager.Application.Jobs;
 using MediaManager.Application.Libraries;
@@ -23,6 +24,7 @@ public static class DependencyInjection
         services.AddScoped<StreamableFiles>();
         services.AddScoped<PlaybackProgressService>();
         services.AddScoped<SetupService>();
+        services.AddScoped<LoginService>();
         services.AddSingleton<SetupState>();
 
         services.AddScoped<IBackgroundJobHandler, LibraryScanJobHandler>();

@@ -1,3 +1,4 @@
+using MediaManager.Application.Abstractions;
 using MediaManager.Application.Users;
 using MediaManager.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
@@ -7,22 +8,25 @@ namespace MediaManager.Infrastructure.Identity;
 
 /// <summary>
 /// Identity çekirdeği (Architecture §5.1): kullanıcı ve rol depoları, parola ve kilitleme politikası.
-/// Çerez ve oturum açma (SignInManager) İB 5.3'te Web katmanında eklenir.
+/// Oturum açma (SignInManager) burada, kimlik çerezi Web katmanında yapılandırılır (İB 5.3).
 /// </summary>
 internal static class IdentitySetup
 {
     internal const int MinimumPasswordLength = AccountLimits.MinimumPasswordLength;
-    internal const int MaxFailedAccessAttempts = 5;
-    internal static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
+    internal const int MaxFailedAccessAttempts = AccountLimits.MaxFailedAccessAttempts;
+    internal static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(AccountLimits.LockoutMinutes);
 
     public static IServiceCollection AddMediaManagerIdentity(this IServiceCollection services)
     {
         services.AddIdentityCore<ApplicationUser>(ConfigureOptions)
             .AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<MediaDbContext>()
-            .AddUserStore<ProtectedUserStore>();
+            .AddUserStore<ProtectedUserStore>()
+            .AddSignInManager<ApplicationSignInManager>()
+            .AddClaimsPrincipalFactory<ApplicationClaimsPrincipalFactory>();
 
         services.AddSingleton<ILookupNormalizer, TurkishLookupNormalizer>();
+        services.AddScoped<ISignInService, SignInService>();
         return services;
     }
 

@@ -46,6 +46,7 @@
             <div class="ms-auto d-flex align-items-center gap-2">
                 <ThemePicker />
                 <LanguagePicker />
+                <UserMenu />
             </div>
         </header>
 
@@ -91,7 +92,10 @@
         _productName = Configuration["MediaManager:ProductName"] ?? string.Empty;
         _collapsed = SidebarState.IsCollapsed(HttpContext);
         _toggleLabel = _collapsed ? T["Shell.ExpandSidebar"] : T["Shell.CollapseSidebar"];
-        _libraries = await LibraryService.ListLinksAsync(HttpContext?.RequestAborted ?? CancellationToken.None);
+        // Oturumsuz ziyaretçi (ör. bulunamadı sayfası) kütüphane adlarını görmez.
+        _libraries = HttpContext?.User.Identity?.IsAuthenticated == true
+            ? await LibraryService.ListLinksAsync(HttpContext.RequestAborted)
+            : [];
     }
 
     protected override void OnParametersSet()

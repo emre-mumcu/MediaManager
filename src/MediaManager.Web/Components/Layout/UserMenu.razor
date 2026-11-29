@@ -1,0 +1,54 @@
+@using System.Security.Claims
+@using MediaManager.Application.Users
+@using MediaManager.Web.Security
+@inject IStringLocalizer<AccountText> T
+
+@* Kullanıcı menüsü (üst çubuk): görünen ad ve çıkış. Çıkış, antiforgery korumalı POST formudur (GET ile çıkış yok).
+   Oturumlar ve parola değişimi İB 5.3b'de eklenir. *@
+@if (_displayName is not null)
+{
+    <div class="dropdown">
+        <button class="btn btn-sm btn-glass dropdown-toggle d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown"
+                aria-expanded="false" aria-label="@T["UserMenu.Label"]">
+            <span class="mm-avatar mm-avatar-sm" aria-hidden="true">@_initial</span>
+            <span class="d-none d-md-inline">@_displayName</span>
+        </button>
+        <div class="dropdown-menu dropdown-menu-end">
+            <div class="dropdown-header">
+                <div class="fw-semibold text-body">@_displayName</div>
+                <div class="small">@_userName</div>
+            </div>
+            <div class="dropdown-divider"></div>
+            <form method="post" action="@AuthenticationSetup.LogoutPath.TrimStart('/')">
+                <AntiforgeryToken />
+                <button type="submit" class="dropdown-item d-flex align-items-center gap-2">
+                    <i class="bi bi-box-arrow-right" aria-hidden="true"></i>@T["UserMenu.SignOut"]
+                </button>
+            </form>
+        </div>
+    </div>
+}
+
+@code {
+    private string? _displayName;
+    private string? _userName;
+    private string _initial = string.Empty;
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        var user = HttpContext?.User;
+        if (user?.Identity?.IsAuthenticated != true)
+        {
+            return;
+        }
+
+        _userName = user.Identity.Name;
+        _displayName = user.FindFirstValue(AppClaimTypes.DisplayName) ?? _userName;
+        _initial = string.IsNullOrEmpty(_displayName)
+            ? string.Empty
+            : _displayName[..1].ToUpper(CultureInfo.CurrentCulture);
+    }
+}

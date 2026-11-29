@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-29
 **Güncel faz:** Phase 5 — Identity & Security
-**Güncel adım:** İB 5.3
+**Güncel adım:** İB 5.3b (oturumlar, parola değişimi)
 
 ---
 
@@ -474,8 +474,9 @@ Yok.
 | İB | İçerik | Durum |
 |---|---|---|
 | 5.1 | Identity (Guid), `ApplicationUser`, `ProtectedUserStore`, roller ve tohum, migration | ✔ (f6d1b6d, ADR-0032) |
-| 5.2 | İlk kurulum sihirbazı + `SetupGateMiddleware` (yalnızca loopback) | ✔ |
-| 5.3 | Giriş/çıkış, kilitleme, rate limit, `UserSession` + `UserDevice`, aktif oturumlar, zorunlu parola değişikliği; `LocalDevelopmentUser` kaldırılır ve verisi aktarılır; kullanıcı yabancı anahtarları | ☐ |
+| 5.2 | İlk kurulum sihirbazı + `SetupGateMiddleware` (yalnızca loopback) | ✔ (5be9a72) |
+| 5.3a | Giriş/çıkış, kimlik çerezi, varsayılan yetkilendirme politikası, kilitleme, giriş hız sınırı; `LocalDevelopmentUser` kaldırıldı ve verisi aktarılıyor; kullanıcı yabancı anahtarları | ✔ |
+| 5.3b | `UserSession` + `UserDevice`, aktif oturumlar sayfası, parola değiştirme ve zorunlu parola değişikliği | ☐ |
 | 5.4 | Policy'ler, resource handler'lar, `AccessibleItems`, ebeveyn filtresi, endpoint tarama testi | ☐ |
 | 5.5 | Kullanıcı yönetimi, davet kodları, FamilyAdmin kapsamı, admin tarafından sıfırlama | ☐ |
 | 5.6 | TOTP 2FA (QRCoder SVG), recovery code'lar, güvenilir cihaz, yeni cihaz bildirimi, yeniden kimlik doğrulama | ☐ |
@@ -530,9 +531,40 @@ Yok.
   - `WindowsJobObjectTests` (+1); `EnumDisplayTests` ve `ResourceFilesTests` (yeni kaynak).
 - Test sonucu: 562 test; 561 başarılı, 1 atlandı; 0 uyarı.
 
+### İB 5.3a notları
+
+- **Bölme kararı:** İB 5.3 büyüklüğü nedeniyle 5.3a (giriş ve yetkilendirme) ve 5.3b (sunucu tarafı oturumlar, parola değişimi) olarak ikiye bölündü.
+- Application:
+  - `LoginService` (giriş, çıkış, denetim kaydı) ve `ISignInService` sözleşmesi.
+  - `AppClaimTypes.DisplayName`; `AccountLimits` kilitleme değerleri.
+  - `LegacyDevelopmentUser`: geçici kullanıcının izleme verisi kurulumda yeni SuperAdmin'e, başlangıçta ise (SuperAdmin varsa) mevcut SuperAdmin'e aktarılıyor.
+- Infrastructure:
+  - `ApplicationSignInManager` (pasif hesap giremez), `ApplicationClaimsPrincipalFactory` (görünen ad), `SignInService` (bilinmeyen kullanıcıda zamanlama eşitleme).
+  - `UserAccounts.FirstInRoleAsync`.
+  - Migration `P5_3_UserForeignKeys`: `UserItemData.UserId` → Cascade, `BackgroundJob.RequestedByUserId` ve `AuditLog.UserId` → SetNull. Migration dosyası elle düzenlenmedi; veri aktarımı uygulama kodunda.
+- Web:
+  - `AuthenticationSetup`: `__Host-mm` çerezi, varsayılan politika, 401/yönlendirme, security stamp 1 dk, giriş hız sınırı.
+  - `HttpContextCurrentUser`; `/account/login` (`MinimalLayout`, `AccountText` tr/en/de); `POST /account/logout`; `UserMenu`.
+  - `[AllowAnonymous]`: giriş, kurulum ve hata sayfaları, statik dosyalar, `/culture`, `/theme`, `/health` (İB 5.4'e kadar).
+  - Oturumsuz ziyaretçi kabukta kütüphane adlarını görmez.
+- **Bulunan ve düzeltilen hata:** Çıkış uç noktası form bağlamadığı için Minimal API antiforgery doğrulamasını uygulamıyordu; token'sız POST ile çıkış yapılabiliyordu. `IAntiforgery` ile açıkça doğrulanıyor (testle bulundu).
+- **Henüz yok:**
+  - Sunucu tarafı oturum kaydı ve tek oturum sonlandırma (İB 5.3b).
+  - Parola değişimi ve `MustChangePassword` zorlaması (İB 5.3b).
+  - İkinci adım (TOTP, İB 5.6). `RequiresTwoFactor` sonucu şimdilik genel "giriş tamamlanamadı" mesajı veriyor; 2FA etkinleştirilemediği için oluşmuyor.
+  - Dil seçicinin tercihi hesaba kaydetmesi (profil sayfası).
+- Test altyapısı:
+  - Fabrika varsayılan olarak bir test kullanıcısı (SuperAdmin) oluşturuyor ve istekleri test şemasıyla onun adına doğruluyor. Giriş testleri `WithRealAuthentication()` kullanıyor.
+  - İstemciler HTTPS adresli (Secure çerez); `TestDatabase.CreateUserAsync` yabancı anahtarlar için gerçek kullanıcı satırı ekliyor.
+- Gerçek tarayıcı (headless Edge, geçici veri kökü):
+  - `/libraries` → `/account/login?ReturnUrl=%2Flibraries`.
+  - Formla giriş → `/libraries`; `__Host-mm` çerezi Secure, HttpOnly ve Strict.
+  - Hem `http://localhost` hem `http://127.0.0.1` üzerinde çalışıyor.
+  - Kullanıcı menüsü ve çıkış → giriş sayfası.
+- Yeni testler (+16): `AuthenticationTests` (13), `SetupServiceTests` (+2, eski verinin aktarımı), `ResourceFilesTests` (+1, AccountText).
+- Test sonucu: 578 test; 577 başarılı, 1 atlandı; 0 uyarı. 6 ardışık tam çalıştırma yeşil.
+- **Geliştirme veritabanı:** Uygulama açılınca önce kurulum (`/setup`), sonra giriş istenir. Kurulumda oluşturulan SuperAdmin, eski izleme verisini ("Wrecking Ball" ilerlemesi) devralır.
+
 ## Sıradaki adım
 
-İB 5.3:
-- Giriş/çıkış, kilitleme ve giriş rate limit.
-- `UserSession` + `UserDevice`, aktif oturumlar, zorunlu parola değişikliği.
-- `LocalDevelopmentUser` kaldırılır ve verisi SuperAdmin'e aktarılır; kullanıcı yabancı anahtarları eklenir.
+İB 5.3b: `UserSession` ve `UserDevice` (sunucu tarafı oturum doğrulaması, 60 sn önbellek), aktif oturumlar sayfası ve tek oturum sonlandırma, parola değiştirme sayfası ve `MustChangePassword` zorlaması.

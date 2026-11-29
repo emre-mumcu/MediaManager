@@ -1,3 +1,4 @@
+using MediaManager.Infrastructure.Identity;
 using MediaManager.Domain.Artworks;
 using MediaManager.Domain.Libraries;
 using MediaManager.Domain.Media;
@@ -161,6 +162,7 @@ internal sealed class UserItemDataConfiguration : IEntityTypeConfiguration<UserI
             .HasFilter("\"PositionTicks\" > 0 AND \"IsPlayed\" = 0")
             .HasDatabaseName("IX_UserItemData_ContinueWatching");
 
-        // UserId → AspNetUsers (Cascade) yabancı anahtarı Identity ile birlikte eklenecek (İB 5.1).
+        // Kullanıcı silinince izleme verisi de silinir (İB 5.3, ADR-0032).
+        builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(data => data.UserId).OnDelete(DeleteBehavior.Cascade);
     }
 }

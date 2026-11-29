@@ -1,4 +1,5 @@
 using MediaManager.Application;
+using MediaManager.Application.Setup;
 using MediaManager.Infrastructure;
 using MediaManager.Infrastructure.Persistence;
 using MediaManager.Web.Components;
@@ -24,7 +25,7 @@ try
     var portSelection = builder.ConfigureMediaManagerKestrel();
 
     builder.Services.AddLocalNetworkRestriction();
-    builder.Services.AddLocalDevelopmentUser();
+    builder.Services.AddMediaManagerAuthentication();
     builder.Services.AddMediaManagerApplication();
     builder.Services.AddMediaManagerInfrastructure(paths, builder.Configuration);
     builder.Services.AddMediaManagerLocalization();
@@ -38,6 +39,7 @@ try
     await using (var scope = app.Services.CreateAsyncScope())
     {
         await scope.ServiceProvider.GetRequiredService<DatabaseMigrator>().MigrateAsync(app.Lifetime.ApplicationStopping);
+        await scope.ServiceProvider.GetRequiredService<SetupService>().AdoptLegacyDevelopmentDataAsync(app.Lifetime.ApplicationStopping);
     }
 
     // Sıra: korelasyon kimliği → istek logu → hata sayfası → yerel ağ kısıtı (reddedilen istekler de loglanır;
@@ -46,6 +48,7 @@ try
     app.UseSerilogRequestLogging();
     app.UseMediaManagerExceptionHandler();
     app.UseMiddleware<LocalNetworkOnlyMiddleware>();
+    app.UseRateLimiter();
     app.UseRequestLocalization();
     app.UseMediaManagerStatusCodePages();
     app.UseMiddleware<SetupGateMiddleware>();
@@ -53,17 +56,20 @@ try
     // Yönlendirme açıkça buradadır: hata ve durum kodu sayfalarının yeniden yürütmesi uç noktayı yeniden seçebilsin
     // (örtük UseRouting en başta çalışır ve yeniden yürütmede tekrar çalışmaz).
     app.UseRouting();
+    app.UseAuthentication();
+    app.UseAuthorization();
     app.UseAntiforgery();
 
-    app.MapStaticAssets();
+    app.MapStaticAssets().AllowAnonymous();
 
     // İB 5.4: yalnızca yöneticilere açılacak (FFmpeg yolu gibi sunucu bilgisi içerir).
-    app.MapHealthChecks("/health", new HealthCheckOptions { ResponseWriter = HealthReportWriter.WriteAsync });
+    app.MapHealthChecks("/health", new HealthCheckOptions { ResponseWriter = HealthReportWriter.WriteAsync }).AllowAnonymous();
     app.MapImageEndpoints();
     app.MapStreamEndpoints();
     app.MapProgressEndpoints();
     app.MapCultureEndpoints();
     app.MapThemeEndpoints();
+    app.MapAccountEndpoints();
     app.MapRazorComponents<App>();
 
     app.Logger.LogInformation("Veri dizini: {DataRoot}", paths.Root);

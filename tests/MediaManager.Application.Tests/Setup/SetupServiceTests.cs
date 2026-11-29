@@ -2,6 +2,9 @@ using MediaManager.Application.Abstractions;
 using MediaManager.Application.Audit;
 using MediaManager.Application.Setup;
 using MediaManager.Application.Users;
+using MediaManager.Domain.Libraries;
+using MediaManager.Domain.Media;
+using MediaManager.Domain.Playback;
 using MediaManager.Testing;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,7 +21,7 @@ public sealed class SetupServiceTests
     public async Task Completing_setup_creates_super_admin_and_stores_settings_once()
     {
         using var database = await TestDatabase.CreateAsync();
-        var accounts = new FakeAccounts();
+        var accounts = new FakeAccounts(database);
         var ffmpeg = new FakeFfmpeg { ValidDirectory = @"C:\FFmpeg\bin" };
         var state = new SetupState();
 
@@ -51,7 +54,7 @@ public sealed class SetupServiceTests
     public async Task Existing_users_block_setup_even_without_the_completion_record()
     {
         using var database = await TestDatabase.CreateAsync();
-        var accounts = new FakeAccounts { HasUsers = true };
+        var accounts = new FakeAccounts(database) { HasUsers = true };
 
         var result = await CompleteAsync(database, accounts, new FakeFfmpeg(), new SetupState(), Request());
 
@@ -63,7 +66,7 @@ public sealed class SetupServiceTests
     public async Task Password_mismatch_and_invalid_ffmpeg_folder_create_nothing()
     {
         using var database = await TestDatabase.CreateAsync();
-        var accounts = new FakeAccounts();
+        var accounts = new FakeAccounts(database);
         var ffmpeg = new FakeFfmpeg { ValidDirectory = @"C:\FFmpeg\bin" };
 
         var mismatch = await CompleteAsync(database, accounts, ffmpeg, new SetupState(), Request(confirm: "baska-bir-parola"));
@@ -83,7 +86,7 @@ public sealed class SetupServiceTests
         using var database = await TestDatabase.CreateAsync();
         var ffmpeg = new FakeFfmpeg();
 
-        var result = await CompleteAsync(database, new FakeAccounts(), ffmpeg, new SetupState(), Request(ffmpegDirectory: "  "));
+        var result = await CompleteAsync(database, new FakeAccounts(database), ffmpeg, new SetupState(), Request(ffmpegDirectory: "  "));
 
         Assert.True(result.Succeeded);
         Assert.Equal([(string?)null], ffmpeg.Saved);
@@ -93,7 +96,7 @@ public sealed class SetupServiceTests
     public async Task Account_errors_are_returned_and_setup_stays_open()
     {
         using var database = await TestDatabase.CreateAsync();
-        var accounts = new FakeAccounts { Errors = [AccountError.UserNameTaken, AccountError.PasswordTooShort] };
+        var accounts = new FakeAccounts(database) { Errors = [AccountError.UserNameTaken, AccountError.PasswordTooShort] };
         var state = new SetupState();
 
         var result = await CompleteAsync(database, accounts, new FakeFfmpeg(), state, Request());
@@ -101,6 +104,51 @@ public sealed class SetupServiceTests
         Assert.False(result.Succeeded);
         Assert.Equal([AccountError.UserNameTaken, AccountError.PasswordTooShort], result.AccountErrors);
         Assert.False(state.IsCompleted);
+    }
+
+    [Fact]
+    public async Task Setup_moves_the_legacy_development_users_watch_data_to_the_new_admin()
+    {
+        using var database = await TestDatabase.CreateAsync();
+        await SeedLegacyWatchDataAsync(database);
+        var accounts = new FakeAccounts(database);
+
+        Assert.True((await CompleteAsync(database, accounts, new FakeFfmpeg(), new SetupState(), Request())).Succeeded);
+
+        await using var context = database.CreateContext();
+        Assert.Equal(accounts.LastId, (await context.UserItemData.SingleAsync(Ct)).UserId);
+    }
+
+    [Fact]
+    public async Task Startup_adopts_legacy_watch_data_when_an_admin_already_exists()
+    {
+        using var database = await TestDatabase.CreateAsync();
+        await SeedLegacyWatchDataAsync(database);
+        var accounts = new FakeAccounts(database);
+        await accounts.CreateAsync(new NewUserAccount("emre", "Emre", "uzun-bir-parola", "tr-TR", AppRoles.SuperAdmin), Ct);
+
+        await using (var context = database.CreateContext())
+        {
+            await new SetupService(context, accounts, new FakeFfmpeg(), new SetupState(), new FixedTimeProvider(Now)).AdoptLegacyDevelopmentDataAsync(Ct);
+        }
+
+        await using var check = database.CreateContext();
+        Assert.Equal(accounts.LastId, (await check.UserItemData.SingleAsync(Ct)).UserId);
+    }
+
+    /// <summary>Phase 3'teki geçici yerel kullanıcının izleme verisi (kullanıcı satırı yalnızca yabancı anahtar için).</summary>
+    private static async Task SeedLegacyWatchDataAsync(TestDatabase database)
+    {
+        await database.CreateUserAsync(LegacyDevelopmentUser.Id);
+        await using var context = database.CreateContext();
+        var library = MediaLibrary.Create("Filmler", LibraryKind.Movies, Now.UtcDateTime);
+        var folder = library.AddFolder(@"D:\Filmler", Now.UtcDateTime);
+        var movie = new Movie(library.Id, "Film", 2020, Now.UtcDateTime);
+        movie.AddFile(folder.Id, "Film.mkv", 1, Now.UtcDateTime);
+        context.MediaLibraries.Add(library);
+        context.MediaItems.Add(movie);
+        context.UserItemData.Add(new UserItemData(LegacyDevelopmentUser.Id, movie.Id));
+        await context.SaveChangesAsync(Ct);
     }
 
     private static SetupRequest Request(string confirm = "uzun-bir-parola", string? ffmpegDirectory = null) =>
@@ -113,7 +161,8 @@ public sealed class SetupServiceTests
         return await new SetupService(context, accounts, ffmpeg, state, new FixedTimeProvider(Now)).CompleteAsync(request, Ct);
     }
 
-    private sealed class FakeAccounts : IUserAccounts
+    /// <summary>Hesap oluşturmayı taklit eder; denetim kaydı ve veri aktarımının yabancı anahtarı için gerçek bir kullanıcı satırı ekler.</summary>
+    private sealed class FakeAccounts(TestDatabase database) : IUserAccounts
     {
         public bool HasUsers { get; set; }
 
@@ -125,16 +174,19 @@ public sealed class SetupServiceTests
 
         public Task<bool> AnyAsync(CancellationToken cancellationToken) => Task.FromResult(HasUsers || Created.Count > 0);
 
-        public Task<AccountResult> CreateAsync(NewUserAccount account, CancellationToken cancellationToken)
+        public Task<Guid?> FirstInRoleAsync(string role, CancellationToken cancellationToken) =>
+            Task.FromResult(Created.Count > 0 ? (Guid?)LastId : null);
+
+        public async Task<AccountResult> CreateAsync(NewUserAccount account, CancellationToken cancellationToken)
         {
             if (Errors.Count > 0)
             {
-                return Task.FromResult(new AccountResult(null, Errors));
+                return new AccountResult(null, Errors);
             }
 
             Created.Add(account);
-            LastId = Guid.CreateVersion7();
-            return Task.FromResult(new AccountResult(LastId, []));
+            LastId = await database.CreateUserAsync();
+            return new AccountResult(LastId, []);
         }
     }
 

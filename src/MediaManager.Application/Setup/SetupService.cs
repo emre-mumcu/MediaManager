@@ -96,6 +96,24 @@ public sealed class SetupService(
         return culture;
     }
 
+    /// <summary>
+    /// Başlangıçta çalışır: Phase 3'ten kalan geçici yerel kullanıcının izleme verisi varsa ve bir SuperAdmin varsa ona
+    /// aktarılır (kurulum İB 5.3'ten önce tamamlanmış veritabanları için). Kurulum sırasında aynı aktarım yeni yöneticiye
+    /// yapılır.
+    /// </summary>
+    public async Task AdoptLegacyDevelopmentDataAsync(CancellationToken cancellationToken)
+    {
+        if (!await db.UserItemData.AnyAsync(data => data.UserId == LegacyDevelopmentUser.Id, cancellationToken))
+        {
+            return;
+        }
+
+        if (await accounts.FirstInRoleAsync(AppRoles.SuperAdmin, cancellationToken) is { } adminId)
+        {
+            await TransferLegacyDataAsync(adminId, cancellationToken);
+        }
+    }
+
     public async Task<SetupResult> CompleteAsync(SetupRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -127,6 +145,8 @@ public sealed class SetupService(
                 return SetupResult.Fail(account.Errors);
             }
 
+            await TransferLegacyDataAsync(account.UserId!.Value, cancellationToken);
+
             await ffmpeg.SaveAsync(directory, cancellationToken);
 
             var now = timeProvider.GetUtcNow().UtcDateTime;
@@ -148,6 +168,12 @@ public sealed class SetupService(
             CompletionLock.Release();
         }
     }
+
+    /// <summary>Phase 3'ten kalan geçici yerel kullanıcının izleme verisini verilen yöneticiye aktarır (ADR-0032).</summary>
+    private Task<int> TransferLegacyDataAsync(Guid adminId, CancellationToken cancellationToken) =>
+        db.UserItemData
+            .Where(data => data.UserId == LegacyDevelopmentUser.Id)
+            .ExecuteUpdateAsync(set => set.SetProperty(data => data.UserId, adminId), cancellationToken);
 }
 
 /// <summary>

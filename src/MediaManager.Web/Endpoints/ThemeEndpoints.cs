@@ -13,7 +13,7 @@ internal static class ThemeEndpoints
 
     public static IEndpointRouteBuilder MapThemeEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapPost(Route, SetTheme);
+        endpoints.MapPost(Route, SetTheme).AllowAnonymous(); // giriş ve kurulum sayfalarında da kullanılır
         return endpoints;
     }
 

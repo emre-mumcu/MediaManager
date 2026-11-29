@@ -1,5 +1,6 @@
 @page "/setup"
-@layout SetupLayout
+@layout MinimalLayout
+@attribute [AllowAnonymous]
 @using System.Net
 @using MediaManager.Application.Abstractions
 @using MediaManager.Application.Setup
@@ -23,6 +24,7 @@
     return;
 }
 
+<div class="mm-setup mx-auto">
 <h1 class="h2 mb-2">@T["Setup.Title"]</h1>
 <p class="text-body-secondary mb-4">@T["Setup.Intro", Configuration["MediaManager:ProductName"] ?? string.Empty]</p>
 
@@ -119,6 +121,7 @@
 
     <button type="submit" class="btn btn-mm btn-lg rounded-pill px-4">@T["Setup.Submit"]</button>
 </EditForm>
+</div>
 
 @code {
     private bool _isLocal;

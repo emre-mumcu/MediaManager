@@ -15,7 +15,7 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129220445_P5_1_Identity";
+    public override string LastMigrationId => "20261129225302_P5_3_UserForeignKeys";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -443,6 +443,8 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("ParentJobId");
 
+                b.HasIndex("RequestedByUserId");
+
                 b.HasIndex("Kind", "TargetId");
 
                 b.HasIndex("Status", "Priority", "CreatedAt");
@@ -856,12 +858,25 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("MediaManager.Domain.Operations.AuditEntry", b =>
+            {
+                b.HasOne("MediaManager.Infrastructure.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
         modelBuilder.Entity("MediaManager.Domain.Operations.BackgroundJob", b =>
             {
                 b.HasOne("MediaManager.Domain.Operations.BackgroundJob", null)
                     .WithMany()
                     .HasForeignKey("ParentJobId")
                     .OnDelete(DeleteBehavior.Cascade);
+
+                b.HasOne("MediaManager.Infrastructure.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("RequestedByUserId")
+                    .OnDelete(DeleteBehavior.SetNull);
             });
 
         modelBuilder.Entity("MediaManager.Domain.Playback.UserItemData", b =>
@@ -869,6 +884,12 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("MediaManager.Domain.Media.MediaItem", null)
                     .WithMany()
                     .HasForeignKey("MediaItemId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("MediaManager.Infrastructure.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });

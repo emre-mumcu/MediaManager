@@ -4,4 +4,7 @@ namespace MediaManager.Application.Audit;
 public static class AuditActions
 {
     public const string SetupCompleted = "setup.completed";
+    public const string LoginSucceeded = "auth.login.succeeded";
+    public const string LoginFailed = "auth.login.failed";
+    public const string Logout = "auth.logout";
 }

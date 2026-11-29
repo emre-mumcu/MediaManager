@@ -121,7 +121,7 @@ public sealed class MediaPersistenceTests
     public async Task Deleting_library_cascades_to_items_files_streams_artwork_and_user_data_only()
     {
         using var database = await TestDatabase.CreateAsync();
-        var userId = Guid.CreateVersion7();
+        var userId = await database.CreateUserAsync();
         var deleted = MediaLibrary.Create("Silinecek", LibraryKind.Movies, Now);
         var kept = MediaLibrary.Create("Kalacak", LibraryKind.Movies, Now);
         var deletedFolder = deleted.AddFolder(@"D:\Silinecek", Now);

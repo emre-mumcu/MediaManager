@@ -102,6 +102,11 @@ public sealed class PlaybackProgressServiceTests
     {
         var now = Now.UtcDateTime;
         await using var context = database.CreateContext();
+        foreach (var user in new[] { Alice, Bob }.Where(id => !context.Users.Any(u => u.Id == id)))
+        {
+            await database.CreateUserAsync(user);
+        }
+
         var library = await context.MediaLibraries.Include(l => l.Folders).FirstOrDefaultAsync(Ct);
         if (library is null)
         {

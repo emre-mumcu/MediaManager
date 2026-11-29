@@ -47,6 +47,30 @@ public sealed class TestDatabase : IDisposable
         return database;
     }
 
+    /// <summary>
+    /// Kullanıcıya bağlı tablolar (UserItemData, AuditLog...) için gerçek bir kullanıcı satırı ekler (İB 5.3'ten beri yabancı
+    /// anahtar var). Parola ve rol yoktur; yalnızca veri bütünlüğü içindir.
+    /// </summary>
+    public async Task<Guid> CreateUserAsync(Guid? id = null, string? userName = null)
+    {
+        var user = new MediaManager.Infrastructure.Identity.ApplicationUser
+        {
+            UserName = userName ?? "u" + Guid.NewGuid().ToString("N"),
+            DisplayName = "Test",
+            CreatedAt = DateTime.UtcNow,
+        };
+        if (id is { } fixedId)
+        {
+            user.Id = fixedId;
+        }
+
+        user.NormalizedUserName = new MediaManager.Infrastructure.Identity.TurkishLookupNormalizer().NormalizeName(user.UserName);
+        await using var context = CreateContext();
+        context.Users.Add(user);
+        await context.SaveChangesAsync();
+        return user.Id;
+    }
+
     public MediaDbContext CreateContext()
     {
         var options = new DbContextOptionsBuilder<MediaDbContext>();

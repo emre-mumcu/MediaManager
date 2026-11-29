@@ -34,4 +34,7 @@ public interface IUserAccounts
     Task<bool> AnyAsync(CancellationToken cancellationToken);
 
     Task<AccountResult> CreateAsync(NewUserAccount account, CancellationToken cancellationToken);
+
+    /// <summary>Roldeki en eski kullanıcı (ör. ilk SuperAdmin); yoksa <see langword="null"/>.</summary>
+    Task<Guid?> FirstInRoleAsync(string role, CancellationToken cancellationToken);
 }
