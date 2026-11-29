@@ -490,3 +490,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Yerel test medyasi (kisisel videolar, asla commit edilmez)
+/TestVideo/

@@ -2,7 +2,15 @@
 
 Bu dosya her oturumda geçerli olan kuralları içerir. Ürün gereksinimleri, kapsam ve faz planı [P0.md](P0.md) dosyasındadır; bir göreve başlamadan önce ilgili bölümünü oku.
 
-Proje: Windows 11 üzerinde container olmadan çalışan, Jellyfin benzeri ama kendine özgü tasarımlı kişisel medya sunucusu. .NET 11, C# 15, ASP.NET Core 11, Blazor Web App, EF Core 11 + SQLite, ASP.NET Core Identity, Bootstrap 6.
+Proje: Windows 11 üzerinde container olmadan çalışan, Jellyfin benzeri ama kendine özgü tasarımlı, **tamamen çevrimdışı** kişisel medya sunucusu ve fotoğraf galerisi. Yalnızca ev içi kullanım (localhost + yerel ağ). .NET 11, C# 15, ASP.NET Core 11, Blazor Web App, EF Core 11 + SQLite, ASP.NET Core Identity, **Bootstrap 5**.
+
+---
+
+## 0. Oturum başlangıcı ve süreklilik
+
+- Her oturumun başında [docs/Status.md](docs/Status.md) dosyasını oku: güncel faz, tamamlanan işler, alınan kararlar, açık sorular ve sıradaki adım oradadır. Oturum kaybolsa veya silinse de çalışma bu dosyadan devam eder.
+- Her iş biriminin, her turun ve her fazın sonunda `docs/Status.md` dosyasını güncelle.
+- Benden gelen her yeni karar aynı iş birimi içinde kalıcı dokümanlara işlenir: kalıcı kural ise bu dosyaya, ürün gereksinimi ise P0.md'ye, mimari karar ise `docs/adr/` altına ve özet olarak `docs/Status.md`'ye. Kararlar yalnızca sohbette kalmaz.
 
 ---
 
@@ -37,8 +45,23 @@ Onaylanmış istisnalar:
 - Kullanma: MediatR, AutoMapper, FluentAssertions v8+ (ticari lisans), Moq. Mock için NSubstitute; mapping manuel veya Mapperly.
 - Yalnızca .NET 11 ile uyumlu, kararlı NuGet sürümleri. Eklenen her paketin lisansını kontrol et ve `docs/Third-Party-Licenses.md` dosyasına işle.
 - Kullanılmayan paket, namespace, sınıf, metot ve bağımlılık bırakma.
-- FFmpeg uygulama ile birlikte dağıtılmaz; yolu yapılandırmadan okunur.
-- Harici bir web servisine kullanıcı verisi gönderme (ör. QR kod üretimi sunucu tarafında yapılır).
+- Frontend çatısı **Bootstrap 5** (5.3.x kararlı). Bootstrap 6 alpha aşamasında olduğu için kullanılmaz; ben açıkça istemeden Bootstrap 6'ya geçme (ADR-0002).
+- FFmpeg uygulama ile birlikte dağıtılmaz ve internetten indirilmez; yolu yapılandırmadan okunur. Geliştirme makinesindeki kurulum: `C:\FFmpeg\bin` (FFmpeg 9.0.2).
+
+---
+
+## 2A. Çevrimdışı çalışma ve izolasyon (kesin kural)
+
+Uygulama tamamen kapalı ve izole bir sistemdir (ADR-0003).
+
+- **Çalışan uygulama internete hiçbir istek göndermez.** Harici API, metadata servisi (TMDB, TVDB, OMDb, OpenSubtitles vb.), CDN, web font, harita, telemetri, güncelleme kontrolü, QR servisi yok. Bu servisler için entegrasyon altyapısı veya "ileride eklenir" soyutlaması da kurulmaz.
+- Metadata yalnızca yerel kaynaklardan gelir: kullanıcı düzenlemeleri, yerel NFO, gömülü etiketler, dosya adı/klasör yapısı, EXIF.
+- Kapak ve arka plan görselleri internetten indirilmez; yerel görsellerden veya videonun kendisinden alınan kareden (varsayılan 1. dakika) üretilir.
+- Bütün statik kaynaklar (Bootstrap, hls.js, ikonlar, fontlar) depoda/uygulamada yerel olarak bulunur. HTML'de harici URL'ye işaret eden `<link>`, `<script>`, `<img>` veya `@import` olamaz; CSP yalnızca `self` kaynaklara izin verir.
+- Erişim yalnızca localhost ve yerel ağdandır; internetten erişim hiçbir koşulda desteklenmez. Özel ağ aralığı dışından gelen istekler reddedilir.
+- E-posta/SMTP özellikleri yoktur.
+- İstisna: Geliştirme sırasında NuGet paketlerinin indirilmesi. Bu yalnızca derleme zamanıdır; çalışan uygulamayı etkilemez.
+- Eklenmek istenen bir paket çalışma zamanında ağ erişimi gerektiriyorsa (telemetri dahil) kullanılmaz veya bu özelliği kapatılır.
 
 ---
 
@@ -77,13 +100,14 @@ Onaylanmış istisnalar:
 - Parola, token, 2FA secret, recovery code, API anahtarı ve hassas kişisel bilgiler loglanmaz.
 - İstemci hiçbir zaman dosya yolu göndermez. Medya, görsel ve altyazı erişimi ID ile yapılır; çözülen yolun kayıtlı kütüphane klasörlerinin içinde kaldığı doğrulanır.
 - Kütüphane erişim yetkisi ve ebeveyn kontrolü yalnızca UI'da değil; streaming, görsel, arama, API ve SignalR uçlarının tamamında uygulanır.
-- Kütüphane silme veya klasör çıkarma, diskteki medya dosyalarına asla dokunmaz.
+- Kütüphane silme veya klasör çıkarma, diskteki medya dosyalarına asla dokunmaz. Uygulama medya klasörlerine hiçbir şey yazmaz; üretilen görseller cache dizinine yazılır.
+- Yönetici kurtarma (`reset-admin`) yalnızca sunucu bilgisayarında, komut satırından çalışır; ağ üzerinden tetiklenebilecek bir karşılığı olamaz.
 
 ---
 
 ## 6. Frontend kuralları
 
-Yalnızca Bootstrap 6 kullan. Hedef: sıradan bir admin paneli değil, sinematik ve özgün bir medya platformu.
+Yalnızca **Bootstrap 5** (5.3.x) ve yerel Bootstrap Icons kullan. Dark/light tema için Bootstrap 5.3 renk modu (`data-bs-theme`). Hedef: sıradan bir admin paneli değil, sinematik ve özgün bir medya platformu.
 
 **Yasak:**
 - Tailwind, Bulma, Foundation, Material UI, jQuery.
@@ -106,6 +130,8 @@ Marka renkleri, fontlar ve köşe yarıçapları yalnızca tema katmanındaki de
 - Testler her özellikle birlikte yazılır; son aşamaya bırakılmaz.
 - xUnit + NSubstitute. Integration testler `WebApplicationFactory` ve gerçek SQLite ile yazılır; EF Core InMemory provider kullanılmaz.
 - FFmpeg gerektiren testler FFmpeg bulunmadığında atlanır.
+- Otomatik testler için medya dosyaları test sırasında FFmpeg ile sentetik olarak üretilir; depoya video veya fotoğraf dosyası eklenmez.
+- Depo kökündeki `TestVideo/` klasörü kullanıcının kişisel test medyasıdır: **asla commit edilmez** (`.gitignore`'da), içeriği silinmez veya değiştirilmez, otomatik testler ona bağımlı olamaz. Onu kullanan isteğe bağlı testler klasör yoksa atlanır.
 - Testler birbirinden bağımsız çalışır.
 
 ---
