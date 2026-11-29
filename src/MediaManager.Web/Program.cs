@@ -1,6 +1,7 @@
 using MediaManager.Application;
 using MediaManager.Infrastructure;
 using MediaManager.Infrastructure.Persistence;
+using MediaManager.Web.Endpoints;
 using MediaManager.Web.Health;
 using MediaManager.Web.Hosting;
 using MediaManager.Web.Logging;
@@ -36,6 +37,7 @@ try
 
     // İB 5.4: yalnızca yöneticilere açılacak (FFmpeg yolu gibi sunucu bilgisi içerir).
     app.MapHealthChecks("/health", new HealthCheckOptions { ResponseWriter = HealthReportWriter.WriteAsync });
+    app.MapImageEndpoints();
 
     app.Logger.LogInformation("Veri dizini: {DataRoot}", paths.Root);
     if (portSelection.IsFallback)

@@ -17,6 +17,8 @@ Uygulama tamamen çevrimdışı çalışır (ADR-0003). Uygulama projelerinin (`
 | Microsoft.EntityFrameworkCore.Sqlite | 11.0.0 | MIT | Infrastructure | 2.4 | SQLite provider |
 | Microsoft.EntityFrameworkCore.Design | 11.0.0 | MIT | Infrastructure (`PrivateAssets=all`) | 2.4 | Yalnızca migration üretimi; yayına girmez |
 
+| SkiaSharp | 4.158.0 | MIT | Infrastructure | 3.3 | Görsel boyutlandırma, kırpma, WebP kodlama, parlaklık ölçümü (ADR-0020); dolaylı: SkiaSharp.NativeAssets.Win32 ve .macOS 4.158.0 (MIT; Skia: BSD-3-Clause). Yayında yalnızca win-x64 native kütüphanesi kullanılır |
+
 EF Core dolaylı bağımlılıkları: `Microsoft.EntityFrameworkCore.{Abstractions, Analyzers, Relational, Sqlite.Core}` 11.0.0, `Microsoft.Data.Sqlite.Core` 11.0.0, `Microsoft.Extensions.{Caching.Memory, DependencyInjection, Logging, DependencyModel}` 11.0.0 (MIT), `SQLitePCLRaw.{bundle_e_sqlite3, config.e_sqlite3, core, provider.e_sqlite3}` 3.0.5 (Apache-2.0), **SQLite** 3.53.4 native kütüphane (public domain; FTS5 dahil). Design paketinin derleme zamanı bağımlılıkları (Microsoft.CodeAnalysis.*, Microsoft.Build.Framework, Humanizer.Core, Mono.TextTemplating, System.Composition.* vb., hepsi MIT) uygulamaya dahil edilmez.
 
 Serilog dolaylı bağımlılıkları: `Serilog` 4.4.0, `Serilog.Extensions.Hosting` 11.0.0, `Serilog.Extensions.Logging` 11.0.0, `Serilog.Settings.Configuration` 11.0.0, `Serilog.Formatting.Compact` 3.0.0, `Serilog.Sinks.Console` 6.1.1, `Serilog.Sinks.Debug` 3.0.0 (hepsi Apache-2.0), `Microsoft.Extensions.DependencyModel` 11.0.0 (MIT). Hiçbiri ağ bağlantısı kurmaz.

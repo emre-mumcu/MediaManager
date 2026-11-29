@@ -1,4 +1,6 @@
 using MediaManager.Application.Abstractions;
+using MediaManager.Application.Artworks;
+using MediaManager.Infrastructure.Imaging;
 using MediaManager.Infrastructure.FFmpeg;
 using MediaManager.Infrastructure.FileSystem;
 using MediaManager.Infrastructure.Health;
@@ -49,6 +51,9 @@ public static class DependencyInjection
         services.AddSingleton<ProcessRunner>();
         services.AddSingleton<FfmpegEnvironment>();
         services.AddSingleton<IMediaProbe, FfprobeClient>();
+        services.AddSingleton<IVideoFrameSource, FfmpegFrameSource>();
+        services.AddSingleton<IArtworkRenderer, SkiaArtworkRenderer>();
+        services.Configure<ArtworkOptions>(configuration.GetSection(ArtworkOptions.SectionName));
         services.AddHostedService<FfmpegStartupProbe>();
 
         services.AddHealthChecks()

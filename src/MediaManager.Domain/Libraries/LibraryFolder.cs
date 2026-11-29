@@ -72,12 +72,17 @@ public sealed class LibraryFolder
     /// altında kaldığı ayrıca kontrol edilir. İstemciden gelen yol hiçbir zaman buraya verilmez; yalnızca veritabanındaki yollar.
     /// </summary>
     /// <exception cref="DomainException">Yol güvenli değil.</exception>
-    public string ResolveFullPath(string relativePath)
+    public string ResolveFullPath(string relativePath) => ResolveFullPath(Path, relativePath);
+
+    /// <inheritdoc cref="ResolveFullPath(string)"/>
+    /// <param name="folderPath">Veritabanındaki normalize edilmiş klasör yolu.</param>
+    /// <param name="relativePath">Klasöre göreli dosya yolu.</param>
+    public static string ResolveFullPath(string folderPath, string relativePath)
     {
         var validated = Media.MediaFile.ValidateRelativePath(relativePath);
-        var full = System.IO.Path.GetFullPath(System.IO.Path.Join(Path, validated));
+        var full = System.IO.Path.GetFullPath(System.IO.Path.Join(folderPath, validated));
 
-        return IsSameOrNested(Path, full) && !string.Equals(full, Path, StringComparison.OrdinalIgnoreCase)
+        return IsSameOrNested(folderPath, full) && !string.Equals(full, folderPath, StringComparison.OrdinalIgnoreCase)
             ? full
             : throw new DomainException($"Dosya yolu klasörün dışına çıkıyor: '{relativePath}'");
     }

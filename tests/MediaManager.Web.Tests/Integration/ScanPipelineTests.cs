@@ -1,4 +1,6 @@
+using System.Net;
 using MediaManager.Application.Abstractions;
+using MediaManager.Domain.Artworks;
 using MediaManager.Domain.Libraries;
 using MediaManager.Domain.Media;
 using MediaManager.Domain.Operations;
@@ -40,7 +42,7 @@ public sealed class ScanPipelineTests
             await scope.ServiceProvider.GetRequiredService<IJobQueue>().EnqueueAsync(JobKind.LibraryScan, JobPriority.High, libraryId, null, Ct);
         }
 
-        await WaitForJobAsync(factory, JobKind.ProbeBatch, libraryId);
+        await WaitForJobAsync(factory, JobKind.ArtworkBatch, libraryId);
 
         await using var verifyScope = factory.Services.CreateAsyncScope();
         var db = verifyScope.ServiceProvider.GetRequiredService<MediaDbContext>();
@@ -57,10 +59,20 @@ public sealed class ScanPipelineTests
         var video = Assert.IsType<Video>(items.Single(i => i.Title == "tatil videosu"));
         Assert.Equal(["eng", "tur"], video.Files.Single().Streams.Where(s => s.Type == MediaStreamType.Audio).Select(s => s.Language!).Order(StringComparer.Ordinal));
 
-        var broken = items.Single(i => i.Title == "Bozuk Film").Files.Single();
-        Assert.NotNull(broken.ProbeError);
+        var broken = items.Single(i => i.Title == "Bozuk Film");
+        Assert.NotNull(broken.Files.Single().ProbeError);
 
         Assert.Equal(SourceStatus.Online, (await db.LibraryFolders.SingleAsync(Ct)).Status);
+
+        // Kapaklar: analizi başarılı iki öğe için üç görsel; bozuk dosyaya görsel üretilmez.
+        var artworks = await db.Artworks.ToListAsync(Ct);
+        Assert.Equal(6, artworks.Count);
+        Assert.DoesNotContain(artworks, a => a.MediaItemId == broken.Id);
+        Assert.All(artworks, a => Assert.Equal(ArtworkSource.VideoFrame, a.Source));
+
+        var poster = await client.GetAsync($"/api/img/{movie.Id}/poster", Ct);
+        Assert.Equal(HttpStatusCode.OK, poster.StatusCode);
+        Assert.Equal("image/webp", poster.Content.Headers.ContentType?.MediaType);
     }
 
     private static async Task<Guid> CreateLibraryAsync(MediaManagerWebFactory factory, string folder)

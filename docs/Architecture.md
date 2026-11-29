@@ -340,9 +340,9 @@ Kaynak önceliği: Kullanıcı > Klasördeki yerel görsel > Gömülü kapak (at
 Video karesi:
  t0 = süre ≥ 120 sn ? 60 sn (ayar) : süre × %10
  Aday noktalar: t0, t0+15, t0+30, t0+60, süre × %25, süre × %50
- Her aday için: ffmpeg -ss t -i <dosya> -vf "thumbnail=50,signalstats" -frames:v 1
-   → 50 karelik pencereden en temsilci kare seçilir
-   → signalstats YAVG (ortalama parlaklık) < 20 veya YDIF ≈ 0 (tek renk) ise aday reddedilir
+ Her aday için: ffmpeg -ss t -i <dosya> -map 0:<video akışı> -vf "thumbnail=50,scale='min(1920,iw)':-2" -frames:v 1 → {Cache}\tmp\*.png
+   → 50 karelik pencereden en temsilci kare seçilir (gömülü kapak akışı değil, asıl video akışı)
+   → SkiaSharp ile örneklenmiş luma: ortalama < 20 (siyah) veya standart sapma < 6 (tek renk) ise aday reddedilir
  İlk geçerli aday kullanılır; hiçbiri geçerli değilse t0'daki kare kullanılır.
 
 Çıktılar (Cache\artwork\{id[0..2]}\{id}\):

@@ -199,8 +199,8 @@ Yok.
 |---|---|---|
 | 3.1 | Domain ve migration: MediaLibrary, LibraryFolder, MediaItem (Movie, Video), MediaFile, MediaStream, Artwork, UserItemData | ✔ Build 0 uyarı, 251/251 test, gerçek DB'de migration doğrulandı |
 | 3.2 | Film adı ayrıştırıcı, tarama işi, SafePathResolver, FFprobe istemcisi | ✔ Build 0 uyarı, 316/316 test (uçtan uca tarama dahil) |
-| 3.3 | Kapak üretimi (kare seçimi, SkiaSharp), `/api/img` | Devam ediyor |
-| 3.4 | Minimal arayüz, `/api/stream` (Range) | ☐ |
+| 3.3 | Kapak üretimi (kare seçimi, SkiaSharp), `/api/img` | ✔ Build 0 uyarı, 353/353 test + TestVideo (10 gerçek video) |
+| 3.4 | Minimal arayüz, `/api/stream` (Range) | Devam ediyor |
 | 3.5 | WatchProgressPolicy (%5/%90), `/api/progress`, Devam Et | ☐ |
 
 ### İB 3.1 notları
@@ -224,6 +224,21 @@ Yok.
 - Test yardımcıları: `MediaManager.Testing/Fakes.cs` (FakeMediaFileSystem, FakeMediaProbe, PassThroughWriteGate, RecordingProgress, FixedTimeProvider).
 - Phase 3 kapsamı dışında bırakılanlar (Phase 6): bir filmin birden çok dosyasını tek öğede toplama, Missing durumu ve taşınma tespiti, ScanIssue kaydı, dizi ayrıştırma.
 
+### İB 3.3 notları
+
+- İş zinciri: LibraryScan → ProbeBatch → **ArtworkBatch** (düşük öncelik, 2 paralel öğe).
+- `FrameSelectionPolicy`: t0 = 60 sn (`MediaManager:Artwork:FrameSeconds`) veya kısa videoda %10; adaylar t0, +15, +30, +60 sn, %25, %50; luma ortalaması < 20 veya sapması < 6 olan kare reddedilir; hiçbiri uygun değilse ilk alınan kare kullanılır.
+- Kare `-map 0:<video akışı>` ile asıl videodan alınır (gömülü kapak değil); en fazla 1920 px, 8-bit RGB PNG, `{Cache}\tmp` altında geçici.
+- SkiaSharp: poster 2:3 merkez kırpma (≤ 600 px), backdrop ≤ 1920 px, thumb ≤ 400 px, WebP %82; küçük kaynak büyütülmez; geçici dosyaya yazılıp atomik taşınır. Yol: `artwork\{id son 2 hane}\{id}\`.
+- `/api/img/{itemId}/{poster|backdrop|thumb}?v=`: ETag = sürüm (304), güncel `v` → `immutable`, aksi halde `no-cache`. Cache yolu kök dışına çıkamaz (alan kuralı + uç nokta kontrolü; S3).
+- Kullanıcı ve yerel dosya kaynaklı görsellere dokunulmaz; video karesi kaynaklılar yenilenir.
+- `LibraryFolder.ResolveFullPath(folderPath, relativePath)` statik sürümü eklendi (tekrarlanan mantık kaldırıldı).
+- Application'daki klasör/namespace `Artworks` (Domain'deki `Artwork` tipiyle çakışmasın diye).
+- **Gerçek video doğrulaması:** `TestVideo/` (10 klip) → 10 sn'de tarandı, analiz edildi, 10 kapak üretildi; hiçbiri siyah/geçiş karesi değil. İsteğe bağlı test: `MM_RUN_TESTVIDEO=1`.
+- **Phase 4 tasarım notu:** 2:3 merkez kırpma müzik kliplerinde fazla yakın kadraj üretebiliyor (ağız, yüz). Kişisel video/klip kütüphanelerinde yatay (16:9, thumb/backdrop) kartlar önerilecek; filmlerde 2:3 poster kalır.
+- Kapsam dışı (İB 6.6): HDR kare tone mapping (HDR videoların kapağı soluk görünebilir), yerel görsel/gömülü kapak önceliği, elle kare seçimi ve görsel yükleme.
+- Erişim kontrolü `/api/img`'ye İB 5.4'te eklenecek.
+
 ## Sıradaki adım
 
-İB 3.3 (kapak üretimi: kare seçimi, SkiaSharp, `/api/img`).
+İB 3.4 (minimal arayüz: kütüphane/klasör ekleme, film listesi, detay; `/api/stream` Range ile oynatma).

@@ -18,14 +18,28 @@ public sealed class LibraryScanJobHandler(LibraryScanner scanner, IJobQueue queu
     }
 }
 
-/// <summary>Bir kütüphanede analiz bekleyen dosyaların FFprobe analizi.</summary>
-public sealed class ProbeBatchJobHandler(MediaProbeService probeService) : IBackgroundJobHandler
+/// <summary>Bir kütüphanede analiz bekleyen dosyaların FFprobe analizi; ardından kapak üretimini kuyruğa alır.</summary>
+public sealed class ProbeBatchJobHandler(MediaProbeService probeService, IJobQueue queue) : IBackgroundJobHandler
 {
     public JobKind Kind => JobKind.ProbeBatch;
 
+    public async Task ExecuteAsync(BackgroundJob job, IJobProgress progress, CancellationToken cancellationToken)
+    {
+        var libraryId = job.TargetId ?? throw new InvalidOperationException("Analiz işinin hedef kütüphanesi yok.");
+
+        await probeService.ProbePendingAsync(libraryId, progress, cancellationToken);
+        await queue.EnqueueAsync(JobKind.ArtworkBatch, JobPriority.Low, libraryId, job.RequestedByUserId, cancellationToken);
+    }
+}
+
+/// <summary>Posteri olmayan öğeler için video karesinden kapak üretimi (düşük öncelik).</summary>
+public sealed class ArtworkBatchJobHandler(Artworks.ArtworkService artworkService) : IBackgroundJobHandler
+{
+    public JobKind Kind => JobKind.ArtworkBatch;
+
     public Task ExecuteAsync(BackgroundJob job, IJobProgress progress, CancellationToken cancellationToken) =>
-        probeService.ProbePendingAsync(
-            job.TargetId ?? throw new InvalidOperationException("Analiz işinin hedef kütüphanesi yok."),
+        artworkService.GenerateMissingAsync(
+            job.TargetId ?? throw new InvalidOperationException("Kapak işinin hedef kütüphanesi yok."),
             progress,
             cancellationToken);
 }

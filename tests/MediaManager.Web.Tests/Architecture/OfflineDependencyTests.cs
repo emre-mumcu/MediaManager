@@ -1,4 +1,5 @@
 using System.Text.Json;
+using MediaManager.Testing;
 
 namespace MediaManager.Web.Tests.Architecture;
 
@@ -41,7 +42,7 @@ public sealed class OfflineDependencyTests
     }
 
     private static List<string> ProductionLockFiles() =>
-        Directory.GetFiles(Path.Combine(RepositoryRoot(), "src"), "packages.lock.json", SearchOption.AllDirectories)
+        Directory.GetFiles(Path.Combine(RepositoryRoot.Path, "src"), "packages.lock.json", SearchOption.AllDirectories)
             .ToList();
 
     private static IEnumerable<string> PackageIds(string lockFile)
@@ -55,18 +56,5 @@ public sealed class OfflineDependencyTests
                 yield return package.Name;
             }
         }
-    }
-
-    private static string RepositoryRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "MediaManager.slnx")))
-        {
-            directory = directory.Parent;
-        }
-
-        return directory?.FullName
-            ?? throw new InvalidOperationException("MediaManager.slnx bulunamadı; testler depo içinden çalıştırılmalı.");
     }
 }

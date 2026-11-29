@@ -108,6 +108,15 @@ Depo kökündeki `TestVideo/` klasörü kişisel test videoları içindir:
 - `.gitignore`'dadır; **asla commit edilmez**.
 - İçeriği silinmez veya değiştirilmez.
 - Otomatik testler bu klasöre bağımlı olamaz. Onu kullanan isteğe bağlı testler klasör yoksa veya boşsa atlanır.
+- İsteğe bağlı uçtan uca test (tarama → analiz → kapak, gerçek videolarla):
+
+  ```powershell
+  $env:MM_RUN_TESTVIDEO = '1'
+  $env:MM_TEST_EXPORT_DIR = 'C:\Temp\mm-posterler'   # isteğe bağlı: üretilen posterler buraya kopyalanır
+  dotnet test --project tests\MediaManager.Web.Tests -- --filter-method "*Personal_test_videos*"
+  ```
+
+  Test geçici bir veri dizininde çalışır; `TestVideo/` yalnızca okunur.
 - Elle deneme için uygulamada kütüphane klasörü olarak gösterilebilir (Phase 3'ten itibaren).
 
 ---

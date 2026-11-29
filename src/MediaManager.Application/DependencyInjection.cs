@@ -1,3 +1,4 @@
+using MediaManager.Application.Artworks;
 using MediaManager.Application.Jobs;
 using MediaManager.Application.Scanning;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,8 +12,12 @@ public static class DependencyInjection
     {
         services.AddScoped<LibraryScanner>();
         services.AddScoped<MediaProbeService>();
+        services.AddScoped<ArtworkService>();
+        services.AddScoped<ArtworkQueries>();
+
         services.AddScoped<IBackgroundJobHandler, LibraryScanJobHandler>();
         services.AddScoped<IBackgroundJobHandler, ProbeBatchJobHandler>();
+        services.AddScoped<IBackgroundJobHandler, ArtworkBatchJobHandler>();
         return services;
     }
 }

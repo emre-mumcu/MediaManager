@@ -86,10 +86,13 @@ public sealed class Artwork
 
     private void Set(ArtworkSource source, string cachePath, int width, int height, DateTime nowUtc, TimeSpan? frameTime)
     {
-        if (string.IsNullOrWhiteSpace(cachePath) || cachePath.Length > MaxCachePathLength || Path.IsPathRooted(cachePath))
+        if (string.IsNullOrWhiteSpace(cachePath) || cachePath.Length > MaxCachePathLength)
         {
-            throw new DomainException("Görsel yolu cache dizinine göreli olmalıdır.");
+            throw new DomainException($"Görsel yolu 1–{MaxCachePathLength} karakter olmalıdır.");
         }
+
+        // Mutlak yol, sürücü harfi ve '..' bölümü reddedilir (Risks.md S3).
+        cachePath = Media.MediaFile.ValidateRelativePath(cachePath);
 
         if (width <= 0 || height <= 0)
         {

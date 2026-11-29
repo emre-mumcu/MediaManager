@@ -25,6 +25,8 @@ public sealed class ArtworkTests
     [Theory]
     [InlineData(@"C:\cache\a.webp")]
     [InlineData(@"\a.webp")]
+    [InlineData(@"..\..\Data\mediamanager.db")]
+    [InlineData(@"artwork\..\..\gizli.txt")]
     [InlineData("")]
     public void Cache_path_must_be_relative(string path) =>
         Assert.Throws<DomainException>(() =>
