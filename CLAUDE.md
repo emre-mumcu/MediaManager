@@ -67,7 +67,8 @@ Uygulama tamamen kapalı ve izole bir sistemdir (ADR-0003).
 
 ## 3. Mimari kurallar
 
-- Katmanlar: `MediaManager.Domain`, `MediaManager.Application`, `MediaManager.Infrastructure`, `MediaManager.Web`. Modüller her projenin içinde özellik klasörleri olarak ayrılır. Ayrı bir Shared/Common projesi oluşturma.
+- Katmanlar: `MediaManager.Domain`, `MediaManager.Application`, `MediaManager.Infrastructure`, `MediaManager.Web`. Modüller her projenin içinde özellik klasörleri olarak ayrılır. `src/` altında ayrı bir Shared/Common projesi oluşturma. Tek istisna: `tests/MediaManager.Testing` yalnızca test projelerinin referans verdiği test yardımcıları projesidir.
+- Mimari ve veri modeli kaynakları: [docs/Architecture.md](docs/Architecture.md), [docs/Database-Design.md](docs/Database-Design.md), [docs/adr/](docs/adr/). Kod bunlarla çelişmemelidir; değişiklik gerekiyorsa önce dokümanı ve ilgili ADR'yi güncellemek için onay iste.
 - Bağımlılık yönü kesindir: Domain hiçbir şeye bağımlı değildir (ASP.NET Core, EF Core, UI yok). Infrastructure ve Web, Application'daki sözleşmelere göre çalışır.
 - Business logic Controller, endpoint veya Blazor bileşeni içinde bulunmaz. Blazor bileşenleri DbContext'i doğrudan kullanmaz; Application servisleri üzerinden çalışır.
 - Generic Repository, kendi Unit of Work'ün veya gereksiz Service katmanları oluşturma. EF Core DbContext'i zaten Unit of Work'tür.

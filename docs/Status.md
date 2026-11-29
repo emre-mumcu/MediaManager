@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-29
 **Güncel faz:** Phase 1 — Analysis & Architecture
-**Güncel adım:** Tur 1 tamamlandı → **Sıradaki: Tur 2 (Mimari)**
+**Güncel adım:** Tur 2 (Mimari) onaylandı ve commit'lendi → **Tur 3 (Plan)**
 
 ---
 
@@ -13,7 +13,7 @@
 
 | Faz | Durum |
 |---|---|
-| Phase 1 — Analysis & Architecture | Devam ediyor (Tur 1 ✔, Tur 2 ☐, Tur 3 ☐) |
+| Phase 1 — Analysis & Architecture | Devam ediyor (Tur 1 ✔, Tur 2 ✔, Tur 3 ☐) |
 | Phase 2 — Foundation | Başlamadı |
 | Phase 3 — Walking Skeleton | Başlamadı |
 | Phase 4 — UI Foundation | Başlamadı |
@@ -73,19 +73,26 @@ Ayrıntılar P0.md ve CLAUDE.md'ye işlendi.
 
 ---
 
+## Alınan kararlar (Tur 2, onaylandı)
+
+Kaynaklar: [Architecture.md](Architecture.md), [Database-Design.md](Database-Design.md), ADR-0007 … ADR-0026.
+
+| # | Karar | Kayıt |
+|---|---|---|
+| K1 | `tests/MediaManager.Testing` test yardımcı projesi (yalnızca testler referans verir) | Architecture §4, CLAUDE.md §3 |
+| K2 | FamilyAdmin yetki tablosu | Architecture §5.5 |
+| K3 | Gerçek zamanlı bildirimler Blazor circuit'i üzerinden, ayrı SignalR hub'ı yok | ADR-0023 |
+| K4 | Görsel kimlik "Gece Seansı": lacivert-siyah, kehribar `#F2B544`, Inter. Phase 4'te maket | Architecture §8 |
+| K5 | Phase 2–4 localhost'ta HTTP, Phase 5'ten itibaren HTTPS | ADR-0025 |
+| K6 | NAS yok: servis sanal hesapla çalışır; UNC desteği kodda kalır ama test edilmez | Architecture §9, §11 |
+| — | Diğer bütün Tur 2 kararları: TPH, GUID v7, UTC tarihler, UserItemData, şifreli 2FA, sunucu tarafı oturumlar, merkezi erişim kontrolü, Channels iş kuyruğu, SQLite yazma kapısı, parmak izi, HLS + Job Object, SkiaSharp + MetadataExtractor, Türkçe arama, Bootstrap/Blazor kuralları, self-contained servis, paketler | ADR-0007 … ADR-0026 |
+
 ## Açık sorular
 
-Yok. Tur 2'de karara bağlanacak konular:
-
-- FamilyAdmin rolünün kesin yetki listesi.
-- MediaItem kalıtım stratejisi; Photo'nun bu hiyerarşideki yeri.
-- Fotoğraf thumbnail üretimi ve EXIF okuma için kütüphane seçimi (FFmpeg mi, .NET kütüphanesi mi; lisans kontrolü).
-- Bootstrap JS bileşenlerinin Blazor ile birlikte çalışma yöntemi.
-- QR kod kütüphanesi seçimi.
-- Sass derleyici NuGet paketi seçimi.
+Yok.
 
 ---
 
 ## Sıradaki adım
 
-**Tur 2 — Mimari** (P0 §21, madde 5–12). Çıktı: `docs/Architecture.md`, `docs/Database-Design.md`, ek ADR'ler. Tur sonunda kullanıcı onayı beklenir. Kod yazılmaz.
+**Tur 3 — Plan** (P0 §21, madde 13–16): güvenlik riskleri, performans riskleri, aşamalı yol haritası, faz kabul kriterleri. Çıktı: `docs/Roadmap.md`, `docs/Risks.md`. Kod yazılmaz. Tur 3 onaylanınca Phase 1 kapanır, Phase 2 (Foundation) başlar.

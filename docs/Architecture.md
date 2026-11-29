@@ -1,0 +1,551 @@
+# MediaManager — Mimari
+
+- **Durum:** Onaylandı (Tur 2, 2026-11-29)
+- **Tarih:** 2026-11-29
+- **İlgili:** [P0.md](../P0.md), [CLAUDE.md](../CLAUDE.md), [Database-Design.md](Database-Design.md), [adr/](adr/)
+
+Bu doküman P0 §21 Tur 2'nin 5–7 ve 9–12 numaralı maddelerini karşılar. Veri modeli (madde 8) [Database-Design.md](Database-Design.md) dosyasındadır.
+
+---
+
+## 1. Mimari özet
+
+Tek bir ASP.NET Core 11 süreci (process) olarak çalışan, katmanlı bir monolit.
+
+```
+ Tarayıcı (PC / telefon / tablet, yerel ağ)
+     │  HTTPS :11977 (yalnızca loopback + özel ağ IP'leri)
+     ▼
+┌──────────────────────── MediaManager.Web ────────────────────────┐
+│ Middleware: LocalNetworkOnly → SetupGate → Auth → RateLimit      │
+│ Blazor Web App (Static SSR + Interactive Server adaları)         │
+│ Minimal API: /api/stream, /api/hls, /api/img, /api/subs, ...     │
+│ CLI: reset-admin                                                 │
+└────────────┬─────────────────────────────────────────────────────┘
+             │ Application servisleri (use case'ler)
+┌────────────▼──────────── MediaManager.Application ───────────────┐
+│ Libraries · Scanning · Media · Artwork · Photos · Playback ·     │
+│ Transcoding · Search · Users · Access · Jobs · Backup · Settings │
+└────────────┬─────────────────────────────────────────────────────┘
+             │ sözleşmeler (interface) ← Infrastructure uygular
+┌────────────▼──────────── MediaManager.Infrastructure ────────────┐
+│ EF Core + SQLite · Identity store · FFmpeg/FFprobe süreçleri ·   │
+│ SkiaSharp · MetadataExtractor · FTS5 · Job kuyrukları · Backup   │
+└────────────┬─────────────────────────────────────────────────────┘
+             ▼
+  SQLite (WAL)   C:\ProgramData\MediaManager\{Data,Cache,...}   Medya diskleri (salt okunur)
+```
+
+Temel ilkeler:
+
+- **Tek süreç, tek veritabanı, dış bağımlılık yok.** Arka plan işleri, transcoding yönetimi ve web aynı süreçte çalışır. FFmpeg/FFprobe alt süreç olarak başlatılır.
+- **Medya diskleri salt okunurdur.** Uygulama yalnızca kendi veri dizinine yazar.
+- **Her erişim kimlik (ID) ile yapılır.** İstemci dosya yolu görmez ve göndermez.
+- **Erişim kontrolü tek bir yerde tanımlıdır** ve bütün sorgular bu tanımdan geçer (§6.4).
+
+---
+
+## 2. ADR listesi
+
+Kabul edilmiş kararlar: ADR-0001 … ADR-0006 (bkz. [adr/](adr/)).
+
+Tur 2'de kabul edilenler (her biri `docs/adr/` altında ayrı dosya):
+
+| No | Karar | Kısa gerekçe |
+|---|---|---|
+| 0007 | Application katmanı EF Core soyutlamalarına (`Microsoft.EntityFrameworkCore`) referans verir ve `IMediaDbContext` arayüzü tanımlar; SQLite provider yalnızca Infrastructure'dadır | Repository katmanı kurmadan (CLAUDE.md §3) sorgu yazılabilir; Domain yine bağımsız kalır |
+| 0008 | Use case'ler basit Application servis sınıflarıdır (MediatR yok, handler zinciri yok) | Gereksiz soyutlama yok; DI ile test edilebilir |
+| 0009 | Kimlikler **GUID v7** (`Guid.CreateVersion7()`) | Zamana göre sıralanabilir, tahmin edilemez, backup/restore'da çakışmaz |
+| 0010 | Tarihler **UTC `DateTime`** olarak saklanır; `DateTimeOffset` kullanılmaz. EXIF çekim tarihi ayrı bir "yerel saat" alanıdır | SQLite'ta `DateTimeOffset` sıralanamaz ve karşılaştırılamaz; EXIF'te saat dilimi bilgisi yoktur |
+| 0011 | `MediaItem` tek **TPH** hiyerarşisi: Movie, Series, Season, Episode, Video, Photo. Fotoğrafa özel EXIF alanları 1:1 `PhotoMetadata` tablosundadır | Favori, erişim, arama ve zaman çizelgesi tek tabloda çalışır; fotoğraf alanları ana tabloyu şişirmez |
+| 0012 | Kullanıcı–öğe durumu tek tabloda (`UserItemData`: ilerleme, izlendi, favori, izleme listesi) | Her liste ekranında tek join; Jellyfin'in de kullandığı kanıtlanmış model |
+| 0013 | 2FA anahtarları Data Protection ile şifrelenir; recovery code'lar SHA-256 hash olarak saklanır (özel `UserStore`) | CLAUDE.md §5; Identity'nin varsayılan düz metin saklamasını kapatır |
+| 0014 | Sunucu tarafı oturum kaydı (`UserSession`) | "Aktif oturumlar" listesi ve tek bir oturumu sonlandırma, yalnızca cookie ile mümkün değil |
+| 0015 | Erişim kontrolü merkezi bir sorgu bileşimiyle yapılır (`AccessibleItems(user)`); her endpoint testlerle doğrulanır | Yetki kontrolünü unutmak yapısal olarak zorlaşır |
+| 0016 | Arka plan işleri: `System.Threading.Channels` kuyrukları ve kalıcı `BackgroundJob` tablosu (Hangfire/Quartz yok) | Yerleşik mekanizmalar yeterli; restart sonrası kurtarma tablodan yapılır |
+| 0017 | SQLite yazma stratejisi: WAL, `busy_timeout=5000`, arka plan toplu yazmaları için tek bir yazma kapısı (`SemaphoreSlim(1)`) | Tek yazıcı sınırında web isteklerinin aç kalmasını önler |
+| 0018 | Taşınan dosya tespiti için parmak izi: dosya boyutu + XxHash64 (ilk 1 MB + son 1 MB) | Tam dosya hash'i çok pahalı; bu yöntem pratikte yeterince benzersiz |
+| 0019 | Transcoding: HLS (fMP4 segment) oturumları; FFmpeg alt süreçleri Windows **Job Object**'e bağlanır | Sunucu çökse bile yetim FFmpeg süreci kalmaz |
+| 0020 | Fotoğraf işleme: **SkiaSharp** (thumbnail, yön düzeltme) + **MetadataExtractor** (EXIF) | Süreç içi ve hızlı (100.000 fotoğraf); MIT ve Apache-2.0 lisanslı |
+| 0021 | Türkçe/Almanca duyarlı arama normalizasyonu (uygulama tarafında katlama + FTS5) ve özel SQLite collation (`MM_TR`) | `NOCASE` ve `unicode61` tokenizer'ı ı/İ harflerini doğru eşlemiyor |
+| 0022 | Bootstrap JS ile Blazor'ın birlikte çalışma kuralları (§8.3) | Enhanced navigation ve interaktif render ile DOM çakışmasını önler |
+| 0023 | Gerçek zamanlı bildirimler Blazor Interactive Server circuit'i üzerinden gönderilir; ayrı bir SignalR hub'ı ve JS SignalR istemcisi yok | Interactive Server zaten SignalR kullanıyor; ek JS kütüphanesi ve ikinci bağlantı gerekmez |
+| 0024 | Dağıtım: self-contained `win-x64`, Windows Service, **program bazlı** güvenlik duvarı kuralı (yalnızca Private profil) | Port geri düşmesinde kural bozulmaz; makinedeki .NET runtime güncellemelerinden etkilenmez |
+| 0025 | HTTPS sertifikası .NET `CertificateRequest` API'siyle uygulama tarafından üretilir (harici araç yok); Phase 2–4'te yalnızca localhost'ta HTTP | Harici araç kurulumu gerekmez; kimlik doğrulama olmayan fazlarda `Secure` cookie ihtiyacı yok |
+| 0026 | Paket seçimi ve Central Package Management (§10) | Sürümler tek yerden yönetilir |
+
+---
+
+## 3. Katmanların sorumlulukları (madde 6)
+
+| Proje | Sorumluluk | Referans verdiği projeler | Paketler |
+|---|---|---|---|
+| **Domain** | Entity'ler, value object'ler, iş kuralları (izleme eşikleri, dosya durumu geçişleri, rol hiyerarşisi), domain exception'lar | — | Yok |
+| **Application** | Use case servisleri, DTO'lar, sözleşmeler (`IMediaDbContext`, `IMediaProbe`, `IFrameExtractor`, `IImageProcessor`, `IJobQueue`, `IClock`, `ICurrentUser` …), dosya adı ayrıştırıcı, oynatma kararı, erişim kuralları, validasyon | Domain | `Microsoft.EntityFrameworkCore` (yalnızca soyutlamalar, ADR-0007) |
+| **Infrastructure** | `MediaDbContext`, EF yapılandırmaları, migration'lar, SQLite ayarları (pragma, collation), Identity store, FFmpeg/FFprobe süreç yönetimi, SkiaSharp, EXIF, FTS5 arama, job kuyrukları ve worker'lar, dosya sistemi izleme, backup, sertifika üretimi | Application, Domain | EF Core Sqlite, Identity EF, SkiaSharp, MetadataExtractor, System.IO.Hashing, QRCoder |
+| **Web** | Host, `Program.cs`, DI kompozisyonu, middleware, Blazor bileşenleri, Minimal API endpoint'leri, kimlik doğrulama/yetkilendirme yapılandırması, yerelleştirme kaynakları, Sass tema katmanı, statik JS, CLI komutları, port seçimi | Application, Infrastructure (yalnızca DI kaydı için) | Serilog.AspNetCore, Serilog.Sinks.File, AspNetCore.SassCompiler, Hosting.WindowsServices |
+
+Kurallar:
+
+- Web, Infrastructure'daki tipleri **yalnızca** `Program.cs` ve DI genişletme metotlarında kullanır. Bileşenler ve endpoint'ler Application servislerini çağırır.
+- `ApplicationUser` (Identity) Infrastructure'dadır. Domain kullanıcıyı yalnızca `UserId` (Guid) ile tanır; Application kullanıcı bilgisine `ICurrentUser` ve `IUserDirectory` üzerinden erişir.
+- Dosya adı ayrıştırma, oynatma kararı ve izleme eşikleri **saf kod**dur (I/O yok). Bu yüzden yoğun birim testi bu sınıflarda yoğunlaşır.
+
+---
+
+## 4. Klasör ve dosya yapısı (madde 7)
+
+```
+MediaManager/
+├─ MediaManager.slnx                  # .NET 11 varsayılan solution formatı
+├─ global.json                        # SDK 11.0.100 sabitleme (rollForward: latestFeature)
+├─ Directory.Build.props              # net11.0, Nullable, TreatWarningsAsErrors, ImplicitUsings, LangVersion
+├─ Directory.Packages.props           # Central Package Management
+├─ .editorconfig
+├─ CLAUDE.md · P0.md
+├─ docs/                              # Status.md, Architecture.md, Database-Design.md, adr/, ...
+├─ scripts/                           # install.ps1, update.ps1, uninstall.ps1, publish.ps1
+├─ TestVideo/                         # kişisel test medyası (git dışı)
+├─ src/
+│  ├─ MediaManager.Domain/
+│  │  ├─ Common/                      # DomainException, Guard yardımcıları
+│  │  ├─ Libraries/                   # MediaLibrary, LibraryFolder, LibraryKind, SourceStatus
+│  │  ├─ Media/                       # MediaItem (+ Movie, Series, Season, Episode, Video, Photo),
+│  │  │                               # MediaFile, MediaStream, ExternalSubtitle, Chapter, MediaSegment
+│  │  ├─ Artwork/                     # Artwork, ArtworkType, ArtworkSource
+│  │  ├─ Metadata/                    # Genre, Tag, Person, MediaPerson, Collection, ContentRating
+│  │  ├─ Photos/                      # PhotoMetadata
+│  │  ├─ Playback/                    # UserItemData, PlaybackSession, WatchProgressPolicy
+│  │  ├─ Access/                      # UserLibraryAccess, Invitation, Roles (sabitler)
+│  │  └─ System/                      # BackgroundJob, ScanIssue, AuditEntry, Notification, BackupRecord, ServerSetting
+│  ├─ MediaManager.Application/
+│  │  ├─ Abstractions/                # IMediaDbContext, IClock, ICurrentUser, IJobQueue, ...
+│  │  ├─ Access/                      # AccessibleItems, LibraryAccessService, ParentalFilter
+│  │  ├─ Libraries/                   # LibraryService, MediaSourceService
+│  │  ├─ Scanning/                    # ScanPlanner, Naming/ (MovieNameParser, EpisodeNameParser, ...)
+│  │  ├─ Media/                       # MediaQueryService, MetadataEditService, LocalMetadataMerger
+│  │  ├─ Artwork/                     # ArtworkService, FrameSelectionPolicy
+│  │  ├─ Photos/                      # PhotoQueryService, TimelineService
+│  │  ├─ Playback/                    # PlaybackDecisionService, ClientProfile, ProgressService
+│  │  ├─ Transcoding/                 # ITranscodeSessionManager, TranscodeProfile, EncoderKind
+│  │  ├─ Search/                      # ISearchIndex, SearchService, TextNormalizer
+│  │  ├─ Users/                       # UserAdminService, InvitationService, FamilyService
+│  │  ├─ Jobs/                        # JobKind, JobDescriptor, IJobQueue sözleşmeleri
+│  │  ├─ Backup/                      # BackupService sözleşmeleri
+│  │  └─ Settings/                    # Typed ayar modelleri (PlaybackSettings, ArtworkSettings, ...)
+│  ├─ MediaManager.Infrastructure/
+│  │  ├─ Persistence/                 # MediaDbContext, Configurations/, Migrations/, Sqlite/ (pragma, collation interceptor)
+│  │  ├─ Identity/                    # ApplicationUser, ApplicationRole, ProtectedUserStore, UserSessionStore
+│  │  ├─ FileSystem/                  # DirectoryEnumerator, SourceHealthMonitor, FolderWatcher, FileFingerprint, SafePathResolver
+│  │  ├─ FFmpeg/                      # FfmpegLocator, FfprobeClient, FrameExtractor, EncoderDetector, ProcessRunner, WindowsJobObject
+│  │  ├─ Transcoding/                 # TranscodeSessionManager, HlsArgumentsBuilder, TempDirectoryJanitor
+│  │  ├─ Imaging/                     # SkiaImageProcessor, ExifReader, ImageCache
+│  │  ├─ Metadata/                    # NfoReader
+│  │  ├─ Search/                      # Fts5SearchIndex
+│  │  ├─ Jobs/                        # JobQueue, JobWorker'lar (Scan, Probe, Artwork, Photo, Maintenance, Backup)
+│  │  ├─ Backup/                      # SqliteBackupService
+│  │  └─ Security/                    # CertificateGenerator, DataProtection yapılandırması
+│  └─ MediaManager.Web/
+│     ├─ Program.cs
+│     ├─ Hosting/                     # PortSelector, KestrelSetup, DataDirectories, WindowsServiceSetup
+│     ├─ Cli/                         # ResetAdminCommand
+│     ├─ Middleware/                  # LocalNetworkOnlyMiddleware, SetupGateMiddleware, CorrelationIdMiddleware
+│     ├─ Endpoints/                   # StreamEndpoints, HlsEndpoints, ImageEndpoints, SubtitleEndpoints, ProgressEndpoints
+│     ├─ Components/
+│     │  ├─ App.razor · Routes.razor · _Imports.razor
+│     │  ├─ Layout/                   # MainLayout, Sidebar, MobileNav, TopBar
+│     │  ├─ Shared/                   # PosterCard, Shelf, ProgressBar, EmptyState, OfflineBadge, Toasts
+│     │  ├─ Account/                  # Login, TwoFactor, Register, ForcedPasswordChange, Security, ...
+│     │  ├─ Setup/                    # İlk kurulum sihirbazı
+│     │  ├─ Home/ · Libraries/ · Movies/ · Shows/ · Photos/ · Player/ · Search/ · Me/
+│     │  └─ Admin/                    # Users, Libraries, Sources, Jobs, Transcoding, Logs, Backup, Settings, Server
+│     ├─ Resources/                   # .resx (tr, en, de), özelliklere göre
+│     ├─ Styles/                      # Sass tema katmanı (tek çıktı: wwwroot/css/app.css)
+│     │  ├─ app.scss                  # giriş noktası
+│     │  ├─ _variables.scss           # marka renkleri, font, radius → Bootstrap değişkenleri
+│     │  ├─ _utilities.scss           # Bootstrap Utility API genişletmeleri
+│     │  ├─ _theme.scss               # az sayıdaki tema sınıfı (.mm-poster, .mm-shelf, ...)
+│     │  └─ vendor/bootstrap-5.3.x/   # sabitlenmiş Bootstrap Sass kaynakları
+│     └─ wwwroot/
+│        ├─ css/app.css               # derlenmiş (git'e girmez)
+│        ├─ js/                       # theme-init.js, player.js, gallery.js, ui.js
+│        ├─ lib/                      # bootstrap.bundle.min.js, hls.min.js, bootstrap-icons/
+│        └─ fonts/                    # Inter (OFL) yerel kopya
+└─ tests/
+   ├─ MediaManager.Domain.Tests/
+   ├─ MediaManager.Application.Tests/
+   ├─ MediaManager.Infrastructure.Tests/   # gerçek SQLite, FFmpeg sentetik medya, Skia
+   ├─ MediaManager.Web.Tests/              # WebApplicationFactory: endpoint yetkileri, middleware, port
+   └─ MediaManager.Testing/                # yalnızca testler için yardımcılar: sentetik medya üretici, geçici SQLite, FFmpeg varlık kontrolü (K1)
+```
+
+---
+
+## 5. Kimlik doğrulama ve 2FA mimarisi (madde 9)
+
+### 5.1 Identity yapılandırması
+
+- `IdentityUser<Guid>` / `IdentityRole<Guid>` (ADR-0009).
+- `ApplicationUser` ek alanları: `DisplayName`, `AvatarArtworkPath`, `PreferredCulture`, `PreferredAudioLanguage`, `PreferredSubtitleLanguage`, `IsActive`, `MustChangePassword`, `ManagedByUserId` (FamilyAdmin bağı), `MaxContentRatingAge`, `HideUnratedContent`, `CanTranscode`, `MaxStreamingBitrate`, `CreatedAt`, `LastLoginAt`.
+- `RequireConfirmedAccount = false` (e-posta yok). `User.RequireUniqueEmail = false`.
+- **Parola politikası:** en az 10 karakter, kompozisyon kuralı yok (NIST 800-63B). Yaygın parolalar yerel bir listeyle (uygulamaya gömülü, ~10.000 kayıt) reddedilir.
+- **Kilitleme:** 5 başarısız deneme → 15 dakika. Bunun yanında giriş endpoint'inde IP başına rate limit (dakikada 10 istek).
+
+### 5.2 Cookie ve oturum
+
+- Cookie: `__Host-mm` · `HttpOnly` · `Secure` · `SameSite=Strict` (yerel ağda cross-site ihtiyacı yok).
+- Varsayılan oturum tarayıcı oturumu kadar sürer; "Beni hatırla" seçilirse 30 gün, kayan süreli (sliding expiration).
+- **Sunucu tarafı oturum kaydı (ADR-0014):** Girişte bir `UserSession` satırı oluşturulur ve oturumun ID'si cookie'ye claim olarak eklenir. `OnValidatePrincipal` olayında bu oturum kontrol edilir (sonuç 60 saniye bellekte tutulur). Oturum iptal edildiyse veya kullanıcı pasifse cookie geçersiz sayılır. Kullanıcı "My Devices / Active Sessions" sayfasından tek bir oturumu veya tüm oturumlarını sonlandırabilir.
+- Security stamp doğrulama aralığı 1 dakikadır. Parola değişimi, 2FA değişimi ve `reset-admin` stamp'i yeniler, böylece diğer oturumlar düşer.
+
+### 5.3 TOTP 2FA
+
+- Identity'nin yerleşik authenticator token provider'ı kullanılır (RFC 6238, 30 saniye, 6 hane).
+- **Saklama (ADR-0013):** `ProtectedUserStore`, `UserStore`'dan türetilir.
+  - Authenticator key, `IDataProtector("MediaManager.Identity.AuthenticatorKey.v1")` ile şifrelenerek yazılır ve okunurken çözülür.
+  - Recovery code'lar `IUserTwoFactorRecoveryCodeStore` metotları ezilerek (`ReplaceCodesAsync`, `RedeemCodeAsync`, `CountCodesAsync`) **SHA-256 hash** olarak saklanır. Kodlar yüksek entropili olduğu için tuzsuz SHA-256 yeterlidir. Kullanıcıya yalnızca üretildiği anda bir kez gösterilir.
+- QR kod: **QRCoder** ile sunucuda SVG olarak üretilir. `otpauth://` URI'sindeki issuer değeri yapılandırmadaki ürün adından gelir.
+- Etkinleştirme akışı: anahtar üretilir → QR ve manuel anahtar gösterilir → kullanıcı kodu doğrular → 2FA etkinleşir → 10 recovery code gösterilir.
+- **Güvenilir cihaz:** Identity'nin `TwoFactorRememberMe` cookie'si (30 gün). "Güvenilir cihazları unut" işlemi security stamp'i yeniler.
+- **Yeni cihaz bildirimi:** Girişte cihaz parmak izi (user-agent ailesi + kalıcı cihaz cookie'si) `UserDevice` tablosunda yoksa uygulama içi bildirim oluşturulur.
+- Admin/SuperAdmin için 2FA zorunluluğu bir ayardır. Zorunluysa 2FA'sı olmayan admin girişten sonra 2FA kurulum sayfasına yönlendirilir.
+
+### 5.4 Hassas işlemlerde yeniden kimlik doğrulama
+
+Parola değişimi, 2FA değişimi, kullanıcı silme ve restore işlemleri bir policy ile korunur: oturumdaki `auth_time` son 10 dakika içinde değilse kullanıcı parolasını (ve 2FA kodunu) yeniden girer.
+
+### 5.5 Roller ve yetkilendirme
+
+Policy'ler: `RequireAdmin` (SuperAdmin, Admin) · `RequireSuperAdmin` · `ManageUsers` · `ManageFamily` · `ManageLibraries` · `ManageServer`.
+
+Resource-based handler'lar:
+
+- `LibraryAccessHandler`: kullanıcının kütüphaneye erişimi var mı?
+- `ItemAccessHandler`: kütüphane erişimi ve ebeveyn filtresi.
+- `ManagedUserHandler`: FamilyAdmin bu kullanıcıyı yönetebilir mi?
+
+**FamilyAdmin yetki önerisi (Karar noktası K2):**
+
+| İşlem | SuperAdmin | Admin | FamilyAdmin | User | Child |
+|---|:-:|:-:|:-:|:-:|:-:|
+| Sunucu ayarları, backup/restore, loglar | ✔ | ✔ (restore hariç) | — | — | — |
+| Kütüphane ve medya kaynağı yönetimi | ✔ | ✔ | — | — | — |
+| Metadata ve kapak düzenleme | ✔ | ✔ | ✔ (erişebildiği kütüphanelerde) | — | — |
+| Kullanıcı oluşturma ve davet | ✔ | ✔ (Admin ve altı) | ✔ (yalnızca User/Child, kendine bağlı) | — | — |
+| Parola/2FA sıfırlama | ✔ | ✔ (SuperAdmin hariç) | ✔ (yalnızca kendine bağlı) | — | — |
+| Kütüphane erişimi atama | ✔ | ✔ | ✔ (yalnızca kendi erişebildiği kütüphaneleri, kendine bağlı kullanıcılara) | — | — |
+| Ebeveyn kontrolü ayarları | ✔ | ✔ | ✔ (kendine bağlı) | — | — |
+| İzleme geçmişini görme | ✔ | ✔ | ✔ (yalnızca kendine bağlı **Child**) | Kendi | Kendi |
+| Transcoding izni ve bitrate sınırı | ✔ | ✔ | — | — | — |
+
+### 5.6 İlk kurulum ve davet
+
+- `SetupGateMiddleware`: Veritabanında kullanıcı yoksa her istek `/setup` sayfasına yönlendirilir. `/setup` yalnızca loopback adresinden açılır. Kurulum tamamlanınca bu durum `ServerSetting` tablosuna yazılır ve sayfa kalıcı olarak kapanır.
+- **Davet kodu:** 12 karakterlik base32 rastgele değer; veritabanında SHA-256 hash olarak saklanır. Varsayılan süre 7 gün, tek kullanımlık. Rol, kütüphane erişimleri ve (FamilyAdmin oluşturduysa) `ManagedByUserId` önceden atanır.
+
+### 5.7 `reset-admin` (CLI)
+
+- `Program.cs` ilk argüman `reset-admin` ise web host'u başlatmaz. Yalnızca yapılandırma, `MediaDbContext` ve Identity içeren minimal bir host kurar, komutu çalıştırır ve çıkış kodu döndürür.
+- Ön koşul: Windows yönetici yetkisi (`WindowsPrincipal.IsInRole(Administrator)`). Değilse çıkış kodu 2 ile ve açıklayıcı bir mesajla sonlanır.
+- Yaptıkları: 16 karakterlik geçici parola, `MustChangePassword = true`, 2FA kapatılır (authenticator key ve recovery code'lar silinir), kilit kaldırılır, security stamp yenilenir, tüm `UserSession` kayıtları iptal edilir, audit kaydı yazılır.
+- Servis çalışırken de güvenle kullanılabilir (WAL + `busy_timeout`).
+
+### 5.8 Data Protection
+
+- Anahtarlar: `Data\keys\`. `ProtectKeysWithDpapi(protectToLocalMachine: true)` ve dizin ACL'i yalnızca SYSTEM, Administrators ve servis hesabına açık.
+- Makine kapsamının seçilme nedeni: servis hesabı değişse bile anahtarlar çözülebilir. Güvenlik sınırını ACL sağlar.
+
+---
+
+## 6. Medya tarama, görsel üretimi, fotoğraf ve transcoding mimarisi (madde 10)
+
+### 6.1 Arka plan iş altyapısı (ADR-0016)
+
+```
+ Tetikleyiciler                      JobQueue (Channels, öncelikli)         Worker'lar (paralellik)
+ ─────────────                       ─────────────────────────────          ───────────────────────
+ Manuel / zamanlanmış tarama ─┐      High:   Scan, PlaybackPrep             ScanWorker      (1 / kütüphane)
+ FolderWatcher (debounce 30s) ├────► Normal: Probe, PhotoExif               ProbeWorker     (varsayılan 4)
+ SourceHealthMonitor (60s)  ──┤      Low:    Artwork, PhotoThumb,           ArtworkWorker   (varsayılan 2)
+ Admin işlemleri            ──┘              Maintenance, Backup            PhotoWorker     (varsayılan 4)
+                                                                            MaintenanceWorker (1)
+        ▲                                     │
+        └──── BackgroundJob tablosu ◄─────────┘  (durum, ilerleme, hata, deneme sayısı)
+```
+
+- Her iş, `BackgroundJob` tablosunda bir satırdır: `Queued → Running → Succeeded | Failed | Cancelled | Interrupted`.
+- **Restart kurtarma:** Başlangıçta `Running` durumundaki işler `Interrupted` olarak işaretlenir. İşler idempotent tasarlandığı için yeniden kuyruğa alınır.
+- **İptal:** Her işe ait bir `CancellationTokenSource`; FFmpeg alt süreçleri iptalde sonlandırılır.
+- **Tekrar deneme:** En fazla 3 deneme, üstel bekleme süresi.
+- Düşük öncelikli işler, aktif transcoding varken paralellik sınırını yarıya indirir.
+- **İlerleme:** Worker'lar ilerlemeyi `IJobProgressNotifier` arayüzüne bildirir. Interactive Server bileşenleri süreç içinde buna abone olur (ADR-0023). Veritabanına ilerleme en sık 2 saniyede bir yazılır.
+
+### 6.2 Medya kaynakları ve çevrimdışı durum
+
+- `SourceHealthMonitor` her 60 saniyede bir her `LibraryFolder` için `Directory.Exists` kontrolü yapar. Kontrol 5 saniyelik zaman aşımıyla ayrı bir görevde çalışır, çünkü UNC yollarında bu çağrı uzun süre takılabilir.
+- Durumlar: `Online`, `Offline`, `AccessDenied`. Geçişler loglanır ve admin'e bildirim gönderilir.
+- `Offline → Online` geçişinde o klasör için artımlı tarama kuyruğa alınır.
+- **Çevrimdışı klasörün öğeleri silinmez.** Sorgular `IsAvailable` bilgisini klasör durumundan türetir. Oynatma endpoint'i çevrimdışı içerik için 409 ve açıklayıcı bir mesaj döner.
+- `FolderWatcher` yalnızca yerel disklerde ve çevrimiçi klasörlerde etkindir. Olaylar 30 saniye debounce edilip ilgili alt dizin için artımlı tarama tetiklenir. UNC klasörleri yalnızca periyodik taramayla izlenir (varsayılan 6 saat).
+
+### 6.3 Tarama hattı
+
+```
+ScanWorker(library)
+ 1. Enumerate   : EnumerationOptions { RecurseSubdirectories, IgnoreInaccessible, AttributesToSkip = Hidden|System }
+                  yalnızca çevrimiçi klasörler; uzun yol ve Unicode desteği .NET'te yerleşik
+ 2. Diff        : (LibraryFolderId, RelativePath) → DB'deki MediaFile; boyut + mtime karşılaştırması
+                  → Yeni | Değişmiş | Değişmemiş | Kayıp
+ 3. Move detect : Kayıp ↔ Yeni eşleştirme, parmak izi ile (ADR-0018) → MediaFile yeniden bağlanır, MediaItem ID'si korunur
+ 4. Parse       : Naming/ ayrıştırıcıları (saf kod) → Movie/Series/Season/Episode/Video/Photo + sürüm/parça/ekstra
+ 5. Local meta  : NFO (varsa) → LocalMetadataMerger (kilitli alanlara dokunmaz)
+ 6. Persist     : 500'lük gruplar halinde, yazma kapısı altında kısa transaction'lar
+ 7. Enqueue     : Yeni/değişmiş dosyalar için Probe; ardından Artwork veya PhotoExif + PhotoThumb
+ 8. Missing     : Kayıp dosyalar MediaFile.State = Missing (silinmez); 30 gün sonra bakım işi temizler
+ 9. Report      : ScanIssue kayıtları (erişilemeyen yol, bozuk dosya, tanınmayan ad)
+```
+
+- **Tanınmayan dosyalar:** Movies veya TV Shows kütüphanesinde ayrıştırılamayan video, `Video` türünde "eşleşmemiş" olarak kaydedilir ve Unmatched Media sayfasında listelenir.
+- **FFprobe:** `ffprobe -v error -print_format json -show_format -show_streams -show_chapters`. Sonuç `MediaFile` ve `MediaStream`'e yazılır. Boyut ve mtime değişmedikçe yeniden çalıştırılmaz.
+
+### 6.4 Erişim kontrolü (ADR-0015)
+
+Application katmanında tek bir giriş noktası vardır:
+
+```csharp
+IQueryable<MediaItem> AccessibleItems(UserAccessContext user)
+// = items.Where(i => user.LibraryIds.Contains(i.LibraryId))
+//        .Where(ParentalFilter(user.MaxRatingAge, user.HideUnrated))
+```
+
+- Bütün listeleme, arama, detay, görsel, altyazı, streaming ve HLS sorguları buradan başlar.
+- `UserAccessContext` (kütüphane ID'leri ve ebeveyn ayarları) istek başına bir kez yüklenir ve 60 saniye bellekte tutulur.
+- **Testlerle zorlanır:** Web.Tests her endpoint'i "erişimi olmayan kullanıcı" ve "Child + yaş sınırı" senaryolarıyla çağırır. Yeni bir endpoint eklenip bu teste dahil edilmezse test başarısız olur (endpoint listesi `EndpointDataSource`'tan okunur).
+- **Dosya yolu güvenliği:** `SafePathResolver` yolu `Path.GetFullPath(Path.Join(folder.Path, relativePath))` ile çözer ve sonucun klasör kökünün altında olduğunu (`StartsWith(root + separator, OrdinalIgnoreCase)`) doğrular. Yalnızca veritabanından gelen yollar kullanılır.
+
+### 6.5 Kapak ve backdrop üretimi (video)
+
+`ArtworkWorker`, `FrameSelectionPolicy` (saf kod) ve `FrameExtractor` (FFmpeg):
+
+```
+Kaynak önceliği: Kullanıcı > Klasördeki yerel görsel > Gömülü kapak (attached_pic) > Video karesi
+
+Video karesi:
+ t0 = süre ≥ 120 sn ? 60 sn (ayar) : süre × %10
+ Aday noktalar: t0, t0+15, t0+30, t0+60, süre × %25, süre × %50
+ Her aday için: ffmpeg -ss t -i <dosya> -vf "thumbnail=50,signalstats" -frames:v 1
+   → 50 karelik pencereden en temsilci kare seçilir
+   → signalstats YAVG (ortalama parlaklık) < 20 veya YDIF ≈ 0 (tek renk) ise aday reddedilir
+ İlk geçerli aday kullanılır; hiçbiri geçerli değilse t0'daki kare kullanılır.
+
+Çıktılar (Cache\artwork\{id[0..2]}\{id}\):
+ backdrop.webp   1920 px genişlik (16:9)
+ poster.webp     2:3 dikey, karenin merkezinden kırpma, 600 px genişlik
+ thumb.webp      400 px genişlik (bölüm kartları, ızgaralar)
+ Boyutlandırma ve kırpma SkiaSharp ile yapılır; FFmpeg yalnızca kareyi çıkarır.
+```
+
+- HDR videolarda kare çıkarılırken `zscale` + `tonemap` filtresi kullanılır (yalnızca tek kare için, hafif). Bu, oynatmadaki tone mapping'ten (v1 kapsamı dışı) farklıdır.
+- **Elle kare seçimi:** Detay sayfasında bir zaman kaydırıcısı bulunur. Seçilen zamanda önizleme karesi istenir (önizleme cache'lenmez), kullanıcı onaylarsa `Artwork.Source = User`, `FrameTime = t` olur.
+- **Dizi ve sezon:** Klasörde yerel görsel varsa o kullanılır; yoksa ilk bölümün karesi.
+- **ETag:** `Artwork.Version` değeri. `Cache-Control: private, max-age=31536000, immutable` ve URL'ye `?v={Version}` eklenir.
+
+### 6.6 Fotoğraf hattı (ADR-0020)
+
+```
+Scan → Photo MediaItem + MediaFile
+ → PhotoExif   : MetadataExtractor → PhotoMetadata (TakenAtLocal, kamera, lens, ISO, odak, yön, GPS)
+                 EXIF tarihi yoksa: dosya oluşturma/değiştirme tarihi (kaynak bilgisiyle işaretlenir)
+ → PhotoThumb  : SkiaSharp (SKCodec.EncodedOrigin ile yön düzeltme)
+                 grid.webp 400 px kısa kenar · view.webp 2048 px uzun kenar
+                 GIF: ilk kare (görüntüleyicide orijinal animasyon sunulur)
+Galerideki videolar → Video MediaItem → normal Probe + Artwork hattı
+```
+
+- Zaman çizelgesi `PhotoMetadata.TakenAtLocal` alanından yıl ve ay gruplamasıyla oluşturulur. Fotoğraf ve videolar tek sorguda gelir (TPH sayesinde).
+- Desteklenmeyen formatlar (HEIC, RAW) taranır, "desteklenmeyen format" olarak listelenir ve thumbnail üretilmez.
+
+### 6.7 Oynatma kararı ve transcoding (ADR-0019)
+
+**İstemci profili:** Oynatıcı açılırken JS, `MediaSource.isTypeSupported` ve `canPlayType` ile desteklenen container ve codec'leri (h264, hevc, av1, vp9, aac, ac3, eac3, opus, flac; mp4, webm, matroska) ölçer ve `ClientProfile` olarak gönderir. Sonuç tarayıcı oturumu boyunca `sessionStorage`'da tutulur.
+
+**`PlaybackDecisionService` (saf kod):**
+
+```
+Girdi: MediaFile + akışlar, seçili ses/altyazı, ClientProfile, kullanıcı limitleri, sunucu durumu
+1. Container + video + ses destekleniyor, altyazı metin tabanlı veya yok, bitrate limit altında → DirectPlay
+2. Video destekleniyor ama container veya ses desteklenmiyor → DirectStream (HLS fMP4; video kopyalanır, ses gerekirse AAC'ye çevrilir)
+3. Diğer durumlar (video codec, bitrate, görüntü tabanlı altyazı burn-in) → Transcode
+Çıktı: Karar + gerekçe listesi (yönetici ekranında ve loglarda görünür)
+```
+
+**Direct Play:** `GET /api/stream/{fileId}`. `Results.File(..., enableRangeProcessing: true)`, `FileOptions.Asynchronous | SequentialScan` ile açılan stream.
+
+**HLS oturumu (`TranscodeSessionManager`):**
+
+- `POST /api/playback/{itemId}/start`: Karar verilir; DirectStream veya Transcode ise bir oturum açılır: `Transcoding\{sessionId}\`.
+- FFmpeg: `-ss {başlangıç} -i dosya … -f hls -hls_segment_type fmp4 -hls_time 6 -hls_playlist_type event -start_number {n}`.
+- **Sarma:** İstenen segment üretilmiş aralığın dışındaysa FFmpeg durdurulur ve yeni `-ss` ve `-start_number` ile yeniden başlatılır.
+- **Heartbeat:** Oynatıcı 10 saniyede bir ilerleme gönderir. 60 saniye sinyal gelmezse oturum kapatılır, süreç sonlandırılır ve dizin silinir.
+- **Eşzamanlılık:** `SemaphoreSlim(MaxTranscodes)`. Sınır doluysa DirectStream denenir, o da mümkün değilse kullanıcıya "sunucu meşgul" mesajı gösterilir.
+- **Disk:** Oturum başlamadan önce geçici dizinde en az 5 GB (ayarlanabilir) boş alan olduğu kontrol edilir.
+- **Windows Job Object:** Bütün FFmpeg süreçleri `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` bayraklı bir job'a atanır. Sunucu süreci ölürse FFmpeg süreçleri de işletim sistemi tarafından sonlandırılır. Başlangıçta `Transcoding\` dizinindeki artık dosyalar temizlenir.
+- **Encoder (ADR-0006):** `EncoderDetector` başlangıçta `ffmpeg -f lavfi -i color=black:s=256x144 -frames:v 1 -c:v h264_nvenc -f null -` komutunu çalıştırır. Başarılıysa NVENC kullanılabilir. Profiller: `Orijinal`, `1080p 10 Mbps`, `720p 4 Mbps`, `480p 1.5 Mbps`.
+- **HLS segment endpoint'i:** `GET /api/hls/{sessionId}/{file}`. Oturum sahibinin kimliği doğrulanır ve dosya adı `^(index\.m3u8|init\.mp4|seg_\d+\.m4s)$` kalıbıyla sınırlanır.
+
+**Altyazılar:** `GET /api/subs/{fileId}/{streamIndex}.vtt`. Metin tabanlı gömülü veya harici altyazılar ilk istekte FFmpeg ile WebVTT'ye çevrilir ve cache'lenir. Altyazı zaman kaydırma istemci tarafında yapılır (cue zamanları JS ile kaydırılır). Görüntü tabanlı altyazılar Transcode kararını tetikler.
+
+**İlerleme:** `POST /api/progress`. `WatchProgressPolicy` (Domain) %5 ve %90 eşiklerini uygular; eşikler yapılandırmadan okunur.
+
+### 6.8 Arama (ADR-0021)
+
+- `TextNormalizer.Fold(string)`: önce küçük harfe çevirme (tr-TR kuralları), ardından katlama: ı/i/İ/I → i, ş → s, ğ → g, ç → c, ö → o, ü → u, ß → ss, ä → a. Aksanlar da kaldırılır (NFD + combining işaretlerinin silinmesi).
+- FTS5 sanal tablosu `search_index(item_id UNINDEXED, kind UNINDEXED, library_id UNINDEXED, text)`. `text` alanı katlanmış başlık, orijinal başlık, kişiler, türler, etiketler ve fotoğraf klasör adlarından oluşur. Tokenizer: `unicode61 remove_diacritics 2`.
+- Sorgu da aynı katlamadan geçer; önek araması yapılır (`term*`). Sonuçlar `AccessibleItems` ile kesiştirilir.
+- **Sıralama:** `SortTitle` sütununda özel collation kullanılır. `MM_TR` collation'ı her bağlantı açılışında `SqliteConnection.CreateCollation` ile kaydedilir ve `CompareInfo(tr-TR)` ile `IgnoreCase` karşılaştırma yapar.
+- İndeks, tarama ve metadata düzenlemesi sırasında aynı transaction içinde güncellenir.
+
+### 6.9 SQLite ayarları (ADR-0017)
+
+Her bağlantı açılışında bir interceptor çalışır:
+
+- `PRAGMA journal_mode=WAL`
+- `PRAGMA busy_timeout=5000`
+- `PRAGMA foreign_keys=ON`
+- `PRAGMA synchronous=NORMAL`
+- `MM_TR` collation kaydı
+
+Ayrıca:
+
+- **Yazma kapısı:** Arka plan toplu yazmaları `IDbWriteGate` (`SemaphoreSlim(1)`) üzerinden sırayla yapılır. Web isteklerinin küçük yazmaları (ilerleme, favori) kapıya girmez; `busy_timeout` bunlar için yeterlidir.
+- **Bakım:** Günlük `PRAGMA optimize`, haftalık `PRAGMA wal_checkpoint(TRUNCATE)`, isteğe bağlı `VACUUM`.
+
+### 6.10 Backup
+
+- `VACUUM INTO 'Backups\mm-{yyyyMMdd-HHmmss}.db'` ile tutarlı snapshot alınır.
+- Ardından tek bir zip oluşturulur: veritabanı, `appsettings.Local.json`, `keys\` dizini ve `Uploads\`.
+- Yedek, `PRAGMA integrity_check` ile doğrulanır.
+- **Restore:** Uygulama bakım moduna geçer → yeni istekler bakım sayfasına yönlendirilir → işler durdurulur → bağlantı havuzu temizlenir (`SqliteConnection.ClearAllPools`) → mevcut veritabanı yedeklenir → dosyalar değiştirilir → uygulama kendini yeniden başlatır (servis modunda recovery ayarı, konsol modunda kullanıcıya bilgi verilir).
+
+---
+
+## 7. Başlatma, port ve ağ
+
+1. Komut satırı argümanları ayrıştırılır (`reset-admin` → CLI yolu).
+2. Veri dizinleri hazırlanır (`DataDirectories`). Varsayılan yol üretimde `C:\ProgramData\MediaManager`, `Development` ortamında `C:\ProgramData\MediaManager-Dev`.
+3. Serilog başlatılır (`Logs\mm-.log`, günlük rotasyon, 30 gün saklama).
+4. Migration öncesi otomatik backup alınır (bekleyen migration varsa), ardından migration uygulanır.
+5. **PortSelector:** Port yapılandırmada sabitlenmişse yalnızca o port denenir. Sabitlenmemişse 11977, 12977, … 19977 sırasıyla `TcpListener` ile denenir ve ilk boş port seçilir. Kestrel o porta bağlanır. Seçilen port log, konsol ve Server Information sayfasında gösterilir.
+6. **Dinleme adresi:** Phase 2–4'te yalnızca `127.0.0.1` ve `::1`, HTTP. Phase 5'ten sonra `0.0.0.0` ve `::`, HTTPS.
+7. **`LocalNetworkOnlyMiddleware`:** Pipeline'ın ilk adımıdır. `RemoteIpAddress` (IPv4-mapped IPv6 normalize edilerek) loopback veya özel ağ aralığında değilse 403 döner ve olay loglanır. `X-Forwarded-For` başlığı dikkate alınmaz (reverse proxy yok).
+8. FFmpeg bulunur (`FfmpegLocator`: önce yapılandırılmış yol, sonra PATH) ve sürüm ile NVENC kontrol edilir (sonuç health check'e yansır).
+9. Arka plan servisleri başlatılır: kesilen işler kurtarılır, `Transcoding\` temizlenir.
+
+---
+
+## 8. UI/UX tasarım konsepti (madde 11)
+
+### 8.1 Görsel kimlik: "Gece Seansı"
+
+Hedef duygu: karanlık bir sinema salonu. İçerik (poster, kare, fotoğraf) ışık kaynağıdır, arayüz geri çekilir.
+
+| Öğe | Öneri |
+|---|---|
+| Arka plan | Derin lacivert-siyah `#0B0E14`; yüzeyler `#121722`, `#1A2030` |
+| Vurgu rengi | **Kehribar `#F2B544`** (sinema salonu ışığı). Plex'in turuncusu, Netflix'in kırmızısı ve Jellyfin'in mor-mavisinden ayrışır |
+| İkincil vurgu | Buz mavisi `#7FB4FF` (bağlantılar, odak halkası) |
+| Durum renkleri | Bootstrap renkleri koyu temaya göre ayarlanmış tonlarda |
+| Tipografi | **Inter** (OFL, yerel). Başlıklar sıkı harf aralıklı 600–700 ağırlık, gövde metni 400 |
+| Köşeler | Kartlarda 0.75 rem, butonlarda 0.5 rem, poster köşeleri hafif yuvarlak |
+| Hareket | 150–250 ms kısa geçişler; `prefers-reduced-motion` desteklenir |
+| Açık tema | Kırık beyaz `#F6F4EF` zemin, aynı kehribar vurgu (koyu tonu) |
+
+Renkler yalnızca `_variables.scss` dosyasındadır; marka değişikliği tek dosyadan yapılır.
+
+### 8.2 Ekranlar
+
+- **Kabuk:** Masaüstünde daraltılabilir sol sidebar (ikon + etiket, kütüphaneler dinamik listelenir), üstte arama ve profil menüsü. Mobilde üst bar ve alt navigasyon (Ana Sayfa, Ara, Kütüphaneler, Fotoğraflar, Profil). Kütüphane listesi offcanvas içinde açılır.
+- **Ana sayfa:** Tam genişlikte hero alanı (devam edilecek içerik veya son eklenen; backdrop üzerinde alttan karartma gradyanı, başlık ve Devam Et/Oynat butonları). Altında yatay şeritler: *Devam Et*, *Sıradaki Bölümler*, *Son Eklenen Filmler*, *Son Eklenen Bölümler*, *Bu Gün Geçmişte* (aynı gün ve aydaki eski fotoğraflar; tamamen yerel).
+- **Detay sayfası:** Tam ekran backdrop, solda poster, sağda başlık. Bilgi rozetleri: yıl, süre, 4K/HDR/5.1, sürüm seçici. Butonlar: Oynat/Devam Et (ilerleme göstergeli), İzlendi, Favori, Listeye Ekle, Düzenle. Dizilerde sezon sekmeleri ve bölüm kartları (thumb, ilerleme çubuğu, süre).
+- **Oynatıcı:** Siyah tam ekran. Kontroller 3 saniye hareketsizlikten sonra gizlenir. Altta zaman çubuğu ve kontroller, üstte geri ve başlık. Sağdan açılan panelde ses, altyazı, kalite ve hız seçenekleri. "İntro'yu Atla" düğmesi ve "Sıradaki Bölüm" kartı (son 30 saniye).
+- **Fotoğraflar:** Ay ve yıl başlıkları yapışkan (sticky) olarak kalır. Kare ızgara görünümü (sabit oran, `object-fit: cover`) ve sayfa kaydırıldıkça yükleme. Görüntüleyici: siyah zemin, ok tuşları ve kaydırma ile gezinme, alttan açılan EXIF paneli, slayt gösterisi.
+- **Yönetim paneli:** Aynı kabuk, daha yoğun düzen. İstatistik kartları, tablolar, iş ilerleme çubukları. Medya kaynakları sayfasında her klasör için durum rozeti (Çevrimiçi / Çevrimdışı / Erişim Yok).
+- **Durumlar:** Yüklenirken skeleton (Bootstrap placeholder), boş içerik için illüstrasyonsuz sade boş durum ekranı, hatalar için toast mesajları, çevrimdışı içerikte posterde gri filtre ve "Çevrimdışı" rozeti.
+
+Tema sınıfları (izin verilen kısa liste): `.mm-shell`, `.mm-sidebar`, `.mm-hero`, `.mm-backdrop`, `.mm-shelf` (scroll-snap şerit), `.mm-poster`, `.mm-thumb`, `.mm-progress` (`--mm-progress`), `.mm-badge-quality`, `.mm-player`, `.mm-player-controls`, `.mm-photo-grid`, `.mm-viewer`, `.mm-offline`.
+
+Phase 4 başında bu konseptin görsel bir maketi (mockup) onaya sunulacak.
+
+### 8.3 Bootstrap JS ve Blazor (ADR-0022)
+
+- Static SSR sayfalarında Bootstrap bileşenleri `data-bs-*` öznitelikleriyle kullanılır. Bootstrap modal, dropdown, collapse ve offcanvas için olay yetkilendirmesi (event delegation) yaptığından, enhanced navigation ile değişen DOM'da da çalışırlar.
+- Başlatma gerektiren bileşenler (tooltip, popover) kullanılmaz. Bunların yerine `title` özniteliği ve Bootstrap'in görünür metin desenleri tercih edilir.
+- Interactive Server bileşenlerinde modal, toast ve dropdown durumu **Blazor tarafından** yönetilir. Bootstrap'in yalnızca CSS sınıfları kullanılır, Bootstrap JS çağrılmaz. Böylece DOM'u iki taraf aynı anda değiştirmez.
+- Tema geçişi: `wwwroot/js/theme-init.js` `<head>` içinde senkron yüklenir (inline script yok, CSP `self` ile uyumlu). Tema çerezden veya localStorage'dan okunup `data-bs-theme` özniteliğine yazılır, böylece sayfa açılırken tema yanıp sönmez.
+
+### 8.4 Erişilebilirlik ve yerelleştirme
+
+- Her sayfada "İçeriğe atla" bağlantısı, görünür odak halkası (buz mavisi), anlamlı `aria-label`'lar ve oynatıcıda tam klavye desteği (Space, ←/→ 10 sn, ↑/↓ ses, F tam ekran, M sessiz, C altyazı).
+- Kontrast: Vurgu rengi metin olarak yalnızca koyu zeminde kullanılır (AA kontrol edilir).
+- Yerelleştirme: Özellik bazlı `.resx` dosyaları, `IStringLocalizer<T>`. Kültür sırası: kullanıcı tercihi → `.AspNetCore.Culture` çerezi → varsayılan `tr-TR`.
+
+---
+
+## 9. Windows 11 dağıtım stratejisi (madde 12, ADR-0024)
+
+| Konu | Karar |
+|---|---|
+| Yayın biçimi | `dotnet publish -c Release -r win-x64 --self-contained`. Tek dosya (single-file) değil, klasör halinde: SkiaSharp ve SQLite native DLL'leri yanında olur |
+| Çalışma modları | (1) Konsol: geliştirme ve deneme. (2) **Windows Service** (`UseWindowsService`): üretim. Tray uygulaması v1 kapsamında değil |
+| Servis hesabı | Sanal hesap `NT SERVICE\MediaManager` (NAS yok, K6). Kurulum script'i, medya klasörlerine bu hesap için okuma izni verir. İleride NAS eklenirse servis kullanıcının hesabıyla çalıştırılabilir (`-ServiceAccount`, test edilmedi olarak belgelenir) |
+| Güvenlik duvarı | **Program bazlı** kural (`MediaManager.exe`), yalnızca Private profil. Port bazlı kural kullanılmaz, çünkü port geri düşmesinde kural bozulur |
+| HTTPS sertifikası | İlk kurulumda .NET `CertificateRequest` ile RSA 3072, 5 yıl geçerli, SAN: makine adı, `localhost`, mevcut yerel IP'ler. `Data\cert\server.pfx` dosyasının parolası DPAPI ile korunur. Admin panelinden yeniden üretilebilir ve yalnızca açık anahtar (`.cer`) indirilebilir. Cihazlarda güvenilir sertifika olarak ekleme adımları belgelenir |
+| install.ps1 | Yönetici yetkisi kontrolü → `C:\Program Files\MediaManager` dizinine kopyalama → ProgramData dizinlerini ve ACL'leri oluşturma → servisi oluşturma (otomatik başlatma, hata durumunda yeniden başlatma) → güvenlik duvarı kuralı → servisi başlatma → health check → adresi ekrana yazma |
+| update.ps1 | Yerel zip veya publish klasöründen çalışır. Servisi durdurur → veritabanını yedekler → mevcut sürümü `Application.prev\` dizinine taşır → yeni sürümü kopyalar → servisi başlatır → health check. Başarısızsa önceki sürüme geri döner |
+| uninstall.ps1 | Servisi ve güvenlik duvarı kuralını kaldırır, uygulama dosyalarını siler. Veri dizinine **dokunmaz** (`-RemoveData` parametresi verilirse ve onay alınırsa siler) |
+| Dış bağlantı | Scriptler ve uygulama internete bağlanmaz |
+
+---
+
+## 10. Paketler (ADR-0026)
+
+NuGet'te 2026-11-29 tarihinde kontrol edildi. Sürümler Phase 2'de `Directory.Packages.props` dosyasında sabitlenir, lisanslar paket meta verisinden doğrulanıp `docs/Third-Party-Licenses.md` dosyasına yazılır.
+
+| Paket | Sürüm | Lisans | Proje | Amaç |
+|---|---|---|---|---|
+| Microsoft.EntityFrameworkCore | 11.0.0 | MIT | Application | Soyutlamalar (ADR-0007) |
+| Microsoft.EntityFrameworkCore.Sqlite | 11.0.0 | MIT | Infrastructure | SQLite provider |
+| Microsoft.AspNetCore.Identity.EntityFrameworkCore | 11.0.0 | MIT | Infrastructure | Identity store |
+| Microsoft.Extensions.Hosting.WindowsServices | 11.0.0 | MIT | Web | Windows Service |
+| System.IO.Hashing | 11.0.0 | MIT | Infrastructure | XxHash64 parmak izi |
+| Serilog.AspNetCore | 11.0.0 | Apache-2.0 | Web | Loglama |
+| Serilog.Sinks.File | 7.0.0 | Apache-2.0 | Web | Dosya logu |
+| QRCoder | 1.9.0 | MIT | Infrastructure | 2FA QR (SVG) |
+| SkiaSharp | 4.158.0 | MIT | Infrastructure | Görsel işleme |
+| MetadataExtractor | 2.9.3 | Apache-2.0 | Infrastructure | EXIF |
+| AspNetCore.SassCompiler | 1.108.1 | MIT | Web (derleme zamanı) | Sass → CSS (gömülü Dart Sass) |
+| xunit.v3 | 4.0.3 | Apache-2.0 | tests | Test |
+| NSubstitute | 6.2.0 | BSD-3-Clause | tests | Mock |
+| Microsoft.AspNetCore.Mvc.Testing | 11.0.0 | MIT | Web.Tests | WebApplicationFactory |
+
+Statik istemci kaynakları (depoya kopyalanır): Bootstrap 5.3.x (MIT), Bootstrap Icons (MIT), hls.js (Apache-2.0), Inter font (OFL-1.1).
+
+**Bilinçli olarak eklenmeyenler:**
+
+- *FluentValidation:* Blazor formlarında DataAnnotations ve domain kuralları yeterli. İhtiyaç doğarsa önerilir.
+- *Mapperly:* Başlangıçta manuel mapping yeterli.
+- *Ayrı SignalR istemcisi:* ADR-0023.
+- *Hangfire / Quartz:* ADR-0016.
+
+---
+
+## 11. Tur 2 karar noktaları (karara bağlandı, 2026-11-29)
+
+| # | Soru | Karar |
+|---|---|---|
+| **K1** | Test yardımcıları için `tests/MediaManager.Testing` projesi | **Kabul.** Yalnızca test projeleri referans verir; `src/` için "Shared projesi yok" kuralı geçerli kalır |
+| **K2** | FamilyAdmin yetki tablosu (§5.5) | **Kabul**, tablodaki gibi |
+| **K3** | Gerçek zamanlı bildirimler Blazor Interactive Server circuit'i üzerinden (ADR-0023) | **Kabul** |
+| **K4** | Görsel kimlik: lacivert-siyah + kehribar + Inter | **Kabul.** Phase 4 başında maketle kesinleşir |
+| **K5** | Phase 2–4 localhost'ta HTTP, Phase 5'ten itibaren HTTPS (ADR-0025) | **Kabul** |
+| **K6** | NAS var mı? | **NAS yok.** Medya kaynakları yerel ve USB diskler. Servis varsayılan sanal hesapla (`NT SERVICE\MediaManager`) çalışır. UNC yolu desteği kodda kalır (P0 §6), ama v1'de bu senaryo için test ortamı yoktur; `-ServiceAccount` seçeneği belgelenir ve "test edilmedi" olarak işaretlenir |
