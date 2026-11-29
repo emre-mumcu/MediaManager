@@ -15,8 +15,9 @@ namespace MediaManager.Application.Playback;
 /// <param name="ThumbVersion">Yatay görsel sürümü (<c>/api/img/.../thumb?v=</c>); yoksa <c>null</c>.</param>
 /// <param name="Position">Kaldığı yer.</param>
 /// <param name="ProgressPercent">İzlenen yüzde (0–100).</param>
+/// <param name="Duration">Analiz edilen süre (en uzun dosya); bilinmiyorsa <c>null</c>.</param>
 /// <param name="IsOffline">Oynatılabilir dosyası şu an yok (kaynak bağlı değil; ADR-0028 D6).</param>
-public sealed record ContinueWatchingItem(Guid ItemId, string Title, int? Year, int? ThumbVersion, TimeSpan Position, int ProgressPercent, bool IsOffline);
+public sealed record ContinueWatchingItem(Guid ItemId, string Title, int? Year, int? ThumbVersion, TimeSpan Position, int ProgressPercent, TimeSpan? Duration, bool IsOffline);
 
 /// <summary>Bir öğenin kullanıcıya özel oynatma durumu.</summary>
 public sealed record PlaybackState(TimeSpan ResumePosition, bool IsPlayed, int PlayCount);
@@ -105,6 +106,7 @@ public sealed class PlaybackProgressService(
                 row.Thumb,
                 TimeSpan.FromTicks(row.PositionTicks),
                 row.Duration is > 0 ? (int)Math.Clamp(Math.Round(100.0 * row.PositionTicks / row.Duration.Value), 0, 100) : 0,
+                row.Duration is { } ticks ? TimeSpan.FromTicks(ticks) : null,
                 row.IsOffline))
             .ToList();
     }

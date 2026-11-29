@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-29
 **Güncel faz:** Phase 4 — UI Foundation
-**Güncel adım:** İB 4.6 (Phase 3 sayfalarının yeniden yazılması)
+**Güncel adım:** Phase 4 tamamlandı → Phase 5 planı (Identity & Security)
 
 ---
 
@@ -242,7 +242,7 @@ Yok.
 ### İB 3.4 notları
 
 - Blazor Web App (yalnızca Static SSR; interaktif bileşen yok). Sayfalar: `/` (kütüphaneler + ekleme formu), `/libraries/{id}` (klasörler, durum, son işler, tara, klasör ekle, içerik ızgarası), `/items/{id}` (`<video>` + teknik bilgiler), `/not-found`.
-- **Açık iş (ADR-0027):** `Components/Pages/Skeleton/` sabit Türkçe metin içerir; İB 4.6'da kaldırılacak.
+- ~~Açık iş (ADR-0027)~~: İB 4.6'da kapatıldı; iskelet sayfalar silindi.
 - Application: `LibraryService` (oluştur, klasör ekle, tara; ad benzersizliği TextFolding ile), `MediaQueries`, `StreamableFiles`.
 - `/api/stream/{fileId}`: Range (206), ETag, çevrimdışı kaynak 409, bilinmeyen/silinmiş/reparse point/klasör dışı 404. Mutlak dosya yolu sayfalara yazılmaz.
 - Bootstrap 5.3.9 dist yerel olarak `wwwroot/lib/` altında (kullanıcı onayıyla indirildi, SHA-256 kayıtlı). `MapStaticAssets` ile parmak izli URL.
@@ -292,8 +292,8 @@ Yok.
 | 4.2 | Kabuk: sidebar, üst bar, mobil navigasyon | ✔ (b0fe3a5) |
 | 4.3 | Tema: dark/light/sistem, yanıp sönme yok | ✔ (ca9b94e, ADR-0030) |
 | 4.4 | Yerelleştirme altyapısı (tr, en, de) — **4.2'den önce yapıldı** | ✔ (59c7ce3, ADR-0029) |
-| 4.5 | Ortak bileşenler, hata sayfaları | ✔ |
-| 4.6 | Phase 3 sayfalarının yeni tasarımla yeniden yazılması (ADR-0027 kapanır) | ☐ |
+| 4.5 | Ortak bileşenler, hata sayfaları | ✔ (24ed9c9) |
+| 4.6 | Phase 3 sayfalarının yeni tasarımla yeniden yazılması (ADR-0027 kapanır) | ✔ (ADR-0031) |
 
 ### İB 4.1 notları
 
@@ -422,6 +422,49 @@ Yok.
 - Yeni testler (+28): `SharedComponentTests` (16), `ErrorPagesTests` (7), `MediaQueriesTests` (5).
 - Test sonucu: 495 test; 494 başarılı, 1 atlandı; 0 uyarı.
 
+### İB 4.6 notları
+
+- Sayfalar yeniden yazıldı; `Components/Pages/Skeleton/` ve `SkeletonFormat` silindi, ADR-0027 kapandı:
+  - `/` (`Pages/Home`): devam edilecek içerik varsa hero (thumb backdrop, kalan süre, ilerleme, "Devam et"), ardından "Devam Et" şeridi ve her kütüphane için son eklenenler şeridi ("Tümünü gör"). Kütüphane yoksa davet eden boş durum.
+  - `/libraries` (yeni): kütüphane kartları (tür ikonu, öğe sayısı, klasör durumu noktası ve metni) ve ekleme formu. Form ana sayfadan buraya taşındı; menüye "Kütüphaneleri yönet" bağlantısı eklendi.
+  - `/libraries/{id}`: başlık ve meta satırı, "Şimdi tara" ve "Yenile", tür biçimli ızgara, "Kaynaklar ve işler" (klasörler, klasör ekleme, son işler; çalışan iş için ilerleme çubuğu).
+  - `/items/{id}`: koyu sahne başlık (backdrop ya da thumb, film ve dizide poster), meta (süre, tür, 1080p/4K, HDR, 5.1/7.1, izlendi), kaldığı yer ilerlemesi, Direct Play oynatıcı, teknik bilgiler.
+- Metinler `MediaText` (55 anahtar), `EnumText` (48) ve `UiText` (26) kaynaklarında; üç dilde.
+- Kod ve anahtar yaklaşımı (ADR-0031, kullanıcı kararı):
+  - `DomainErrorCode` ve `LibraryError` eklendi.
+  - `JobMessage` `ProgressText` sütununda `Tür;1;2` biçiminde saklanıyor; şema değişmedi.
+  - İş hatasının ham teknik mesajı gösterilmeye devam ediyor (kullanıcı kararı).
+- Form doğrulaması DataAnnotations yerine domain kurallarıyla yapılıyor; hata metni kullanıcının dilinde.
+- Application: `MediaQueries.GetRecentlyAddedAsync`, `MediaDetails.ThumbVersion`, `ContinueWatchingItem.Duration`.
+- **Sahne alanları:** hero ve detay başlığı `data-bs-theme="dark"` taşıyor (D5). Temaya duyarlı düğme değerleri (`.btn-glass`, `.btn-outline-primary`) artık `--mm-*` değişkenlerinden okunuyor. Açık temadaki eski `[data-bs-theme=light]` sahne istisnaları kaldırıldı; bunlar koyu sahnenin içindeki düğmeleri de yanlış etkiliyordu.
+- **Bulunan ve düzeltilen tasarım sorunları** (gerçek tarayıcıda görüldü):
+  - Açık temada detay başlığının yazısı gradyan üzerinde okunaksızdı. Sahne artık her temada koyu.
+  - Video türü öğelerde 2:3 poster kırpması (ağız ya da yüz) gösteriliyordu. Poster artık yalnızca film ve dizide (D3).
+- Yeni testler:
+  - `MediaPagesTests`: ana sayfa şeridi; iş mesajlarının TR ve EN gösterimi; eski serbest metnin gizlenmesi ve ham hatanın gösterilmesi; Almanca detay sayfası ve yalnızca göreli yol; bütün sayfalarda harici kaynak yok (S5); betik içeren başlık ve dosya adlarının metin olarak görünmesi (S9).
+  - `EnumDisplayTests`: her enum değerinin üç dilde metni, mesaj ve hata biçimleri, `DurationText`.
+  - `JobMessageTests`; `LibraryServiceTests` (hata kodları).
+  - `ResourceFilesTests.Razor_markup_has_no_hardcoded_turkish_text`.
+- Gerçek tarayıcı doğrulaması (headless Edge, DevTools protokolü):
+  - Ana sayfa hero ve şeritleri (TR ve EN).
+  - Kütüphane ve kütüphaneler sayfaları.
+  - Detay sayfası (koyu ve açık; 1080p rozeti).
+  - Ekran görüntüleri 1400 px.
+- Test sonucu: 525 test; 524 başarılı, 1 atlandı; 0 uyarı. Üst üste 3 çalıştırma yeşil.
+
+## Phase 4 kabul kriterleri (Roadmap.md)
+
+| # | Kriter | Sonuç | Kanıt |
+|---|---|---|---|
+| 1 | Maket onaylandı | ✔ | ADR-0028 (İB 4.0) |
+| 2 | Tema katmanı dışında CSS, `<style>` veya statik `style` yok | ✔ | `FrontendRulesTests` |
+| 3 | Render edilen sayfalarda harici kaynak yok (S5) | ✔ | `MediaPagesTests.Rendered_pages_reference_no_external_resources`, `ThemeAssetsTests` |
+| 4 | Koyu, açık ve sistem temaları; yanıp sönme yok | ✔ | `ThemeTests`; tarayıcıda sistem teması `interactive` öncesi uygulanıyor (İB 4.3) |
+| 5 | Masaüstü (≥1200), tablet (768) ve mobil (375) düzenleri | ◐ | 1400 px ve 600 px ekran görüntüleri ✔. **375 px headless Edge sınırı nedeniyle doğrulanamadı; kullanıcı telefonda veya cihaz öykünmesinde kontrol etmeli** |
+| 6 | Klavye, görünür odak, axe veya Lighthouse kritik hata yok | ◐ | Klavye: İçeriğe atla, menü ve dropdown'lar tarayıcıda denendi; kontrast oranları ölçüldü (ADR-0028 Ek). **axe veya Lighthouse taraması yapılmadı (harici araç kurulmadı); kullanıcı Edge DevTools → Lighthouse ile çalıştırabilir** |
+| 7 | Arayüz TR, EN, DE; koda gömülü kullanıcı metni yok | ✔ | `LocalizationTests`, `EnumDisplayTests`, `ResourceFilesTests` (Razor taraması dahil) |
+| 8 | XSS: betik içeren dosya adı ve başlık metin olarak görünür (S9) | ✔ | `MediaPagesTests.Script_in_titles_and_file_names_is_rendered_as_text`, `ShellTests`, `SharedComponentTests` |
+
 ## Sıradaki adım
 
-İB 4.6: Phase 3 sayfalarının yeni tasarımla yeniden yazılması (ana sayfa hero ve şeritler, kütüphane, detay), sabit metinlerin kaynak dosyalarına taşınması ve ADR-0027'nin kapatılması.
+Phase 4 kabulü: kullanıcı 5. (375 px mobil) ve 6. (Lighthouse erişilebilirlik) maddeleri kontrol eder; kabul edilirse Phase 5 (Identity & Security) başlar.

@@ -88,7 +88,7 @@ public sealed class LibraryScanner(
                 {
                     await SaveBatchAsync(cancellationToken);
                     pending = 0;
-                    progress.Report(0, $"{seen} dosya tarandı, {added} yeni");
+                    progress.Report(0, JobMessage.Of(JobMessageKind.ScanProgress, seen, added));
                 }
             }
 

@@ -96,9 +96,9 @@ public sealed class PassThroughWriteGate : IDbWriteGate
 /// <summary>Bildirilen ilerlemeleri saklar.</summary>
 public sealed class RecordingProgress : IJobProgress
 {
-    public List<(double Progress, string? Text)> Reports { get; } = [];
+    public List<(double Progress, JobMessage? Message)> Reports { get; } = [];
 
-    public void Report(double progress, string? text) => Reports.Add((progress, text));
+    public void Report(double progress, JobMessage? message) => Reports.Add((progress, message));
 }
 
 /// <summary>Sabit kullanıcı.</summary>

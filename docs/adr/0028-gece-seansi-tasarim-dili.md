@@ -13,7 +13,7 @@ P0 §8 sıradan bir admin paneli değil, sinematik ve özgün bir arayüz ister.
 | D2 | Yazı tipi Inter (OFL), yerel; başlıklar 700–800, sıkı harf aralığı |
 | D3 | Kart biçimi kütüphane türüne göre: film/dizi 2:3 poster; klip/kişisel video ve "Devam Et" 16:9; fotoğraf kare |
 | D4 | Masaüstünde sol sidebar, mobilde 5 öğeli alt navigasyon (< 992 px) |
-| D5 | Görsel alanları (hero, detay başlığı, oynatıcı) her temada koyu "sahne"; açık temada yuvarlak köşeli kart |
+| D5 | Görsel alanları (hero, detay başlığı, oynatıcı) her temada koyu "sahne"; açık temada yuvarlak köşeli kart. Uygulama: sahne öğeleri `data-bs-theme="dark"` taşır, temaya duyarlı değerler yalnızca `--mm-*` değişkenlerinden okunur (İB 4.6) |
 | D6 | Çevrimdışı içerik: gri tonlu görsel + rozet + açıklama |
 | D7 | Oynatıcı: sağ panelde ses/altyazı/kalite, altyazı zaman kaydırma, "İntro'yu atla", "Sıradaki" |
 | D8 | Yönetim aynı kabukta, kendi gezinmesiyle |

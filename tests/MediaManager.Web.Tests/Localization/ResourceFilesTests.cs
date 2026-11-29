@@ -12,7 +12,7 @@ namespace MediaManager.Web.Tests.Localization;
 /// Kaynak dosyalarının bütünlüğü (ADR-0029): her Türkçe (nötr) <c>.resx</c> için desteklenen her dilde
 /// aynı anahtarlara sahip, boş değeri olmayan bir çeviri dosyası bulunur.
 /// </summary>
-public sealed class ResourceFilesTests
+public sealed partial class ResourceFilesTests
 {
     private static readonly string ResourcesRoot = Path.Combine(RepositoryRoot.Path, "src", "MediaManager.Web", "Resources");
 
@@ -99,6 +99,36 @@ public sealed class ResourceFilesTests
             CultureInfo.CurrentUICulture = previous;
         }
     }
+
+    /// <summary>
+    /// Koda gömülü kullanıcı metni yok (CLAUDE.md §4, Roadmap Phase 4 kabul kriteri): Razor işaretlemesinde, yorumlar
+    /// dışında Türkçeye özgü harf geçmez. Sezgisel bir korumadır; metinler kaynak dosyalarından gelir.
+    /// </summary>
+    [Fact]
+    public void Razor_markup_has_no_hardcoded_turkish_text()
+    {
+        var componentsRoot = Path.Combine(RepositoryRoot.Path, "src", "MediaManager.Web", "Components");
+        var violations = new List<string>();
+
+        foreach (var file in Directory.EnumerateFiles(componentsRoot, "*.razor", SearchOption.AllDirectories))
+        {
+            var markup = RazorComment().Replace(File.ReadAllText(file), string.Empty);
+            markup = LineComment().Replace(markup, string.Empty);
+            violations.AddRange(TurkishText().Matches(markup)
+                .Select(match => $"{Path.GetRelativePath(componentsRoot, file)}: {match.Value.Trim()}"));
+        }
+
+        Assert.Empty(violations);
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"@\*.*?\*@", System.Text.RegularExpressions.RegexOptions.Singleline)]
+    private static partial System.Text.RegularExpressions.Regex RazorComment();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"//[^\r\n]*")]
+    private static partial System.Text.RegularExpressions.Regex LineComment();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"[^\r\n]*[çğıöşüÇĞİÖŞÜ][^\r\n]*")]
+    private static partial System.Text.RegularExpressions.Regex TurkishText();
 
     private static Dictionary<string, string> Entries(string path) =>
         XDocument.Load(path).Root!

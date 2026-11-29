@@ -5,7 +5,9 @@ namespace MediaManager.Application.Jobs;
 /// <summary>İşin ilerlemesini bildirir; kalıcı kayıt seyreltilerek yapılır.</summary>
 public interface IJobProgress
 {
-    void Report(double progress, string? text);
+    /// <param name="progress">0–1 arası oran.</param>
+    /// <param name="message">Dile bağımsız mesaj (ADR-0031); arayüz biçimler.</param>
+    void Report(double progress, JobMessage? message);
 }
 
 /// <summary>
@@ -16,6 +18,6 @@ public interface IBackgroundJobHandler
 {
     JobKind Kind { get; }
 
-    /// <summary>İşi yürütür. Başarısızlıkta istisna fırlatır; mesajı kullanıcıya özet olarak gösterilir.</summary>
+    /// <summary>İşi yürütür. Başarısızlıkta istisna fırlatır; teknik mesajı işin hata özeti olarak saklanır ve gösterilir (kullanıcı kararı, ADR-0031).</summary>
     Task ExecuteAsync(BackgroundJob job, IJobProgress progress, CancellationToken cancellationToken);
 }

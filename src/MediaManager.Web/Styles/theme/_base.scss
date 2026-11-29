@@ -13,6 +13,10 @@
   --mm-accent-hover: #{$mm-dark-accent-hover};
   --mm-accent-ink: #{$mm-dark-accent-ink};
   --mm-accent-text: #{$mm-dark-accent-text};
+  --mm-accent-text-ink: #{$mm-dark-accent-ink};
+  --mm-glass-bg: rgba(255, 255, 255, .12);
+  --mm-glass-hover-bg: rgba(255, 255, 255, .22);
+  --mm-glass-color: #fff;
   --mm-focus: #{$mm-dark-focus};
   --mm-success: #{$mm-success};
   --mm-danger: #{$mm-danger};
@@ -33,6 +37,10 @@
   --mm-accent-hover: #{$mm-light-accent-hover};
   --mm-accent-ink: #{$mm-light-accent-ink};
   --mm-accent-text: #{$mm-light-accent-text};
+  --mm-accent-text-ink: #fff;
+  --mm-glass-bg: rgba(0, 0, 0, .06);
+  --mm-glass-hover-bg: rgba(0, 0, 0, .1);
+  --mm-glass-color: var(--mm-text);
   --mm-focus: #{$mm-light-focus};
 }
 
@@ -76,48 +84,30 @@ h1, h2, h3, .display-5, .display-6 {
   --bs-btn-font-weight: 600;
 }
 
+// Temaya duyarlı değerler yalnızca --mm-* değişkenlerinden okunur: sahne alanları (hero, detay başlığı, oynatıcı)
+// işaretlemede data-bs-theme="dark" taşır (D5) ve açık sayfada da koyu temanın değerlerini alır.
+
 // Yarı saydam ikincil düğme
 .btn-glass {
-  --bs-btn-bg: rgba(255, 255, 255, .12);
-  --bs-btn-color: #fff;
+  --bs-btn-bg: var(--mm-glass-bg);
+  --bs-btn-color: var(--mm-glass-color);
   --bs-btn-border-color: transparent;
-  --bs-btn-hover-bg: rgba(255, 255, 255, .22);
-  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--mm-glass-hover-bg);
+  --bs-btn-hover-color: var(--mm-glass-color);
   --bs-btn-hover-border-color: transparent;
   backdrop-filter: blur(8px);
 }
 
-[data-bs-theme="light"] .btn-glass {
-  --bs-btn-bg: rgba(0, 0, 0, .06);
-  --bs-btn-color: var(--mm-text);
-  --bs-btn-hover-bg: rgba(0, 0, 0, .1);
-  --bs-btn-hover-color: var(--mm-text);
-}
-
-// Açık temada kehribar metin olarak koyu tonuyla kullanılır (WCAG AA). Sahne alanları koyu kaldığı için parlak kehribar korunur.
-[data-bs-theme="light"] {
-  .btn-outline-primary {
-    --bs-btn-color: var(--mm-accent-text);
-    --bs-btn-border-color: var(--mm-accent-text);
-    --bs-btn-hover-color: #fff;
-    --bs-btn-hover-bg: var(--mm-accent-text);
-    --bs-btn-hover-border-color: var(--mm-accent-text);
-    --bs-btn-active-color: #fff;
-    --bs-btn-active-bg: var(--mm-accent-text);
-    --bs-btn-active-border-color: var(--mm-accent-text);
-  }
-
-  :is(.mm-hero, .mm-detail-hero, .mm-player) {
-    --mm-accent-text: #{$mm-dark-accent-text};
-  }
-}
-
-// Görsel (sahne) alanları her temada koyudur; içlerindeki düğmeler açık kalır (D5).
-[data-bs-theme="light"] :is(.mm-hero, .mm-detail-hero, .mm-player) .btn-glass {
-  --bs-btn-bg: rgba(255, 255, 255, .14);
-  --bs-btn-color: #fff;
-  --bs-btn-hover-bg: rgba(255, 255, 255, .24);
-  --bs-btn-hover-color: #fff;
+// Kehribar çerçeveli düğme: metin tonu temaya göre (açık temada koyu kehribar, WCAG AA)
+.btn-outline-primary {
+  --bs-btn-color: var(--mm-accent-text);
+  --bs-btn-border-color: var(--mm-accent-text);
+  --bs-btn-hover-color: var(--mm-accent-text-ink);
+  --bs-btn-hover-bg: var(--mm-accent-text);
+  --bs-btn-hover-border-color: var(--mm-accent-text);
+  --bs-btn-active-color: var(--mm-accent-text-ink);
+  --bs-btn-active-bg: var(--mm-accent-text);
+  --bs-btn-active-border-color: var(--mm-accent-text);
 }
 
 .mm-eyebrow {

@@ -90,7 +90,7 @@ public sealed class MediaProbeService(
             }
 
             processed += chunk.Length;
-            progress.Report((double)processed / pending.Count, $"{processed}/{pending.Count} dosya analiz edildi");
+            progress.Report((double)processed / pending.Count, JobMessage.Of(JobMessageKind.ProbeProgress, processed, pending.Count));
         }
 
         return processed;

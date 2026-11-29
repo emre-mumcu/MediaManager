@@ -1,0 +1,200 @@
+@page "/items/{Id:guid}"
+@using MediaManager.Application.Media
+@using MediaManager.Application.Playback
+@using MediaManager.Domain.Media
+@inject MediaQueries Media
+@inject PlaybackProgressService Progress
+@inject NavigationManager Navigation
+@inject IStringLocalizer<MediaText> T
+@inject IStringLocalizer<EnumText> E
+@inject IStringLocalizer<UiText> Ui
+
+@* İçerik detayı (ADR-0028 D5): koyu "sahne" başlık (her temada data-bs-theme="dark"; poster yalnızca film/dizide, D3), oynatıcı (Direct Play; özel oynatıcı Phase 7) ve teknik bilgiler.
+   Mutlak dosya yolu sayfaya yazılmaz; yalnızca klasöre göreli yol gösterilir. *@
+@if (_item is null || _state is null)
+{
+    return;
+}
+
+<PageTitle>@_item.Title</PageTitle>
+
+<section class="mm-detail-hero" data-bs-theme="dark" aria-labelledby="item-title">
+    @if ((MediaImages.Backdrop(_item.Id, _item.BackdropVersion) ?? MediaImages.Thumb(_item.Id, _item.ThumbVersion)) is { } backdrop)
+    {
+        <img class="mm-backdrop" src="@backdrop" alt="" />
+    }
+    <div class="mm-detail-body w-100">
+        @if (_item.Kind != MediaItemKind.Video && MediaImages.Poster(_item.Id, _item.PosterVersion) is { } poster)
+        {
+            <div class="mm-detail-poster d-none d-md-block">
+                <div class="mm-art"><img src="@poster" alt="" /></div>
+            </div>
+        }
+        <div class="flex-grow-1">
+            <a class="mm-eyebrow text-decoration-none d-inline-block mb-2" href="@($"libraries/{_item.LibraryId}")">@_item.LibraryName</a>
+            <h1 id="item-title" class="display-6 mb-2 text-break">@_item.Title</h1>
+            <div class="mm-meta-row mb-3">
+                @if (_item.Year is { } year)
+                {
+                    <span>@year.ToString(CultureInfo.InvariantCulture)</span>
+                }
+                @if (_primary?.Duration is { } duration)
+                {
+                    <span>@DurationText.Human(Ui, duration)</span>
+                }
+                <span>@E.Display(_item.Kind)</span>
+                @if (_video is not null && MediaBadges.Resolution(_video) is { } resolution)
+                {
+                    <span class="mm-badge-quality">@resolution</span>
+                }
+                @if (_video is { Hdr: not HdrFormat.None } hdrVideo)
+                {
+                    <span class="mm-badge-quality">@E.Display(hdrVideo.Hdr)</span>
+                }
+                @if (MediaBadges.SurroundLayout(_audio?.Channels) is { } surround)
+                {
+                    <span class="mm-badge-quality">@surround</span>
+                }
+                @if (_state.IsPlayed)
+                {
+                    <span class="badge text-bg-success"><i class="bi bi-check2 me-1" aria-hidden="true"></i>@T["Item.Watched"]</span>
+                }
+            </div>
+            @if (_state.ResumePosition > TimeSpan.Zero)
+            {
+                <div class="d-flex flex-wrap align-items-center gap-3">
+                    @if (_primary?.Duration is { } total && total > TimeSpan.Zero)
+                    {
+                        <ProgressBar Percent="100 * _state.ResumePosition / total" Variant="ProgressBarVariant.Inline" />
+                    }
+                    <span class="small">@T["Item.Resume", DisplayFormat.Duration(_state.ResumePosition)]</span>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="my-4" aria-label="@T["Item.Player"]">
+    @if (_playable is { } playable)
+    {
+        <div class="ratio ratio-16x9 bg-black rounded-4 overflow-hidden">
+            <video controls preload="metadata" src="@($"api/stream/{playable.Id}")"
+                   poster="@MediaImages.Backdrop(_item.Id, _item.BackdropVersion)"
+                   data-mm-file-id="@playable.Id"
+                   data-mm-resume="@_state.ResumePosition.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture)"></video>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-secondary d-flex align-items-center gap-2" role="status">
+            <i class="bi bi-plug fs-5" aria-hidden="true"></i>@T["Item.Offline"]
+        </div>
+    }
+</section>
+
+<section aria-labelledby="tech-heading">
+    <h2 id="tech-heading" class="h5 mb-3">@T["Item.TechnicalInfo"]</h2>
+    @foreach (var file in _item.Files)
+    {
+        <div class="card mb-3">
+            <div class="card-body">
+                <dl class="row small mb-0">
+                    <dt class="col-sm-3">@T["Item.File"]</dt><dd class="col-sm-9 text-break">@file.RelativePath</dd>
+                    <dt class="col-sm-3">@T["Item.Size"]</dt><dd class="col-sm-9">@DisplayFormat.Size(file.SizeBytes)</dd>
+                    <dt class="col-sm-3">@T["Item.Duration"]</dt><dd class="col-sm-9">@DisplayFormat.Duration(file.Duration)</dd>
+                    <dt class="col-sm-3">@T["Item.Container"]</dt>
+                    <dd class="col-sm-9">@(file.Container ?? (file.IsProbed ? DisplayFormat.Missing : T["Item.ProbePending"]))</dd>
+                    @if (file.ProbeError is not null)
+                    {
+                        <dt class="col-sm-3">@T["Item.ProbeError"]</dt><dd class="col-sm-9 text-danger text-break">@file.ProbeError</dd>
+                    }
+                </dl>
+                @if (file.Streams.Count > 0)
+                {
+                    <div class="table-responsive mt-3">
+                        <table class="table table-sm small mm-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th scope="col">@T["Item.Stream"]</th>
+                                    <th scope="col">@T["Item.Codec"]</th>
+                                    <th scope="col">@T["Item.Details"]</th>
+                                    <th scope="col">@T["Item.Language"]</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var stream in file.Streams)
+                                {
+                                    <tr>
+                                        <td>@E.Display(stream.Type)</td>
+                                        <td>@stream.Codec</td>
+                                        <td>@Detail(stream)</td>
+                                        <td>@Language(stream)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</section>
+
+@code {
+    private MediaDetails? _item;
+    private PlaybackState? _state;
+    private FileDetails? _playable;
+    private FileDetails? _primary;
+    private StreamDetails? _video;
+    private StreamDetails? _audio;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var cancellationToken = HttpContext?.RequestAborted ?? CancellationToken.None;
+        _item = await Media.GetItemAsync(Id, cancellationToken);
+        if (_item is null)
+        {
+            Navigation.NotFound();
+            return;
+        }
+
+        _state = await Progress.GetStateAsync(Id, cancellationToken);
+        _playable = _item.Files.FirstOrDefault(file => file.IsAvailable);
+        _primary = _playable ?? _item.Files.FirstOrDefault();
+        _video = _primary is null ? null : MediaBadges.PrimaryVideo(_primary);
+        _audio = _primary is null ? null : MediaBadges.PrimaryAudio(_primary);
+    }
+
+    private string Detail(StreamDetails stream) => stream.Type switch
+    {
+        MediaStreamType.Video => string.Join(" · ", new[]
+        {
+            stream.Width is { } width && stream.Height is { } height
+                ? $"{width.ToString(CultureInfo.InvariantCulture)}×{height.ToString(CultureInfo.InvariantCulture)}"
+                : null,
+            stream.BitDepth is { } bits ? $"{bits.ToString(CultureInfo.InvariantCulture)}-bit" : null,
+            stream.Hdr != HdrFormat.None ? E.Display(stream.Hdr) : null,
+        }.OfType<string>()),
+        MediaStreamType.Audio => stream.Channels switch
+        {
+            null => string.Empty,
+            2 => T["Item.Stereo"],
+            { } channels => MediaBadges.SurroundLayout(channels) ?? T["Item.Channels", channels],
+        },
+        MediaStreamType.Subtitle => stream.IsImageSubtitle ? T["Item.ImageSubtitle"] : T["Item.TextSubtitle"],
+        _ => string.Empty,
+    };
+
+    private string Language(StreamDetails stream) => string.Join(" · ", new[]
+    {
+        stream.Language ?? DisplayFormat.Missing,
+        stream.IsDefault ? T["Item.Default"].Value : null,
+        stream.IsForced ? T["Item.Forced"].Value : null,
+    }.OfType<string>());
+}

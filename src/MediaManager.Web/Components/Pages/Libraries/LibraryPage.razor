@@ -1,0 +1,185 @@
+@page "/libraries/{Id:guid}"
+@using MediaManager.Application.Libraries
+@using MediaManager.Application.Media
+@using MediaManager.Domain.Operations
+@inject LibraryService Libraries
+@inject MediaQueries Media
+@inject NavigationManager Navigation
+@inject IStringLocalizer<MediaText> T
+@inject IStringLocalizer<EnumText> E
+@inject IStringLocalizer<UiText> Ui
+
+@* Kütüphane: içerik ızgarası (kart biçimi türe göre, D3), kaynak klasörler ve son işler. *@
+@if (_details is null)
+{
+    return;
+}
+
+<PageTitle>@_details.Library.Name</PageTitle>
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="libraries">@T["Libraries.Title"]</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@_details.Library.Name</li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-wrap align-items-end gap-3 mb-4">
+    <div class="me-auto">
+        <h1 class="h2 mb-1">@_details.Library.Name</h1>
+        <div class="mm-meta-row">
+            <span><i class="bi @NavIcons.For(_details.Library.Kind) me-1" aria-hidden="true"></i>@E.Display(_details.Library.Kind)</span>
+            <span>@T["Libraries.ItemCount", _details.Library.ItemCount]</span>
+            <span>@(_details.Library.LastScanAt is { } scanned ? T["Library.LastScan", DisplayFormat.Date(scanned)] : T["Library.NeverScanned"])</span>
+        </div>
+    </div>
+    <form method="post" @formname="scan-library" @onsubmit="ScanAsync" data-enhance>
+        <AntiforgeryToken />
+        <button type="submit" class="btn btn-mm rounded-pill px-3 d-inline-flex align-items-center gap-2">
+            <i class="bi bi-arrow-repeat" aria-hidden="true"></i>@T["Library.Scan"]
+        </button>
+    </form>
+    <a class="btn btn-glass rounded-pill px-3 d-inline-flex align-items-center gap-2" href="@($"libraries/{Id}")">
+        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>@T["Library.Refresh"]
+    </a>
+</div>
+
+<section class="mb-5" aria-labelledby="content-heading">
+    <h2 id="content-heading" class="visually-hidden">@T["Library.Content"]</h2>
+    @if (_items.Count == 0)
+    {
+        <EmptyState Icon="bi-hourglass-split" Title="@T["Library.Empty.Title"]" Description="@T["Library.Empty.Text"]" />
+    }
+    else
+    {
+        var shape = CardShapes.For(_details.Library.Kind);
+        <CardGrid Shape="shape">
+            @foreach (var item in _items)
+            {
+                <MediaTile Href="@($"items/{item.Id}")" Title="@item.Title" Shape="shape" ImageUrl="@MediaImages.ForCard(item, shape)"
+                           Meta="@(item.Year?.ToString(CultureInfo.InvariantCulture) ?? E.Display(item.Kind))" IsOffline="item.IsOffline" />
+            }
+        </CardGrid>
+    }
+</section>
+
+<section aria-labelledby="manage-heading">
+    <h2 id="manage-heading" class="h5 mb-3">@T["Library.Manage"]</h2>
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <h3 class="h6 text-uppercase text-body-secondary">@T["Library.Folders"]</h3>
+            <ul class="list-group mb-3">
+                @foreach (var folder in _details.Library.Folders)
+                {
+                    <li class="list-group-item d-flex align-items-center gap-2">
+                        <span class="text-nowrap"><span class="mm-status-dot @StatusStyles.Dot(folder.Status)" aria-hidden="true"></span>@E.Display(folder.Status)</span>
+                        <span class="text-truncate text-body-secondary" title="@folder.Path">@folder.Path</span>
+                    </li>
+                }
+            </ul>
+            <EditForm Model="FolderForm" FormName="add-folder" OnSubmit="AddFolderAsync" method="post" Enhance>
+                <div class="input-group">
+                    <InputText class="form-control" aria-label="@T["Library.FolderPath"]" placeholder="@T["Library.FolderPath"]" @bind-Value="FolderForm.Path" />
+                    <button type="submit" class="btn btn-outline-primary">@T["Library.AddFolder"]</button>
+                </div>
+            </EditForm>
+            @if (_error is { } error)
+            {
+                <div class="alert alert-danger mt-3" role="alert">@E.Display(error)</div>
+            }
+        </div>
+        <div class="col-lg-6">
+            <h3 class="h6 text-uppercase text-body-secondary">@T["Library.Jobs"]</h3>
+            @if (_details.RecentJobs.Count == 0)
+            {
+                <p class="text-body-secondary">@T["Library.NoJobs"]</p>
+            }
+            else
+            {
+                <ul class="list-group">
+                    @foreach (var job in _details.RecentJobs)
+                    {
+                        <li class="list-group-item">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge @StatusStyles.Badge(job.Status)">@E.Display(job.Status)</span>
+                                <span>@E.Display(job.Kind)</span>
+                                <span class="ms-auto small text-body-secondary">@DisplayFormat.Date(job.CreatedAt)</span>
+                            </div>
+                            @if (job.Status == JobStatus.Running)
+                            {
+                                <ProgressBar Percent="job.Progress * 100" Variant="ProgressBarVariant.Inline" Label="@E.Display(job.Kind)" Class="w-100 mt-2" />
+                            }
+                            @if (job.Message is { } message)
+                            {
+                                <div class="small text-body-secondary mt-1">@E.Display(message)</div>
+                            }
+                            @if (job.Error is { } jobError)
+                            {
+                                @* Teknik hata özeti olduğu gibi gösterilir (kullanıcı kararı, ADR-0031). *@
+                                <div class="small text-danger mt-1 text-break">@jobError</div>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</section>
+
+@if (_notice is { } notice)
+{
+    <Toast Message="@T[notice]" Variant="ToastVariant.Success" />
+}
+
+@code {
+    private LibraryDetails? _details;
+    private IReadOnlyList<MediaCard> _items = [];
+    private LibraryError? _error;
+    private string? _notice;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromForm(FormName = "add-folder")]
+    private AddFolderForm FolderForm { get; set; } = null!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        FolderForm ??= new AddFolderForm();
+        await LoadAsync();
+        if (_details is null)
+        {
+            Navigation.NotFound();
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        var cancellationToken = HttpContext?.RequestAborted ?? CancellationToken.None;
+        _details = await Libraries.GetAsync(Id, cancellationToken);
+        _items = _details is null ? [] : await Media.GetLibraryItemsAsync(Id, cancellationToken);
+    }
+
+    private async Task ScanAsync()
+    {
+        await Libraries.StartScanAsync(Id, CancellationToken.None);
+        _notice = "Library.ScanQueued";
+        await LoadAsync();
+    }
+
+    private async Task AddFolderAsync()
+    {
+        var result = await Libraries.AddFolderAsync(Id, FolderForm.Path ?? string.Empty, CancellationToken.None);
+        (_notice, _error) = result.Succeeded ? ("Library.FolderAdded", (LibraryError?)null) : ((string?)null, result.Error);
+        FolderForm = new AddFolderForm();
+        await LoadAsync();
+    }
+
+    private sealed class AddFolderForm
+    {
+        public string? Path { get; set; }
+    }
+}

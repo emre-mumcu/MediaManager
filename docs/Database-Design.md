@@ -411,10 +411,10 @@ Saklama süresi: 365 gün (ayarlanabilir). Daha eskiler bakım işi tarafından 
 | PayloadJson | TEXT? | |
 | ParentJobId | Guid? | FK → BackgroundJob (Cascade); tarama → alt işler |
 | Progress | REAL | 0–1 |
-| ProgressText | TEXT? | |
+| ProgressText | TEXT? | Dile bağımsız mesaj: `Tür;arg1;arg2` (ör. `ScanProgress;120;4`, ADR-0031). Metin saklanmaz; arayüz `EnumText` ile biçimler. Ayrıştırılamayan eski değerler gösterilmez |
 | Attempt / MaxAttempts | int | |
 | CreatedAt / StartedAt / CompletedAt | DateTime / DateTime? / DateTime? | |
-| Error | TEXT? | Kullanıcıya gösterilecek özet; ayrıntı logda |
+| Error | TEXT? | Teknik hata özeti (istisna mesajı); kütüphane sayfasında olduğu gibi gösterilir (kullanıcı kararı, ADR-0031), ayrıntı logda |
 | RequestedByUserId | Guid? | FK (SetNull) |
 
 - IX (Status, Priority, CreatedAt)

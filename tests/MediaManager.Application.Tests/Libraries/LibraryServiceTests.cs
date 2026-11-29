@@ -21,7 +21,7 @@ public sealed class LibraryServiceTests
 
         var result = await CreateAsync(database, fileSystem, queue, "Filmler", LibraryKind.Movies, @"D:\Filmler\");
 
-        Assert.True(result.Succeeded, result.Error);
+        Assert.True(result.Succeeded, result.Error?.ToString());
         await using var context = database.CreateContext();
         var library = await context.MediaLibraries.Include(l => l.Folders).SingleAsync(Ct);
         Assert.Equal((@"D:\Filmler", SourceStatus.Online), (library.Folders.Single().Path, library.Folders.Single().Status));
@@ -41,10 +41,11 @@ public sealed class LibraryServiceTests
     }
 
     [Theory]
-    [InlineData("Filmler", LibraryKind.TvShows, @"D:\x", "desteklenmiyor")]
-    [InlineData("  ", LibraryKind.Movies, @"D:\x", "Kütüphane adı")]
-    [InlineData("Göreli", LibraryKind.Movies, @"Filmler", "mutlak")]
-    public async Task Invalid_input_is_reported_without_saving(string name, LibraryKind kind, string folder, string expectedFragment)
+    [InlineData("Filmler", LibraryKind.TvShows, @"D:\x", LibraryError.UnsupportedKind)]
+    [InlineData("  ", LibraryKind.Movies, @"D:\x", LibraryError.NameInvalid)]
+    [InlineData("Göreli", LibraryKind.Movies, @"Filmler", LibraryError.FolderPathNotAbsolute)]
+    [InlineData("Boş", LibraryKind.Movies, "", LibraryError.FolderPathNotAbsolute)]
+    public async Task Invalid_input_is_reported_without_saving(string name, LibraryKind kind, string folder, LibraryError expected)
     {
         using var database = await TestDatabase.CreateAsync();
         var queue = new RecordingJobQueue();
@@ -52,7 +53,7 @@ public sealed class LibraryServiceTests
         var result = await CreateAsync(database, new FakeMediaFileSystem(), queue, name, kind, folder);
 
         Assert.False(result.Succeeded);
-        Assert.Contains(expectedFragment, result.Error, StringComparison.Ordinal);
+        Assert.Equal(expected, result.Error);
         Assert.Empty(queue.Enqueued);
         await using var context = database.CreateContext();
         Assert.Equal(0, await context.MediaLibraries.CountAsync(Ct));
@@ -68,7 +69,7 @@ public sealed class LibraryServiceTests
         var duplicate = await CreateAsync(database, fileSystem, new RecordingJobQueue(), "FİLMLER", LibraryKind.Movies, @"D:\B");
 
         Assert.False(duplicate.Succeeded);
-        Assert.Contains("zaten var", duplicate.Error, StringComparison.Ordinal);
+        Assert.Equal(LibraryError.NameTaken, duplicate.Error);
     }
 
     [Fact]
@@ -85,7 +86,7 @@ public sealed class LibraryServiceTests
         var sibling = await service.AddFolderAsync(libraryId, @"E:\Filmler2", Ct);
         var details = await service.GetAsync(libraryId, Ct);
 
-        Assert.False(nested.Succeeded);
+        Assert.Equal(LibraryError.FoldersNested, nested.Error);
         Assert.True(sibling.Succeeded);
         Assert.Equal(2, details!.Library.Folders.Count);
         Assert.Equal([(JobKind.LibraryScan, (Guid?)libraryId)], queue.Enqueued);
@@ -105,6 +106,21 @@ public sealed class LibraryServiceTests
 
         Assert.Equal(["Çizgi Filmler", "İzlenecekler", "Videolar"], links.Select(l => l.Name));
         Assert.Equal(LibraryKind.Videos, links[^1].Kind);
+    }
+
+    [Fact]
+    public async Task Duplicate_folder_and_missing_library_have_their_own_codes()
+    {
+        using var database = await TestDatabase.CreateAsync();
+        var fileSystem = new FakeMediaFileSystem().AddEmptyFolder(@"D:\Filmler");
+        var libraryId = (await CreateAsync(database, fileSystem, new RecordingJobQueue(), "Filmler", LibraryKind.Movies, @"D:\Filmler")).Id!.Value;
+
+        await using var context = database.CreateContext();
+        var service = new LibraryService(context, fileSystem, new RecordingJobQueue(), new FixedTimeProvider(Now));
+
+        Assert.Equal(LibraryError.FolderAlreadyInLibrary, (await service.AddFolderAsync(libraryId, @"d:\filmler\", Ct)).Error);
+        Assert.Equal(LibraryError.LibraryNotFound, (await service.AddFolderAsync(Guid.CreateVersion7(), @"E:\X", Ct)).Error);
+        Assert.Equal(LibraryError.FolderPathTooLong, (await service.AddFolderAsync(libraryId, @"E:\" + new string('a', 1100), Ct)).Error);
     }
 
     private static async Task<OperationResult> CreateAsync(

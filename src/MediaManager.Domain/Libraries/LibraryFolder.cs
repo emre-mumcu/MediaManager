@@ -92,7 +92,7 @@ public sealed class LibraryFolder
     {
         if (string.IsNullOrWhiteSpace(path) || !System.IO.Path.IsPathFullyQualified(path.Trim()))
         {
-            throw new DomainException($"Klasör yolu mutlak olmalıdır (ör. D:\\Filmler veya \\\\NAS\\Filmler): '{path}'");
+            throw new DomainException($"Klasör yolu mutlak olmalıdır (ör. D:\\Filmler veya \\\\NAS\\Filmler): '{path}'", DomainErrorCode.FolderPathNotAbsolute);
         }
 
         var full = System.IO.Path.GetFullPath(path.Trim());
@@ -106,7 +106,7 @@ public sealed class LibraryFolder
 
         return normalized.Length <= MaxPathLength
             ? normalized
-            : throw new DomainException($"Klasör yolu en fazla {MaxPathLength} karakter olabilir.");
+            : throw new DomainException($"Klasör yolu en fazla {MaxPathLength} karakter olabilir.", DomainErrorCode.FolderPathTooLong);
     }
 
     /// <summary><paramref name="candidate"/>, <paramref name="root"/> ile aynı mı veya onun alt klasörü mü?</summary>

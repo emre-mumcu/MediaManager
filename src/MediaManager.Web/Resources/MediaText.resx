@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Home.ContinueWatching" xml:space="preserve">
+    <value>Devam Et</value>
+  </data>
+  <data name="Home.Empty.Text" xml:space="preserve">
+    <value>Kütüphaneleriniz taranıyor olabilir; tarama bitince içerik burada görünür.</value>
+  </data>
+  <data name="Home.Empty.Title" xml:space="preserve">
+    <value>Henüz içerik yok</value>
+  </data>
+  <data name="Home.Hero.Eyebrow" xml:space="preserve">
+    <value>Kaldığın yerden devam et</value>
+  </data>
+  <data name="Home.Hero.Remaining" xml:space="preserve">
+    <value>{0} kaldı</value>
+  </data>
+  <data name="Home.Hero.Resume" xml:space="preserve">
+    <value>Devam et</value>
+  </data>
+  <data name="Home.NoLibraries.Action" xml:space="preserve">
+    <value>Kütüphane ekle</value>
+  </data>
+  <data name="Home.NoLibraries.Text" xml:space="preserve">
+    <value>Film veya video klasörlerinizi ekleyerek başlayın.</value>
+  </data>
+  <data name="Home.NoLibraries.Title" xml:space="preserve">
+    <value>Henüz kütüphane yok</value>
+  </data>
+  <data name="Home.SeeAll" xml:space="preserve">
+    <value>Tümünü gör</value>
+  </data>
+  <data name="Home.Title" xml:space="preserve">
+    <value>Ana sayfa</value>
+  </data>
+  <data name="Item.Channels" xml:space="preserve">
+    <value>{0} kanal</value>
+  </data>
+  <data name="Item.Codec" xml:space="preserve">
+    <value>Codec</value>
+  </data>
+  <data name="Item.Container" xml:space="preserve">
+    <value>Biçim</value>
+  </data>
+  <data name="Item.Default" xml:space="preserve">
+    <value>varsayılan</value>
+  </data>
+  <data name="Item.Details" xml:space="preserve">
+    <value>Ayrıntı</value>
+  </data>
+  <data name="Item.Duration" xml:space="preserve">
+    <value>Süre</value>
+  </data>
+  <data name="Item.File" xml:space="preserve">
+    <value>Dosya</value>
+  </data>
+  <data name="Item.Forced" xml:space="preserve">
+    <value>zorunlu</value>
+  </data>
+  <data name="Item.ImageSubtitle" xml:space="preserve">
+    <value>görüntü tabanlı</value>
+  </data>
+  <data name="Item.Language" xml:space="preserve">
+    <value>Dil</value>
+  </data>
+  <data name="Item.Offline" xml:space="preserve">
+    <value>Bu içeriğin kaynağı şu anda çevrimdışı. Diski bağladığınızda yeniden oynatılabilir.</value>
+  </data>
+  <data name="Item.Player" xml:space="preserve">
+    <value>Oynatıcı</value>
+  </data>
+  <data name="Item.ProbeError" xml:space="preserve">
+    <value>Analiz hatası</value>
+  </data>
+  <data name="Item.ProbePending" xml:space="preserve">
+    <value>Analiz bekleniyor</value>
+  </data>
+  <data name="Item.Resume" xml:space="preserve">
+    <value>Kaldığın yer: {0}</value>
+  </data>
+  <data name="Item.Size" xml:space="preserve">
+    <value>Boyut</value>
+  </data>
+  <data name="Item.Stereo" xml:space="preserve">
+    <value>Stereo</value>
+  </data>
+  <data name="Item.Stream" xml:space="preserve">
+    <value>Akış</value>
+  </data>
+  <data name="Item.TechnicalInfo" xml:space="preserve">
+    <value>Teknik bilgiler</value>
+  </data>
+  <data name="Item.TextSubtitle" xml:space="preserve">
+    <value>metin</value>
+  </data>
+  <data name="Item.Watched" xml:space="preserve">
+    <value>İzlendi</value>
+  </data>
+  <data name="Libraries.Add.Folder" xml:space="preserve">
+    <value>Klasör</value>
+  </data>
+  <data name="Libraries.Add.FolderHint" xml:space="preserve">
+    <value>Sunucu bilgisayardaki tam yol, ör. D:\Filmler veya \\NAS\Filmler</value>
+  </data>
+  <data name="Libraries.Add.Kind" xml:space="preserve">
+    <value>Tür</value>
+  </data>
+  <data name="Libraries.Add.Name" xml:space="preserve">
+    <value>Ad</value>
+  </data>
+  <data name="Libraries.Add.Submit" xml:space="preserve">
+    <value>Ekle ve tara</value>
+  </data>
+  <data name="Libraries.Add.Title" xml:space="preserve">
+    <value>Kütüphane ekle</value>
+  </data>
+  <data name="Libraries.ItemCount" xml:space="preserve">
+    <value>{0} öğe</value>
+  </data>
+  <data name="Libraries.Title" xml:space="preserve">
+    <value>Kütüphaneler</value>
+  </data>
+  <data name="Library.AddFolder" xml:space="preserve">
+    <value>Klasör ekle</value>
+  </data>
+  <data name="Library.Content" xml:space="preserve">
+    <value>İçerik</value>
+  </data>
+  <data name="Library.Empty.Text" xml:space="preserve">
+    <value>Tarama bitince sayfayı yenileyin.</value>
+  </data>
+  <data name="Library.Empty.Title" xml:space="preserve">
+    <value>Bu kütüphanede henüz öğe yok</value>
+  </data>
+  <data name="Library.FolderAdded" xml:space="preserve">
+    <value>Klasör eklendi ve tarama başlatıldı.</value>
+  </data>
+  <data name="Library.FolderPath" xml:space="preserve">
+    <value>Klasör yolu</value>
+  </data>
+  <data name="Library.Folders" xml:space="preserve">
+    <value>Klasörler</value>
+  </data>
+  <data name="Library.Jobs" xml:space="preserve">
+    <value>Son işler</value>
+  </data>
+  <data name="Library.LastScan" xml:space="preserve">
+    <value>Son tarama: {0}</value>
+  </data>
+  <data name="Library.Manage" xml:space="preserve">
+    <value>Kaynaklar ve işler</value>
+  </data>
+  <data name="Library.NeverScanned" xml:space="preserve">
+    <value>Henüz taranmadı</value>
+  </data>
+  <data name="Library.NoJobs" xml:space="preserve">
+    <value>Henüz iş yok.</value>
+  </data>
+  <data name="Library.Refresh" xml:space="preserve">
+    <value>Yenile</value>
+  </data>
+  <data name="Library.Scan" xml:space="preserve">
+    <value>Şimdi tara</value>
+  </data>
+  <data name="Library.ScanQueued" xml:space="preserve">
+    <value>Tarama kuyruğa alındı. Durumu görmek için sayfayı yenileyin.</value>
+  </data>
+</root>

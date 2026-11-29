@@ -1,4 +1,5 @@
 using MediaManager.Application.Abstractions;
+using MediaManager.Application.Jobs;
 using MediaManager.Domain.Common;
 using MediaManager.Domain.Libraries;
 using MediaManager.Domain.Operations;
@@ -6,17 +7,44 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MediaManager.Application.Libraries;
 
-/// <summary>Bir işlemin sonucu; başarısızsa kullanıcıya gösterilebilecek kısa açıklama.</summary>
-public sealed record OperationResult(bool Succeeded, string? Error, Guid? Id = null)
+/// <summary>Kütüphane işleminin hatası; arayüz kendi dilinde gösterir (ADR-0031).</summary>
+public enum LibraryError
+{
+    /// <summary>Beklenmeyen iş kuralı ihlali; genel mesaj gösterilir, ayrıntı logdadır.</summary>
+    Invalid,
+    UnsupportedKind,
+    NameInvalid,
+    NameTaken,
+    FolderPathNotAbsolute,
+    FolderPathTooLong,
+    FolderAlreadyInLibrary,
+    FoldersNested,
+    LibraryNotFound,
+}
+
+/// <summary>Bir işlemin sonucu; başarısızsa hata kodu.</summary>
+public sealed record OperationResult(bool Succeeded, LibraryError? Error, Guid? Id = null)
 {
     public static OperationResult Ok(Guid id) => new(true, null, id);
 
-    public static OperationResult Fail(string error) => new(false, error);
+    public static OperationResult Fail(LibraryError error) => new(false, error);
+
+    /// <summary>Domain kuralı ihlalini kullanıcıya yansıyan hata koduna çevirir.</summary>
+    public static OperationResult Fail(DomainException exception) => Fail(exception.Code switch
+    {
+        DomainErrorCode.LibraryNameInvalid => LibraryError.NameInvalid,
+        DomainErrorCode.FolderPathNotAbsolute => LibraryError.FolderPathNotAbsolute,
+        DomainErrorCode.FolderPathTooLong => LibraryError.FolderPathTooLong,
+        DomainErrorCode.FolderAlreadyInLibrary => LibraryError.FolderAlreadyInLibrary,
+        DomainErrorCode.FoldersNested => LibraryError.FoldersNested,
+        _ => LibraryError.Invalid,
+    });
 }
 
 public sealed record FolderSummary(Guid Id, string Path, SourceStatus Status, DateTime? LastScanAt);
 
-public sealed record JobSummary(JobKind Kind, JobStatus Status, double Progress, string? ProgressText, string? Error, DateTime CreatedAt);
+/// <summary>Son iş özeti. <c>Message</c> dile bağımsızdır (ADR-0031); <c>Error</c> teknik hata özetidir.</summary>
+public sealed record JobSummary(JobKind Kind, JobStatus Status, double Progress, JobMessage? Message, string? Error, DateTime CreatedAt);
 
 public sealed record LibrarySummary(
     Guid Id,
@@ -72,17 +100,19 @@ public sealed class LibraryService(IMediaDbContext db, IMediaFileSystem fileSyst
             .Where(j => j.TargetId == libraryId)
             .OrderByDescending(j => j.CreatedAt)
             .Take(5)
-            .Select(j => new JobSummary(j.Kind, j.Status, j.Progress, j.ProgressText, j.Error, j.CreatedAt))
+            .Select(j => new { j.Kind, j.Status, j.Progress, j.ProgressText, j.Error, j.CreatedAt })
             .ToListAsync(cancellationToken);
 
-        return new LibraryDetails(ToSummary(library, count), jobs);
+        return new LibraryDetails(
+            ToSummary(library, count),
+            jobs.Select(j => new JobSummary(j.Kind, j.Status, j.Progress, JobMessage.Parse(j.ProgressText), j.Error, j.CreatedAt)).ToList());
     }
 
     public async Task<OperationResult> CreateAsync(string name, LibraryKind kind, string folderPath, CancellationToken cancellationToken)
     {
         if (!SupportedKinds.Contains(kind))
         {
-            return OperationResult.Fail("Bu kütüphane türü henüz desteklenmiyor.");
+            return OperationResult.Fail(LibraryError.UnsupportedKind);
         }
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
@@ -95,12 +125,12 @@ public sealed class LibraryService(IMediaDbContext db, IMediaFileSystem fileSyst
         }
         catch (DomainException exception)
         {
-            return OperationResult.Fail(exception.Message);
+            return OperationResult.Fail(exception);
         }
 
         if (await db.MediaLibraries.AnyAsync(l => l.NormalizedName == library.NormalizedName, cancellationToken))
         {
-            return OperationResult.Fail("Bu adda bir kütüphane zaten var.");
+            return OperationResult.Fail(LibraryError.NameTaken);
         }
 
         db.MediaLibraries.Add(library);
@@ -114,7 +144,7 @@ public sealed class LibraryService(IMediaDbContext db, IMediaFileSystem fileSyst
         var library = await db.MediaLibraries.Include(l => l.Folders).SingleOrDefaultAsync(l => l.Id == libraryId, cancellationToken);
         if (library is null)
         {
-            return OperationResult.Fail("Kütüphane bulunamadı.");
+            return OperationResult.Fail(LibraryError.LibraryNotFound);
         }
 
         try
@@ -124,7 +154,7 @@ public sealed class LibraryService(IMediaDbContext db, IMediaFileSystem fileSyst
         }
         catch (DomainException exception)
         {
-            return OperationResult.Fail(exception.Message);
+            return OperationResult.Fail(exception);
         }
 
         await db.SaveChangesAsync(cancellationToken);

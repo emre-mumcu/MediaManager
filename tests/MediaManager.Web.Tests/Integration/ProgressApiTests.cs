@@ -67,7 +67,7 @@ public sealed class ProgressApiTests
         Assert.Contains("--mm-progress: 30%", home, StringComparison.Ordinal);
         var item = await client.GetStringAsync($"/items/{itemId}", Ct);
         Assert.Contains("data-mm-resume=\"1800\"", item, StringComparison.Ordinal);
-        Assert.Contains("Kaldığın yer 30:00", item, StringComparison.Ordinal);
+        Assert.Contains("Kaldığın yer: 30:00", item, StringComparison.Ordinal);
 
         // %92: izlendi; Devam Et'ten çıkar, kaldığı yer sıfırlanır.
         await PostAsync(client, fileId, 5520);

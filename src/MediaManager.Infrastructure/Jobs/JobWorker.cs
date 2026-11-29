@@ -142,9 +142,9 @@ internal sealed class JobWorker(
     {
         private DateTimeOffset _lastSaved = DateTimeOffset.MinValue;
 
-        public void Report(double progress, string? text)
+        public void Report(double progress, JobMessage? message)
         {
-            job.ReportProgress(progress, text);
+            job.ReportProgress(progress, message?.Format());
             var now = timeProvider.GetUtcNow();
             if (now - _lastSaved >= ProgressSaveInterval)
             {

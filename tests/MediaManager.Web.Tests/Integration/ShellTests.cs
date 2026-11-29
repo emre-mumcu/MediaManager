@@ -135,7 +135,7 @@ public sealed partial class ShellTests
         await using var scope = factory.Services.CreateAsyncScope();
         var result = await scope.ServiceProvider.GetRequiredService<LibraryService>()
             .CreateAsync(name, LibraryKind.Movies, folder, Ct);
-        Assert.True(result.Succeeded, result.Error);
+        Assert.True(result.Succeeded, result.Error?.ToString());
         return result.Id!.Value;
     }
 

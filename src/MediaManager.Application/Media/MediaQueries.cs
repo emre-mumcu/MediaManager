@@ -50,6 +50,7 @@ public sealed record MediaDetails(
     MediaItemKind Kind,
     int? PosterVersion,
     int? BackdropVersion,
+    int? ThumbVersion,
     IReadOnlyList<FileDetails> Files);
 
 /// <summary>
@@ -58,13 +59,25 @@ public sealed record MediaDetails(
 /// </summary>
 public sealed class MediaQueries(IMediaDbContext db)
 {
-    public async Task<IReadOnlyList<MediaCard>> GetLibraryItemsAsync(Guid libraryId, CancellationToken cancellationToken)
-    {
-        // Sıralama veritabanında MM_TR collation ile yapılır (Türk alfabesi).
-        return await db.MediaItems.AsNoTracking()
-            .Where(item => item.LibraryId == libraryId)
-            .OrderBy(item => item.SortTitle)
-            .Select(item => new MediaCard(
+    /// <summary>Kütüphanenin bütün öğeleri; sıralama veritabanında MM_TR collation ile yapılır (Türk alfabesi).</summary>
+    public async Task<IReadOnlyList<MediaCard>> GetLibraryItemsAsync(Guid libraryId, CancellationToken cancellationToken) =>
+        await ToCards(db.MediaItems.AsNoTracking()
+                .Where(item => item.LibraryId == libraryId)
+                .OrderBy(item => item.SortTitle))
+            .ToListAsync(cancellationToken);
+
+    /// <summary>Kütüphaneye en son eklenen öğeler (ana sayfa şeritleri).</summary>
+    public async Task<IReadOnlyList<MediaCard>> GetRecentlyAddedAsync(Guid libraryId, int take, CancellationToken cancellationToken) =>
+        await ToCards(db.MediaItems.AsNoTracking()
+                .Where(item => item.LibraryId == libraryId)
+                .OrderByDescending(item => item.DateAdded)
+                .ThenBy(item => item.SortTitle)
+                .Take(take))
+            .ToListAsync(cancellationToken);
+
+    /// <summary>Kart projeksiyonu: görsel sürümleri ve çevrimdışı durumu (çevrimiçi klasörde mevcut dosyası yok).</summary>
+    private IQueryable<MediaCard> ToCards(IQueryable<MediaItem> items) =>
+        items.Select(item => new MediaCard(
                 item.Id,
                 item.Title,
                 item.Year,
@@ -72,9 +85,7 @@ public sealed class MediaQueries(IMediaDbContext db)
                 db.Artworks.Where(a => a.MediaItemId == item.Id && a.Type == ArtworkType.Poster).Select(a => (int?)a.Version).FirstOrDefault(),
                 db.Artworks.Where(a => a.MediaItemId == item.Id && a.Type == ArtworkType.Thumb).Select(a => (int?)a.Version).FirstOrDefault(),
                 !item.Files.Any(file => file.State == MediaFileState.Present
-                    && db.LibraryFolders.Any(folder => folder.Id == file.LibraryFolderId && folder.Status == SourceStatus.Online))))
-            .ToListAsync(cancellationToken);
-    }
+                    && db.LibraryFolders.Any(folder => folder.Id == file.LibraryFolderId && folder.Status == SourceStatus.Online))));
 
     public async Task<MediaDetails?> GetItemAsync(Guid itemId, CancellationToken cancellationToken)
     {
@@ -121,6 +132,7 @@ public sealed class MediaQueries(IMediaDbContext db)
             item.Kind,
             artworks.TryGetValue(ArtworkType.Poster, out var poster) ? poster : null,
             artworks.TryGetValue(ArtworkType.Backdrop, out var backdrop) ? backdrop : null,
+            artworks.TryGetValue(ArtworkType.Thumb, out var thumb) ? thumb : null,
             files);
     }
 }

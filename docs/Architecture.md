@@ -78,6 +78,7 @@ Tur 2'de kabul edilenler (her biri `docs/adr/` altında ayrı dosya):
 | 0028 | "Gece Seansı" tasarım dili (§8.1) | Onaylı maket: renk, yazı tipi, kart biçimleri, kabuk |
 | 0029 | Yerelleştirme: Türkçe nötr kaynak dili, özellik bazlı `.resx`, çerez tabanlı kültür seçimi (`Accept-Language` yok), `POST /culture` (§8.4) | Varsayılan dil her zaman Türkçe; dil bir kez seçilip hatırlanır |
 | 0030 | Tema tercihi `mm.theme` çerezinde; koyu/açık sunucuda çizilir, sistem modu `theme-init.js` (head, eşzamanlı) ile ilk boyamadan önce çözülür; `POST /theme` | Yanıp sönme yok; JavaScript yalnızca sunucunun bilemeyeceği sistem tercihi için |
+| 0031 | Dile bağımsız hata kodları (`DomainErrorCode`, `LibraryError`) ve iş mesajları (`JobMessage`, `ProgressText` = `Tür;1;2`); metin arayüzde `EnumText` kaynağından | Application/Domain katmanından arayüze Türkçe metin gitmez; şema değişmez |
 
 ---
 
@@ -165,13 +166,15 @@ MediaManager/
 │     ├─ Theming/                     # ThemePreference (ADR-0030)
 │     ├─ Components/
 │     │  ├─ App.razor · Routes.razor · _Imports.razor
-│     │  ├─ Pages/Skeleton/           # Phase 3 geçici sayfaları (ADR-0027); İB 4.6'da kaldırılır
+│     │  ├─ Pages/Home/               # HomePage (hero, Devam Et ve kütüphane şeritleri)
+│     │  ├─ Pages/Libraries/          # LibrariesPage (liste + ekleme formu), LibraryPage (ızgara, klasörler, işler)
+│     │  ├─ Pages/Items/              # ItemPage (sahne başlık, Direct Play, teknik bilgiler), MediaBadges
 │     │  ├─ Pages/Errors/             # NotFound (/not-found, /error/404), Error (/error, /error/{kod}; ErrorLayout)
 │     │  ├─ Layout/                   # MainLayout (sidebar, üst çubuk, alt gezinme, offcanvas), ErrorLayout (veritabanısız), LibraryNavLinks, LanguagePicker, ThemePicker, SidebarState, NavIcons
 │     │  ├─ Shared/                   # MediaTile, Shelf, CardGrid, ProgressBar, EmptyState, OfflineBadge, Toast, CardShape
 │     │  ├─ Account/                  # Login, TwoFactor, Register, ForcedPasswordChange, Security, ...
 │     │  ├─ Setup/                    # İlk kurulum sihirbazı
-│     │  ├─ Home/ · Libraries/ · Movies/ · Shows/ · Photos/ · Player/ · Search/ · Me/
+│     │  ├─ Pages/… (ileride)          # Movies/ · Shows/ · Photos/ · Player/ · Search/ · Me/
 │     │  └─ Admin/                    # Users, Libraries, Sources, Jobs, Transcoding, Logs, Backup, Settings, Server
 │     ├─ Resources/                   # işaret sınıfı + .resx (Türkçe nötr) + .en.resx + .de.resx, özelliklere göre (UiText, ...)
 │     ├─ sasscompiler.json            # Sass derleme ayarı (yalnızca derleme zamanı)
@@ -532,7 +535,7 @@ Bu konseptin görsel maketi İB 4.0'da onaylandı (ADR-0028).
 
 - Her sayfada "İçeriğe atla" bağlantısı, görünür odak halkası (buz mavisi), anlamlı `aria-label`'lar ve oynatıcıda tam klavye desteği (Space, ←/→ 10 sn, ↑/↓ ses, F tam ekran, M sessiz, C altyazı).
 - Kontrast: Kehribar dolgu (düğme, ilerleme) `--mm-accent`, kehribar metin `--mm-accent-text` kullanır. Açık temada metin tonu koyu kehribar `#8F5F00`'dır; bütün metin çiftleri AA'yı geçer (ADR-0028 Ek).
-- Yerelleştirme (ADR-0029): Özellik bazlı `.resx` dosyaları, `IStringLocalizer<T>`; nötr kaynak dili Türkçe. Kültür sırası: kullanıcı tercihi (İB 5.3) → `.AspNetCore.Culture` çerezi → varsayılan `tr-TR`; tarayıcı dili (`Accept-Language`) kullanılmaz. Dil seçimi `POST /culture` (antiforgery, yalnızca yerel dönüş adresi). Boyut, süre ve tarih gösterimi `DisplayFormat` üzerinden.
+- Yerelleştirme (ADR-0029): Özellik bazlı `.resx` dosyaları, `IStringLocalizer<T>`; nötr kaynak dili Türkçe. Kültür sırası: kullanıcı tercihi (İB 5.3) → `.AspNetCore.Culture` çerezi → varsayılan `tr-TR`; tarayıcı dili (`Accept-Language`) kullanılmaz. Dil seçimi `POST /culture` (antiforgery, yalnızca yerel dönüş adresi). Boyut, süre ve tarih gösterimi `DisplayFormat` üzerinden. Kaynaklar: `UiText` (kabuk ve ortak), `MediaText` (sayfalar), `EnumText` (enum adları, hata ve iş mesajı kalıpları; ADR-0031). Application/Domain katmanı metin değil kod döndürür; arayüz çevirir.
 
 ---
 

@@ -1,0 +1,125 @@
+@page "/"
+@using MediaManager.Application.Libraries
+@using MediaManager.Application.Media
+@using MediaManager.Application.Playback
+@inject LibraryService Libraries
+@inject MediaQueries Media
+@inject PlaybackProgressService Progress
+@inject IStringLocalizer<MediaText> T
+@inject IStringLocalizer<UiText> Ui
+@inject IStringLocalizer<EnumText> E
+
+@* Ana sayfa (ADR-0028): devam edilecek içerik varsa hero, ardından "Devam Et" ve her kütüphane için
+   "son eklenenler" şeritleri. Kütüphane yönetimi /libraries sayfasındadır. *@
+<PageTitle>@T["Home.Title"]</PageTitle>
+
+@if (_hero is { } hero)
+{
+    <section class="mm-hero" data-bs-theme="dark" aria-labelledby="hero-title">
+        @if (MediaImages.Thumb(hero.ItemId, hero.ThumbVersion) is { } backdrop)
+        {
+            <img class="mm-backdrop" src="@backdrop" alt="" />
+        }
+        <div class="mm-hero-body">
+            <div class="mm-eyebrow mb-2">@T["Home.Hero.Eyebrow"]</div>
+            <h1 id="hero-title" class="display-5 mb-3">@hero.Title</h1>
+            <div class="mm-meta-row text-white-50 mb-3">
+                @if (hero.Year is { } year)
+                {
+                    <span>@year.ToString(CultureInfo.InvariantCulture)</span>
+                }
+                @if (Remaining(hero) is { } remaining)
+                {
+                    <span>@remaining</span>
+                }
+            </div>
+            <ProgressBar Percent="hero.ProgressPercent" Variant="ProgressBarVariant.Inline" Class="mb-4" />
+            <a class="btn btn-mm btn-lg rounded-pill px-4 d-inline-flex align-items-center gap-2" href="@($"items/{hero.ItemId}")">
+                <i class="bi bi-play-fill" aria-hidden="true"></i>@T["Home.Hero.Resume"]
+            </a>
+        </div>
+    </section>
+}
+else
+{
+    <h1 class="visually-hidden">@T["Home.Title"]</h1>
+}
+
+@if (_libraryCount == 0)
+{
+    <EmptyState Icon="bi-collection-play" Title="@T["Home.NoLibraries.Title"]" Description="@T["Home.NoLibraries.Text"]">
+        <Actions>
+            <a class="btn btn-mm rounded-pill px-4" href="libraries">@T["Home.NoLibraries.Action"]</a>
+        </Actions>
+    </EmptyState>
+}
+else
+{
+    @if (_continueWatching.Count > 0)
+    {
+        <Shelf Title="@T["Home.ContinueWatching"]" HeadingId="shelf-continue" Shape="CardShape.Thumb">
+            @foreach (var item in _continueWatching)
+            {
+                <MediaTile Href="@($"items/{item.ItemId}")" Title="@item.Title" Shape="CardShape.Thumb"
+                           ImageUrl="@MediaImages.Thumb(item.ItemId, item.ThumbVersion)" Meta="@Remaining(item)"
+                           ProgressPercent="item.ProgressPercent" IsOffline="item.IsOffline" ShowPlayOverlay="true" />
+            }
+        </Shelf>
+    }
+
+    @foreach (var shelf in _shelves)
+    {
+        var shape = CardShapes.For(shelf.Library.Kind);
+        <Shelf Title="@shelf.Library.Name" HeadingId="@($"shelf-{shelf.Library.Id}")" Shape="shape"
+               MoreHref="@($"libraries/{shelf.Library.Id}")" MoreText="@T["Home.SeeAll"]">
+            @foreach (var item in shelf.Items)
+            {
+                <MediaTile Href="@($"items/{item.Id}")" Title="@item.Title" Shape="shape" ImageUrl="@MediaImages.ForCard(item, shape)"
+                           Meta="@(item.Year?.ToString(CultureInfo.InvariantCulture) ?? E.Display(item.Kind))" IsOffline="item.IsOffline" />
+            }
+        </Shelf>
+    }
+
+    @if (_continueWatching.Count == 0 && _shelves.Count == 0)
+    {
+        <EmptyState Icon="bi-hourglass-split" Title="@T["Home.Empty.Title"]" Description="@T["Home.Empty.Text"]" />
+    }
+}
+
+@code {
+    /// <summary>Her kütüphane şeridindeki en fazla kart sayısı.</summary>
+    private const int ShelfSize = 20;
+
+    private ContinueWatchingItem? _hero;
+    private IReadOnlyList<ContinueWatchingItem> _continueWatching = [];
+    private List<LibraryShelf> _shelves = [];
+    private int _libraryCount;
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var cancellationToken = HttpContext?.RequestAborted ?? CancellationToken.None;
+        var libraries = await Libraries.ListLinksAsync(cancellationToken);
+        _libraryCount = libraries.Count;
+        _continueWatching = await Progress.GetContinueWatchingAsync(cancellationToken);
+        _hero = _continueWatching.FirstOrDefault();
+
+        foreach (var library in libraries)
+        {
+            var items = await Media.GetRecentlyAddedAsync(library.Id, ShelfSize, cancellationToken);
+            if (items.Count > 0)
+            {
+                _shelves.Add(new LibraryShelf(library, items));
+            }
+        }
+    }
+
+    /// <summary>"42 dk kaldı"; süre bilinmiyorsa kaldığı yer.</summary>
+    private string Remaining(ContinueWatchingItem item) => item.Duration is { } duration && duration > item.Position
+        ? T["Home.Hero.Remaining", DurationText.Human(Ui, duration - item.Position)]
+        : T["Item.Resume", DisplayFormat.Duration(item.Position)];
+
+    private sealed record LibraryShelf(LibraryLink Library, IReadOnlyList<MediaCard> Items);
+}

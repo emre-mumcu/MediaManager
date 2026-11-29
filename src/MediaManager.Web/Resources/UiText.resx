@@ -81,4 +81,13 @@
   <data name="ProgressBar.Watched" xml:space="preserve">
     <value>İzlenen</value>
   </data>
+  <data name="Duration.HoursMinutes" xml:space="preserve">
+    <value>{0} sa {1} dk</value>
+  </data>
+  <data name="Duration.Minutes" xml:space="preserve">
+    <value>{0} dk</value>
+  </data>
+  <data name="Nav.ManageLibraries" xml:space="preserve">
+    <value>Kütüphaneleri yönet</value>
+  </data>
 </root>

@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="HdrFormat.DolbyVision" xml:space="preserve">
+    <value>Dolby Vision</value>
+  </data>
+  <data name="HdrFormat.Hdr10" xml:space="preserve">
+    <value>HDR10</value>
+  </data>
+  <data name="HdrFormat.Hlg" xml:space="preserve">
+    <value>HLG</value>
+  </data>
+  <data name="HdrFormat.None" xml:space="preserve">
+    <value>SDR</value>
+  </data>
+  <data name="JobKind.ArtworkBatch" xml:space="preserve">
+    <value>Cover-Erstellung</value>
+  </data>
+  <data name="JobKind.Backup" xml:space="preserve">
+    <value>Sicherung</value>
+  </data>
+  <data name="JobKind.FolderScan" xml:space="preserve">
+    <value>Ordnerscan</value>
+  </data>
+  <data name="JobKind.LibraryScan" xml:space="preserve">
+    <value>Scan</value>
+  </data>
+  <data name="JobKind.Maintenance" xml:space="preserve">
+    <value>Wartung</value>
+  </data>
+  <data name="JobKind.PhotoExifBatch" xml:space="preserve">
+    <value>Fotodaten</value>
+  </data>
+  <data name="JobKind.PhotoThumbnailBatch" xml:space="preserve">
+    <value>Foto-Miniaturen</value>
+  </data>
+  <data name="JobKind.ProbeBatch" xml:space="preserve">
+    <value>Analyse</value>
+  </data>
+  <data name="JobMessageKind.ArtworkCompleted" xml:space="preserve">
+    <value>Cover für {0} Elemente erstellt</value>
+  </data>
+  <data name="JobMessageKind.ProbeProgress" xml:space="preserve">
+    <value>{0}/{1} Dateien analysiert</value>
+  </data>
+  <data name="JobMessageKind.ScanProgress" xml:space="preserve">
+    <value>{0} Dateien durchsucht, {1} neu</value>
+  </data>
+  <data name="JobStatus.Cancelled" xml:space="preserve">
+    <value>Abgebrochen</value>
+  </data>
+  <data name="JobStatus.Failed" xml:space="preserve">
+    <value>Fehlgeschlagen</value>
+  </data>
+  <data name="JobStatus.Interrupted" xml:space="preserve">
+    <value>Unterbrochen</value>
+  </data>
+  <data name="JobStatus.Queued" xml:space="preserve">
+    <value>In Warteschlange</value>
+  </data>
+  <data name="JobStatus.Running" xml:space="preserve">
+    <value>Läuft</value>
+  </data>
+  <data name="JobStatus.Succeeded" xml:space="preserve">
+    <value>Abgeschlossen</value>
+  </data>
+  <data name="LibraryError.FolderAlreadyInLibrary" xml:space="preserve">
+    <value>Dieser Ordner ist bereits in der Bibliothek.</value>
+  </data>
+  <data name="LibraryError.FolderPathNotAbsolute" xml:space="preserve">
+    <value>Der Ordnerpfad muss absolut sein (z. B. D:\Filme oder \\NAS\Filme).</value>
+  </data>
+  <data name="LibraryError.FolderPathTooLong" xml:space="preserve">
+    <value>Der Ordnerpfad darf höchstens {0} Zeichen lang sein.</value>
+  </data>
+  <data name="LibraryError.FoldersNested" xml:space="preserve">
+    <value>Ordner dürfen nicht ineinander verschachtelt sein.</value>
+  </data>
+  <data name="LibraryError.Invalid" xml:space="preserve">
+    <value>Der Vorgang ist ungültig. Details stehen im Protokoll.</value>
+  </data>
+  <data name="LibraryError.LibraryNotFound" xml:space="preserve">
+    <value>Bibliothek nicht gefunden.</value>
+  </data>
+  <data name="LibraryError.NameInvalid" xml:space="preserve">
+    <value>Der Bibliotheksname muss 1–{0} Zeichen lang sein.</value>
+  </data>
+  <data name="LibraryError.NameTaken" xml:space="preserve">
+    <value>Eine Bibliothek mit diesem Namen existiert bereits.</value>
+  </data>
+  <data name="LibraryError.UnsupportedKind" xml:space="preserve">
+    <value>Dieser Bibliothekstyp wird noch nicht unterstützt.</value>
+  </data>
+  <data name="LibraryKind.Movies" xml:space="preserve">
+    <value>Filme</value>
+  </data>
+  <data name="LibraryKind.Photos" xml:space="preserve">
+    <value>Fotos</value>
+  </data>
+  <data name="LibraryKind.TvShows" xml:space="preserve">
+    <value>Serien</value>
+  </data>
+  <data name="LibraryKind.Videos" xml:space="preserve">
+    <value>Videos</value>
+  </data>
+  <data name="MediaItemKind.Episode" xml:space="preserve">
+    <value>Folge</value>
+  </data>
+  <data name="MediaItemKind.Movie" xml:space="preserve">
+    <value>Film</value>
+  </data>
+  <data name="MediaItemKind.Photo" xml:space="preserve">
+    <value>Foto</value>
+  </data>
+  <data name="MediaItemKind.Season" xml:space="preserve">
+    <value>Staffel</value>
+  </data>
+  <data name="MediaItemKind.Series" xml:space="preserve">
+    <value>Serie</value>
+  </data>
+  <data name="MediaItemKind.Video" xml:space="preserve">
+    <value>Video</value>
+  </data>
+  <data name="MediaStreamType.Attachment" xml:space="preserve">
+    <value>Anhang</value>
+  </data>
+  <data name="MediaStreamType.Audio" xml:space="preserve">
+    <value>Audio</value>
+  </data>
+  <data name="MediaStreamType.Subtitle" xml:space="preserve">
+    <value>Untertitel</value>
+  </data>
+  <data name="MediaStreamType.Video" xml:space="preserve">
+    <value>Video</value>
+  </data>
+  <data name="SourceStatus.AccessDenied" xml:space="preserve">
+    <value>Kein Zugriff</value>
+  </data>
+  <data name="SourceStatus.Offline" xml:space="preserve">
+    <value>Offline</value>
+  </data>
+  <data name="SourceStatus.Online" xml:space="preserve">
+    <value>Online</value>
+  </data>
+  <data name="SourceStatus.Unknown" xml:space="preserve">
+    <value>Unbekannt</value>
+  </data>
+</root>

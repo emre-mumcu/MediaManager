@@ -81,4 +81,13 @@
   <data name="ProgressBar.Watched" xml:space="preserve">
     <value>Angesehen</value>
   </data>
+  <data name="Duration.HoursMinutes" xml:space="preserve">
+    <value>{0} Std. {1} Min.</value>
+  </data>
+  <data name="Duration.Minutes" xml:space="preserve">
+    <value>{0} Min.</value>
+  </data>
+  <data name="Nav.ManageLibraries" xml:space="preserve">
+    <value>Bibliotheken verwalten</value>
+  </data>
 </root>

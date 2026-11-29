@@ -66,7 +66,7 @@ public sealed class ArtworkService(
             await db.SaveChangesAsync(cancellationToken);
         }
 
-        progress.Report(1, $"{generated} öğe için kapak üretildi");
+        progress.Report(1, JobMessage.Of(JobMessageKind.ArtworkCompleted, generated));
         logger.LogInformation("Kapak üretimi: {Generated}/{Candidates} öğe", generated, candidates.Count);
         return generated;
     }

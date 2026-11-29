@@ -14,6 +14,11 @@
         <span class="mm-nav-label">@library.Name</span>
     </NavLink>
 }
+<NavLink class="mm-nav-link" href="libraries" Match="NavLinkMatch.All" title="@T["Nav.ManageLibraries"]"
+         data-enhance-nav="@(FullPageNavigation ? "false" : null)">
+    <i class="bi bi-sliders" aria-hidden="true"></i>
+    <span class="mm-nav-label">@T["Nav.ManageLibraries"]</span>
+</NavLink>
 
 @code {
     [Parameter, EditorRequired]

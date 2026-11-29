@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Home.ContinueWatching" xml:space="preserve">
+    <value>Weiterschauen</value>
+  </data>
+  <data name="Home.Empty.Text" xml:space="preserve">
+    <value>Ihre Bibliotheken werden möglicherweise noch durchsucht; Inhalte erscheinen hier, sobald der Scan abgeschlossen ist.</value>
+  </data>
+  <data name="Home.Empty.Title" xml:space="preserve">
+    <value>Noch keine Inhalte</value>
+  </data>
+  <data name="Home.Hero.Eyebrow" xml:space="preserve">
+    <value>Dort weiterschauen, wo du aufgehört hast</value>
+  </data>
+  <data name="Home.Hero.Remaining" xml:space="preserve">
+    <value>Noch {0}</value>
+  </data>
+  <data name="Home.Hero.Resume" xml:space="preserve">
+    <value>Fortsetzen</value>
+  </data>
+  <data name="Home.NoLibraries.Action" xml:space="preserve">
+    <value>Bibliothek hinzufügen</value>
+  </data>
+  <data name="Home.NoLibraries.Text" xml:space="preserve">
+    <value>Fügen Sie zunächst Ihre Film- oder Videoordner hinzu.</value>
+  </data>
+  <data name="Home.NoLibraries.Title" xml:space="preserve">
+    <value>Noch keine Bibliotheken</value>
+  </data>
+  <data name="Home.SeeAll" xml:space="preserve">
+    <value>Alle anzeigen</value>
+  </data>
+  <data name="Home.Title" xml:space="preserve">
+    <value>Startseite</value>
+  </data>
+  <data name="Item.Channels" xml:space="preserve">
+    <value>{0} Kanäle</value>
+  </data>
+  <data name="Item.Codec" xml:space="preserve">
+    <value>Codec</value>
+  </data>
+  <data name="Item.Container" xml:space="preserve">
+    <value>Format</value>
+  </data>
+  <data name="Item.Default" xml:space="preserve">
+    <value>Standard</value>
+  </data>
+  <data name="Item.Details" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="Item.Duration" xml:space="preserve">
+    <value>Dauer</value>
+  </data>
+  <data name="Item.File" xml:space="preserve">
+    <value>Datei</value>
+  </data>
+  <data name="Item.Forced" xml:space="preserve">
+    <value>erzwungen</value>
+  </data>
+  <data name="Item.ImageSubtitle" xml:space="preserve">
+    <value>bildbasiert</value>
+  </data>
+  <data name="Item.Language" xml:space="preserve">
+    <value>Sprache</value>
+  </data>
+  <data name="Item.Offline" xml:space="preserve">
+    <value>Die Quelle dieses Inhalts ist derzeit offline. Sobald das Laufwerk verbunden ist, kann er wieder abgespielt werden.</value>
+  </data>
+  <data name="Item.Player" xml:space="preserve">
+    <value>Player</value>
+  </data>
+  <data name="Item.ProbeError" xml:space="preserve">
+    <value>Analysefehler</value>
+  </data>
+  <data name="Item.ProbePending" xml:space="preserve">
+    <value>Analyse ausstehend</value>
+  </data>
+  <data name="Item.Resume" xml:space="preserve">
+    <value>Fortsetzen bei {0}</value>
+  </data>
+  <data name="Item.Size" xml:space="preserve">
+    <value>Größe</value>
+  </data>
+  <data name="Item.Stereo" xml:space="preserve">
+    <value>Stereo</value>
+  </data>
+  <data name="Item.Stream" xml:space="preserve">
+    <value>Stream</value>
+  </data>
+  <data name="Item.TechnicalInfo" xml:space="preserve">
+    <value>Technische Details</value>
+  </data>
+  <data name="Item.TextSubtitle" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="Item.Watched" xml:space="preserve">
+    <value>Gesehen</value>
+  </data>
+  <data name="Libraries.Add.Folder" xml:space="preserve">
+    <value>Ordner</value>
+  </data>
+  <data name="Libraries.Add.FolderHint" xml:space="preserve">
+    <value>Vollständiger Pfad auf dem Server, z. B. D:\Filme oder \\NAS\Filme</value>
+  </data>
+  <data name="Libraries.Add.Kind" xml:space="preserve">
+    <value>Typ</value>
+  </data>
+  <data name="Libraries.Add.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Libraries.Add.Submit" xml:space="preserve">
+    <value>Hinzufügen und durchsuchen</value>
+  </data>
+  <data name="Libraries.Add.Title" xml:space="preserve">
+    <value>Bibliothek hinzufügen</value>
+  </data>
+  <data name="Libraries.ItemCount" xml:space="preserve">
+    <value>{0} Elemente</value>
+  </data>
+  <data name="Libraries.Title" xml:space="preserve">
+    <value>Bibliotheken</value>
+  </data>
+  <data name="Library.AddFolder" xml:space="preserve">
+    <value>Ordner hinzufügen</value>
+  </data>
+  <data name="Library.Content" xml:space="preserve">
+    <value>Inhalt</value>
+  </data>
+  <data name="Library.Empty.Text" xml:space="preserve">
+    <value>Aktualisieren Sie die Seite, wenn der Scan abgeschlossen ist.</value>
+  </data>
+  <data name="Library.Empty.Title" xml:space="preserve">
+    <value>Diese Bibliothek enthält noch keine Elemente</value>
+  </data>
+  <data name="Library.FolderAdded" xml:space="preserve">
+    <value>Ordner hinzugefügt und Scan gestartet.</value>
+  </data>
+  <data name="Library.FolderPath" xml:space="preserve">
+    <value>Ordnerpfad</value>
+  </data>
+  <data name="Library.Folders" xml:space="preserve">
+    <value>Ordner</value>
+  </data>
+  <data name="Library.Jobs" xml:space="preserve">
+    <value>Letzte Aufgaben</value>
+  </data>
+  <data name="Library.LastScan" xml:space="preserve">
+    <value>Letzter Scan: {0}</value>
+  </data>
+  <data name="Library.Manage" xml:space="preserve">
+    <value>Quellen und Aufgaben</value>
+  </data>
+  <data name="Library.NeverScanned" xml:space="preserve">
+    <value>Noch nicht durchsucht</value>
+  </data>
+  <data name="Library.NoJobs" xml:space="preserve">
+    <value>Noch keine Aufgaben.</value>
+  </data>
+  <data name="Library.Refresh" xml:space="preserve">
+    <value>Aktualisieren</value>
+  </data>
+  <data name="Library.Scan" xml:space="preserve">
+    <value>Jetzt durchsuchen</value>
+  </data>
+  <data name="Library.ScanQueued" xml:space="preserve">
+    <value>Scan in die Warteschlange gestellt. Aktualisieren Sie die Seite, um den Status zu sehen.</value>
+  </data>
+</root>

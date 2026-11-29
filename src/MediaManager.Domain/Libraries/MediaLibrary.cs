@@ -88,12 +88,12 @@ public sealed class MediaLibrary
         {
             if (string.Equals(existing.Path, normalized, StringComparison.OrdinalIgnoreCase))
             {
-                throw new DomainException($"Klasör bu kütüphanede zaten var: {normalized}");
+                throw new DomainException($"Klasör bu kütüphanede zaten var: {normalized}", DomainErrorCode.FolderAlreadyInLibrary);
             }
 
             if (LibraryFolder.IsSameOrNested(existing.Path, normalized) || LibraryFolder.IsSameOrNested(normalized, existing.Path))
             {
-                throw new DomainException($"Klasörler iç içe olamaz: '{existing.Path}' ve '{normalized}'.");
+                throw new DomainException($"Klasörler iç içe olamaz: '{existing.Path}' ve '{normalized}'.", DomainErrorCode.FoldersNested);
             }
         }
 
@@ -119,7 +119,7 @@ public sealed class MediaLibrary
         var trimmed = name?.Trim() ?? string.Empty;
         if (trimmed.Length is 0 or > MaxNameLength)
         {
-            throw new DomainException($"Kütüphane adı 1–{MaxNameLength} karakter olmalıdır.");
+            throw new DomainException($"Kütüphane adı 1–{MaxNameLength} karakter olmalıdır.", DomainErrorCode.LibraryNameInvalid);
         }
 
         Name = trimmed;

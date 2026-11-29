@@ -43,7 +43,7 @@ public sealed class JobWorkerTests
         using var database = await TestDatabase.CreateAsync();
         var job = BackgroundJob.Create(JobKind.LibraryScan, JobPriority.High, Now.UtcDateTime, Guid.CreateVersion7());
         await AddAsync(database, job);
-        var handler = new ScriptedHandler(JobKind.LibraryScan, (_, progress) => progress.Report(0.5, "yarı"));
+        var handler = new ScriptedHandler(JobKind.LibraryScan, (_, progress) => progress.Report(0.5, JobMessage.Of(JobMessageKind.ProbeProgress, 1, 2)));
 
         var (worker, _) = CreateWorker(database, handler);
         await worker.RunAsync(job.Id, Ct);
