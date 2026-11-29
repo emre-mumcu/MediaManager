@@ -16,4 +16,10 @@ public interface IMediaFileSystem
 
     /// <summary>Klasördeki bütün dosyaları alt klasörlerle birlikte listeler; erişilemeyen alt klasörler atlanır.</summary>
     IEnumerable<FileEntry> EnumerateFiles(string root, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Tek bir dosyanın güncel bilgisini döndürür. Dosya yoksa, gizli/sistem dosyasıysa veya bir reparse point
+    /// (symlink/junction hedefi) ise <c>null</c> döner (Risks.md S3). Yol daha önce doğrulanmış olmalıdır.
+    /// </summary>
+    FileEntry? GetFile(string root, string relativePath);
 }

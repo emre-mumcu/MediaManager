@@ -1,11 +1,14 @@
 using MediaManager.Application;
 using MediaManager.Infrastructure;
 using MediaManager.Infrastructure.Persistence;
+using MediaManager.Web.Components;
 using MediaManager.Web.Endpoints;
 using MediaManager.Web.Health;
 using MediaManager.Web.Hosting;
 using MediaManager.Web.Logging;
 using MediaManager.Web.Security;
+using System.Text.Encodings.Web;
+using System.Text.Unicode;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Serilog;
 
@@ -22,6 +25,10 @@ try
     builder.Services.AddLocalNetworkRestriction();
     builder.Services.AddMediaManagerApplication();
     builder.Services.AddMediaManagerInfrastructure(paths, builder.Configuration);
+    builder.Services.AddRazorComponents();
+
+    // Türkçe/Almanca karakterler sayısal varlığa (&#x131;) çevrilmeden yazılır; HTML'e duyarlı karakterler yine kaçışlanır.
+    builder.Services.AddWebEncoders(options => options.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All));
 
     var app = builder.Build();
 
@@ -34,10 +41,15 @@ try
     app.UseMiddleware<CorrelationIdMiddleware>();
     app.UseSerilogRequestLogging();
     app.UseMiddleware<LocalNetworkOnlyMiddleware>();
+    app.UseAntiforgery();
+
+    app.MapStaticAssets();
 
     // İB 5.4: yalnızca yöneticilere açılacak (FFmpeg yolu gibi sunucu bilgisi içerir).
     app.MapHealthChecks("/health", new HealthCheckOptions { ResponseWriter = HealthReportWriter.WriteAsync });
     app.MapImageEndpoints();
+    app.MapStreamEndpoints();
+    app.MapRazorComponents<App>();
 
     app.Logger.LogInformation("Veri dizini: {DataRoot}", paths.Root);
     if (portSelection.IsFallback)

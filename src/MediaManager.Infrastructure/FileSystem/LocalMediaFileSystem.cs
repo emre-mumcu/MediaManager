@@ -20,6 +20,14 @@ internal sealed class LocalMediaFileSystem : IMediaFileSystem
 
     public bool DirectoryExists(string path) => Directory.Exists(path);
 
+    public FileEntry? GetFile(string root, string relativePath)
+    {
+        var file = new FileInfo(Path.Join(root, relativePath));
+        return file.Exists && (file.Attributes & Options.AttributesToSkip) == 0
+            ? new FileEntry(relativePath, file.Length, file.LastWriteTimeUtc)
+            : null;
+    }
+
     public IEnumerable<FileEntry> EnumerateFiles(string root, CancellationToken cancellationToken)
     {
         foreach (var file in new DirectoryInfo(root).EnumerateFiles("*", Options))

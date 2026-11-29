@@ -159,6 +159,7 @@ MediaManager/
 │     ├─ Endpoints/                   # StreamEndpoints, HlsEndpoints, ImageEndpoints, SubtitleEndpoints, ProgressEndpoints
 │     ├─ Components/
 │     │  ├─ App.razor · Routes.razor · _Imports.razor
+│     │  ├─ Pages/Skeleton/           # Phase 3 geçici sayfaları (ADR-0027); İB 4.6'da kaldırılır
 │     │  ├─ Layout/                   # MainLayout, Sidebar, MobileNav, TopBar
 │     │  ├─ Shared/                   # PosterCard, Shelf, ProgressBar, EmptyState, OfflineBadge, Toasts
 │     │  ├─ Account/                  # Login, TwoFactor, Register, ForcedPasswordChange, Security, ...

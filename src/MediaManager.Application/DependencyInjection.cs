@@ -1,5 +1,8 @@
 using MediaManager.Application.Artworks;
 using MediaManager.Application.Jobs;
+using MediaManager.Application.Libraries;
+using MediaManager.Application.Media;
+using MediaManager.Application.Playback;
 using MediaManager.Application.Scanning;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -14,6 +17,9 @@ public static class DependencyInjection
         services.AddScoped<MediaProbeService>();
         services.AddScoped<ArtworkService>();
         services.AddScoped<ArtworkQueries>();
+        services.AddScoped<LibraryService>();
+        services.AddScoped<MediaQueries>();
+        services.AddScoped<StreamableFiles>();
 
         services.AddScoped<IBackgroundJobHandler, LibraryScanJobHandler>();
         services.AddScoped<IBackgroundJobHandler, ProbeBatchJobHandler>();

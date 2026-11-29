@@ -1,0 +1,164 @@
+@page "/libraries/{Id:guid}"
+@using System.ComponentModel.DataAnnotations
+@using MediaManager.Application.Libraries
+@using MediaManager.Application.Media
+@inject LibraryService Libraries
+@inject MediaQueries Media
+@inject NavigationManager Navigation
+
+@* Phase 3 iskelet sayfası: sabit Türkçe metinler geçici (ADR-0027). *@
+@if (_details is null)
+{
+    return;
+}
+
+<PageTitle>@_details.Library.Name</PageTitle>
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/">Kütüphaneler</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@_details.Library.Name</li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+    <h1 class="h3 mb-0 me-auto">@_details.Library.Name</h1>
+    <span class="text-body-secondary">@SkeletonFormat.Kind(_details.Library.Kind) · @_details.Library.ItemCount öğe · son tarama @SkeletonFormat.Date(_details.Library.LastScanAt)</span>
+    <form method="post" @formname="scan-library" @onsubmit="ScanAsync" data-enhance>
+        <AntiforgeryToken />
+        <button type="submit" class="btn btn-outline-primary btn-sm">Şimdi tara</button>
+    </form>
+    <a class="btn btn-outline-secondary btn-sm" href="libraries/@Id">Yenile</a>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <h2 class="h6 text-uppercase text-body-secondary">Klasörler</h2>
+        <ul class="list-group mb-3">
+            @foreach (var folder in _details.Library.Folders)
+            {
+                var (text, css) = SkeletonFormat.Status(folder.Status);
+                <li class="list-group-item d-flex align-items-center gap-2">
+                    <span class="badge @css">@text</span>
+                    <span class="text-truncate">@folder.Path</span>
+                </li>
+            }
+        </ul>
+        <EditForm Model="FolderForm" FormName="add-folder" OnValidSubmit="AddFolderAsync" method="post" Enhance>
+            <DataAnnotationsValidator />
+            <div class="input-group">
+                <InputText class="form-control" placeholder="E:\Diğer klasör" aria-label="Klasör yolu" @bind-Value="FolderForm.Path" />
+                <button type="submit" class="btn btn-outline-primary">Klasör ekle</button>
+            </div>
+            <ValidationSummary class="text-danger mt-2" />
+        </EditForm>
+        @if (_message is not null)
+        {
+            <div class="alert @(_messageIsError ? "alert-danger" : "alert-info") mt-3" role="status">@_message</div>
+        }
+    </div>
+    <div class="col-lg-6">
+        <h2 class="h6 text-uppercase text-body-secondary">Son işler</h2>
+        @if (_details.RecentJobs.Count == 0)
+        {
+            <p class="text-body-secondary">Henüz iş yok.</p>
+        }
+        <ul class="list-group">
+            @foreach (var job in _details.RecentJobs)
+            {
+                var (text, css) = SkeletonFormat.Job(job.Status);
+                <li class="list-group-item">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge @css">@text</span>
+                        <span>@SkeletonFormat.Job(job.Kind)</span>
+                        <span class="ms-auto small text-body-secondary">@SkeletonFormat.Date(job.CreatedAt)</span>
+                    </div>
+                    @if (job.ProgressText is not null || job.Error is not null)
+                    {
+                        <div class="small text-body-secondary mt-1">@(job.Error ?? job.ProgressText)</div>
+                    }
+                </li>
+            }
+        </ul>
+    </div>
+</div>
+
+<h2 class="h6 text-uppercase text-body-secondary">İçerik</h2>
+@if (_items is { Count: 0 })
+{
+    <p class="text-body-secondary">Bu kütüphanede henüz öğe yok. Tarama bitince sayfayı yenileyin.</p>
+}
+else if (_items is not null)
+{
+    <div class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-6 g-3">
+        @foreach (var item in _items)
+        {
+            <div class="col">
+                <a class="card h-100 text-decoration-none" href="items/@item.Id">
+                    @if (item.PosterVersion is { } version)
+                    {
+                        <img class="card-img-top" src="api/img/@item.Id/poster?v=@version" alt="" loading="lazy" />
+                    }
+                    else
+                    {
+                        <div class="ratio ratio-1x1 bg-body-secondary"><div class="d-flex align-items-center justify-content-center small text-body-secondary">Kapak yok</div></div>
+                    }
+                    <div class="card-body p-2">
+                        <div class="small fw-semibold text-truncate">@item.Title</div>
+                        <div class="small text-body-secondary">@(item.Year?.ToString(CultureInfo.InvariantCulture) ?? SkeletonFormat.Kind(item.Kind))</div>
+                    </div>
+                </a>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private LibraryDetails? _details;
+    private IReadOnlyList<MediaCard>? _items;
+    private string? _message;
+    private bool _messageIsError;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    [SupplyParameterFromForm(FormName = "add-folder")]
+    private AddFolderForm FolderForm { get; set; } = null!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        FolderForm ??= new AddFolderForm();
+        await LoadAsync();
+        if (_details is null)
+        {
+            Navigation.NotFound();
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        _details = await Libraries.GetAsync(Id, CancellationToken.None);
+        _items = _details is null ? null : await Media.GetLibraryItemsAsync(Id, CancellationToken.None);
+    }
+
+    private async Task ScanAsync()
+    {
+        await Libraries.StartScanAsync(Id, CancellationToken.None);
+        (_message, _messageIsError) = ("Tarama kuyruğa alındı. Durumu görmek için sayfayı yenileyin.", false);
+        await LoadAsync();
+    }
+
+    private async Task AddFolderAsync()
+    {
+        var result = await Libraries.AddFolderAsync(Id, FolderForm.Path!, CancellationToken.None);
+        (_message, _messageIsError) = result.Succeeded ? ("Klasör eklendi ve tarama başlatıldı.", false) : (result.Error, true);
+        FolderForm = new AddFolderForm();
+        await LoadAsync();
+    }
+
+    private sealed class AddFolderForm
+    {
+        [Required(ErrorMessage = "Klasör zorunludur.")]
+        public string? Path { get; set; }
+    }
+}

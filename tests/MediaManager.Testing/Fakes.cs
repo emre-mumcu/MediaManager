@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using MediaManager.Application.Abstractions;
 using MediaManager.Application.Jobs;
 using MediaManager.Domain.Media;
+using MediaManager.Domain.Operations;
 
 namespace MediaManager.Testing;
 
@@ -34,6 +35,11 @@ public sealed class FakeMediaFileSystem : IMediaFileSystem
 
     public IEnumerable<FileEntry> EnumerateFiles(string root, CancellationToken cancellationToken) =>
         _folders.TryGetValue(root, out var files) ? files.ToList() : throw new DirectoryNotFoundException(root);
+
+    public FileEntry? GetFile(string root, string relativePath) =>
+        _folders.TryGetValue(root, out var files)
+            ? files.SingleOrDefault(file => string.Equals(file.RelativePath, relativePath, StringComparison.OrdinalIgnoreCase))
+            : null;
 }
 
 /// <summary>Tam yola göre önceden tanımlanmış sonuçlar döndüren analiz aracı.</summary>
@@ -57,6 +63,22 @@ public sealed class FakeMediaProbe(bool available = true) : IMediaProbe
         return Task.FromResult(_results.TryGetValue(fullPath, out var result)
             ? result
             : new ProbeResult(null, "matroska,webm", TimeSpan.FromMinutes(1), null, [new MediaStream(0, MediaStreamType.Video, "h264")]));
+    }
+}
+
+/// <summary>Kuyruğa alınan işleri kaydeder; aynı tür ve hedef için ikinci kaydı oluşturmaz (gerçek kuyruk gibi).</summary>
+public sealed class RecordingJobQueue : IJobQueue
+{
+    public List<(JobKind Kind, Guid? TargetId)> Enqueued { get; } = [];
+
+    public Task<Guid> EnqueueAsync(JobKind kind, JobPriority priority, Guid? targetId, Guid? requestedByUserId, CancellationToken cancellationToken)
+    {
+        if (!Enqueued.Contains((kind, targetId)))
+        {
+            Enqueued.Add((kind, targetId));
+        }
+
+        return Task.FromResult(Guid.CreateVersion7());
     }
 }
 

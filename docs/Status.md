@@ -200,8 +200,8 @@ Yok.
 | 3.1 | Domain ve migration: MediaLibrary, LibraryFolder, MediaItem (Movie, Video), MediaFile, MediaStream, Artwork, UserItemData | ✔ Build 0 uyarı, 251/251 test, gerçek DB'de migration doğrulandı |
 | 3.2 | Film adı ayrıştırıcı, tarama işi, SafePathResolver, FFprobe istemcisi | ✔ Build 0 uyarı, 316/316 test (uçtan uca tarama dahil) |
 | 3.3 | Kapak üretimi (kare seçimi, SkiaSharp), `/api/img` | ✔ Build 0 uyarı, 353/353 test + TestVideo (10 gerçek video) |
-| 3.4 | Minimal arayüz, `/api/stream` (Range) | Devam ediyor |
-| 3.5 | WatchProgressPolicy (%5/%90), `/api/progress`, Devam Et | ☐ |
+| 3.4 | Minimal arayüz, `/api/stream` (Range) | ✔ Build 0 uyarı, 373/373 test (+1 isteğe bağlı), gerçek uygulamada TestVideo ile doğrulandı |
+| 3.5 | WatchProgressPolicy (%5/%90), `/api/progress`, Devam Et | Devam ediyor |
 
 ### İB 3.1 notları
 
@@ -239,6 +239,19 @@ Yok.
 - Kapsam dışı (İB 6.6): HDR kare tone mapping (HDR videoların kapağı soluk görünebilir), yerel görsel/gömülü kapak önceliği, elle kare seçimi ve görsel yükleme.
 - Erişim kontrolü `/api/img`'ye İB 5.4'te eklenecek.
 
+### İB 3.4 notları
+
+- Blazor Web App (yalnızca Static SSR; interaktif bileşen yok). Sayfalar: `/` (kütüphaneler + ekleme formu), `/libraries/{id}` (klasörler, durum, son işler, tara, klasör ekle, içerik ızgarası), `/items/{id}` (`<video>` + teknik bilgiler), `/not-found`.
+- **Açık iş (ADR-0027):** `Components/Pages/Skeleton/` sabit Türkçe metin içerir; İB 4.4/4.6'da kaldırılacak.
+- Application: `LibraryService` (oluştur, klasör ekle, tara; ad benzersizliği TextFolding ile), `MediaQueries`, `StreamableFiles`.
+- `/api/stream/{fileId}`: Range (206), ETag, çevrimdışı kaynak 409, bilinmeyen/silinmiş/reparse point/klasör dışı 404. Mutlak dosya yolu sayfalara yazılmaz.
+- Bootstrap 5.3.9 dist yerel olarak `wwwroot/lib/` altında (kullanıcı onayıyla indirildi, SHA-256 kayıtlı). `MapStaticAssets` ile parmak izli URL.
+- `AddWebEncoders(UnicodeRanges.All)`: Türkçe karakterler HTML'de `&#x131;` yerine doğrudan yazılır (HTML'e duyarlı karakterler yine kaçışlanır).
+- Form gönderimleri antiforgery ile korunur; token'sız POST 400 (testle doğrulandı).
+- Ürün adı yapılandırmadan: `MediaManager:ProductName`.
+- **Gerçek uygulama doğrulaması:** Formdan "Test Videoları" kütüphanesi (`TestVideo/`) eklendi → tarama, analiz ve kapak 15 sn'de tamamlandı → 10 kart, 10 poster; detay sayfasında akış bilgileri; Range isteği `206 bytes 0-1023/153057147`. Bu kütüphane geliştirme veritabanında (`C:\ProgramData\MediaManager-Dev`) duruyor, İB 3.5'te kullanılacak.
+- Bilinen sınırlama: MKV ve tarayıcının desteklemediği codec'ler `<video>` ile oynatılamayabilir; Direct Stream/Transcode Phase 7'de.
+
 ## Sıradaki adım
 
-İB 3.4 (minimal arayüz: kütüphane/klasör ekleme, film listesi, detay; `/api/stream` Range ile oynatma).
+İB 3.5 (WatchProgressPolicy %5/%90, `/api/progress`, Devam Et, kaldığı yerden devam) → Phase 3 kabul kontrolü.

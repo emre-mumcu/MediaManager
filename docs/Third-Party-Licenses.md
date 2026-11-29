@@ -43,4 +43,8 @@ Dolaylı bağımlılıklar (xunit.v3 üzerinden): `xunit.v3.*` (Apache-2.0), `xu
 
 ## Statik istemci kaynakları (wwwroot)
 
-Henüz yok. Bootstrap 5.3.x, Bootstrap Icons, hls.js ve Inter ilgili iş birimlerinde eklenecek.
+| Bileşen | Sürüm | Lisans | Konum | Eklendiği İB | Kaynak ve doğrulama |
+|---|---|---|---|---|---|
+| Bootstrap (derlenmiş CSS + bundle JS) | 5.3.9 | MIT | `src/MediaManager.Web/wwwroot/lib/bootstrap-5.3.9/` | 3.4 | GitHub twbs/bootstrap `v5.3.9` sürümü, `bootstrap-5.3.9-dist.zip` (SHA-256 `13F7BB777406D87CFD4F34CF285AA586DB085DB526E1669594D0954C4B119259`). Dosyalardaki URL'ler yalnızca yorum ve SVG `xmlns` bildirimleridir; ağ isteği yapılmaz |
+
+Bootstrap Sass kaynakları (İB 4.1'de tema katmanıyla), Bootstrap Icons, hls.js ve Inter ilgili iş birimlerinde eklenecek.

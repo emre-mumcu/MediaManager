@@ -1,0 +1,100 @@
+@page "/items/{Id:guid}"
+@using MediaManager.Application.Media
+@using MediaManager.Domain.Media
+@inject MediaQueries Media
+@inject NavigationManager Navigation
+
+@* Phase 3 iskelet sayfası: sabit Türkçe metinler geçici (ADR-0027). Özel oynatıcı Phase 7'de gelir. *@
+@if (_item is null)
+{
+    return;
+}
+
+<PageTitle>@_item.Title</PageTitle>
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/">Kütüphaneler</a></li>
+        <li class="breadcrumb-item"><a href="libraries/@_item.LibraryId">@_item.LibraryName</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@_item.Title</li>
+    </ol>
+</nav>
+
+<h1 class="h3">@_item.Title @if (_item.Year is { } year) { <span class="text-body-secondary fw-normal">(@year)</span> }</h1>
+<p class="text-body-secondary">@SkeletonFormat.Kind(_item.Kind)</p>
+
+@foreach (var file in _item.Files)
+{
+    <section class="mb-5">
+        @if (file.IsAvailable)
+        {
+            <div class="ratio ratio-16x9 bg-black mb-3">
+                <video controls preload="metadata" src="api/stream/@file.Id" poster="@(_item.BackdropVersion is { } v ? $"api/img/{_item.Id}/backdrop?v={v}" : null)"></video>
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-secondary" role="status">Bu dosyanın bulunduğu kaynak şu anda çevrimdışı.</div>
+        }
+
+        <dl class="row small mb-2">
+            <dt class="col-sm-3">Dosya</dt><dd class="col-sm-9 text-break">@file.RelativePath</dd>
+            <dt class="col-sm-3">Boyut</dt><dd class="col-sm-9">@SkeletonFormat.Size(file.SizeBytes)</dd>
+            <dt class="col-sm-3">Süre</dt><dd class="col-sm-9">@SkeletonFormat.Duration(file.Duration)</dd>
+            <dt class="col-sm-3">Biçim</dt><dd class="col-sm-9">@(file.Container ?? (file.IsProbed ? "—" : "Analiz bekleniyor"))</dd>
+            @if (file.ProbeError is not null)
+            {
+                <dt class="col-sm-3">Analiz hatası</dt><dd class="col-sm-9 text-danger">@file.ProbeError</dd>
+            }
+        </dl>
+
+        @if (file.Streams.Count > 0)
+        {
+            <table class="table table-sm small">
+                <thead>
+                    <tr><th scope="col">Akış</th><th scope="col">Codec</th><th scope="col">Ayrıntı</th><th scope="col">Dil</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var stream in file.Streams)
+                    {
+                        <tr>
+                            <td>@SkeletonFormat.Stream(stream.Type)</td>
+                            <td>@stream.Codec</td>
+                            <td>@Detail(stream)</td>
+                            <td>@(stream.Language ?? "—")@(stream.IsDefault ? " · varsayılan" : null)@(stream.IsForced ? " · zorunlu" : null)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+}
+
+@code {
+    private MediaDetails? _item;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _item = await Media.GetItemAsync(Id, CancellationToken.None);
+        if (_item is null)
+        {
+            Navigation.NotFound();
+        }
+    }
+
+    private static string Detail(StreamDetails stream) => stream.Type switch
+    {
+        MediaStreamType.Video => string.Join(" · ", new[]
+        {
+            stream.Width is { } w && stream.Height is { } h ? $"{w}×{h}" : null,
+            stream.BitDepth is { } bits ? $"{bits}-bit" : null,
+            stream.Hdr != HdrFormat.None ? stream.Hdr.ToString() : null,
+        }.OfType<string>()),
+        MediaStreamType.Audio => stream.Channels is { } channels ? $"{channels} kanal" : string.Empty,
+        MediaStreamType.Subtitle => stream.IsImageSubtitle ? "görüntü tabanlı" : "metin",
+        _ => string.Empty,
+    };
+}
