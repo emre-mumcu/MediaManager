@@ -55,6 +55,7 @@ try
     app.MapStreamEndpoints();
     app.MapProgressEndpoints();
     app.MapCultureEndpoints();
+    app.MapThemeEndpoints();
     app.MapRazorComponents<App>();
 
     app.Logger.LogInformation("Veri dizini: {DataRoot}", paths.Root);

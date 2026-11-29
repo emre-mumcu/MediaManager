@@ -1,11 +1,14 @@
+@using MediaManager.Web.Theming
 @* Uygulama kabuğu. Bütün kaynaklar yereldir (ADR-0003). css/app.css, Styles/app.scss'ten derlenen tek tema katmanıdır
-   (Bootstrap 5.3.9 + "Gece Seansı", ADR-0028). *@
+   (Bootstrap 5.3.9 + "Gece Seansı", ADR-0028). Tema sunucuda çizilir; sistem modu theme-init.js ile ilk boyamadan
+   önce çözülür (ADR-0030). *@
 <!DOCTYPE html>
-<html lang="@CultureInfo.CurrentUICulture.TwoLetterISOLanguageName" data-bs-theme="dark">
+<html lang="@CultureInfo.CurrentUICulture.TwoLetterISOLanguageName" data-bs-theme="@ThemePreference.BootstrapTheme(_theme)" data-mm-theme="@ThemePreference.ToValue(_theme)">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <base href="/" />
+    <script src="@Assets["js/theme-init.js"]"></script>
     <link rel="stylesheet" href="@Assets["css/app.css"]" />
     <link rel="stylesheet" href="@Assets["lib/bootstrap-icons-1.13.2/bootstrap-icons.min.css"]" />
     <HeadOutlet />
@@ -18,3 +21,12 @@
     <script type="module" src="@Assets["js/player-progress.js"]"></script>
 </body>
 </html>
+
+@code {
+    private ThemeMode _theme = ThemePreference.Default;
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    protected override void OnInitialized() => _theme = ThemePreference.Read(HttpContext);
+}

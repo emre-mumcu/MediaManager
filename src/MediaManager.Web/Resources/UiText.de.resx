@@ -18,6 +18,18 @@
   <data name="LanguagePicker.Label" xml:space="preserve">
     <value>Sprache wählen</value>
   </data>
+  <data name="ThemePicker.Dark" xml:space="preserve">
+    <value>Dunkel</value>
+  </data>
+  <data name="ThemePicker.Label" xml:space="preserve">
+    <value>Design wählen</value>
+  </data>
+  <data name="ThemePicker.Light" xml:space="preserve">
+    <value>Hell</value>
+  </data>
+  <data name="ThemePicker.System" xml:space="preserve">
+    <value>System</value>
+  </data>
   <data name="Nav.Home" xml:space="preserve">
     <value>Startseite</value>
   </data>

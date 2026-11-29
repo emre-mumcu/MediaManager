@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-29
 **Güncel faz:** Phase 4 — UI Foundation
-**Güncel adım:** İB 4.3 (tema)
+**Güncel adım:** İB 4.5 (ortak bileşenler, hata sayfaları)
 
 ---
 
@@ -289,8 +289,8 @@ Yok.
 |---|---|---|
 | 4.0 | "Gece Seansı" tasarım maketi (docs/design/) — onay kapısı | ✔ Maket onaylandı (D1–D9, ADR-0028) |
 | 4.1 | Sass hattı, Bootstrap 5.3.9 Sass kaynakları, Bootstrap Icons, Inter | ✔ (cd00140) |
-| 4.2 | Kabuk: sidebar, üst bar, mobil navigasyon | ✔ |
-| 4.3 | Tema: dark/light/sistem, yanıp sönme yok | ☐ |
+| 4.2 | Kabuk: sidebar, üst bar, mobil navigasyon | ✔ (b0fe3a5) |
+| 4.3 | Tema: dark/light/sistem, yanıp sönme yok | ✔ (ADR-0030) |
 | 4.4 | Yerelleştirme altyapısı (tr, en, de) — **4.2'den önce yapıldı** | ✔ (59c7ce3, ADR-0029) |
 | 4.5 | Ortak bileşenler, hata sayfaları | ☐ |
 | 4.6 | Phase 3 sayfalarının yeni tasarımla yeniden yazılması (ADR-0027 kapanır) | ☐ |
@@ -367,6 +367,28 @@ Yok.
   - `LibraryServiceTests` (1): Türkçe sıralama.
 - Test sonucu: 454 test; 453 başarılı, 1 atlandı; 0 uyarı.
 
+### İB 4.3 notları
+
+- Tema tercihi (ADR-0030):
+  - Değerler `dark` (varsayılan), `light`, `system`; `mm.theme` çerezinde (HttpOnly, Lax, 1 yıl).
+  - Koyu ve açık tema sunucuda `data-bs-theme` ile çizilir; sistem modu `wwwroot/js/theme-init.js` ile çözülür (head içinde, eşzamanlı, stil dosyalarından önce).
+  - `POST /theme` ve `ThemePicker` bileşeni üst çubukta.
+  - Çerez yazma ve dönüş adresi denetimi `PreferenceCookies` içinde ortak; `CultureEndpoints` buna taşındı.
+- Tercih Phase 5'te kullanıcı hesabına (Preferences) yazılacak; çerez oturum açmamış istemci için kalır.
+- **Erişilebilirlik düzeltmesi (ADR-0028 Ek):** Onaylı açık tema değerlerinin dört kullanımı AA'yı karşılamıyordu (betikle ölçüldü):
+  - Kehribar düğmede beyaz metin 2,95:1 → koyu mürekkep, 6,2:1.
+  - Kehribarın metin olarak kullanımı 1,7–2,7:1 → yeni `--mm-accent-text` `#8F5F00`, 5,0:1.
+  - Bağlantı rengi 4,4:1 → `#2A62C0`, 5,3:1.
+  - Koyu temadaki bütün çiftler AA'yı geçiyor. Sahne alanları (hero, detay, oynatıcı) açık temada da parlak kehribarı korur.
+- Gerçek tarayıcı doğrulaması (headless Edge, DevTools protokolü):
+  - Açık tema çiziliyor.
+  - Sistem modu + işletim sistemi açık tema: belge `interactive` durumuna geldiğinde `data-bs-theme=light` zaten uygulanmış, yani ilk boyamadan önce.
+  - Enhanced navigation sonrasında değer korunuyor; işletim sistemi tercihi değişince anında koyuya geçiyor.
+  - Seçiciden koyu tema seçimi form ile çalışıyor.
+  - Ekran görüntüleri: açık tema ana sayfa ve kütüphane, 1400 px.
+- Yeni testler: `ThemeTests` (13).
+- Test sonucu: 467 test; 466 başarılı, 1 atlandı; 0 uyarı.
+
 ## Sıradaki adım
 
-İB 4.3: Tema (koyu, açık ve sistem; sayfa açılırken yanıp sönme yok; tercih saklama).
+İB 4.5: Ortak bileşenler (PosterCard, Shelf, ProgressBar, EmptyState, Skeleton, Toast, OfflineBadge) ve hata sayfaları.

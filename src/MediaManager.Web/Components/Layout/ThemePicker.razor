@@ -1,0 +1,41 @@
+@using MediaManager.Web.Endpoints
+@using MediaManager.Web.Theming
+@inject NavigationManager Navigation
+@inject IStringLocalizer<UiText> T
+
+@* Tema seçici (İB 4.3, ADR-0030): koyu, açık, sistem. Dil seçiciyle aynı desen: Bootstrap dropdown içinde
+   POST /theme formu; JavaScript olmadan da çalışır. *@
+<div class="dropdown">
+    <button class="btn btn-sm btn-glass dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"
+            aria-label="@T["ThemePicker.Label"]" title="@T["ThemePicker.Label"]">
+        <i class="bi @ThemePreference.Icon(_current)" aria-hidden="true"></i>
+        <span class="visually-hidden">@T[ThemePreference.LabelKey(_current)]</span>
+    </button>
+    <form method="post" action="@ThemeEndpoints.Route.TrimStart('/')" class="dropdown-menu dropdown-menu-end">
+        <AntiforgeryToken />
+        <input type="hidden" name="returnUrl" value="@_returnUrl" />
+        @foreach (var mode in ThemePreference.Modes)
+        {
+            var isCurrent = mode == _current;
+            <button type="submit" name="theme" value="@ThemePreference.ToValue(mode)"
+                    class="dropdown-item d-flex align-items-center gap-2 @(isCurrent ? "active" : null)" aria-current="@(isCurrent ? "true" : null)">
+                <i class="bi @ThemePreference.Icon(mode)" aria-hidden="true"></i>
+                @T[ThemePreference.LabelKey(mode)]
+            </button>
+        }
+    </form>
+</div>
+
+@code {
+    private ThemeMode _current = ThemePreference.Default;
+    private string _returnUrl = "/";
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        _current = ThemePreference.Read(HttpContext);
+        _returnUrl = "/" + Navigation.ToBaseRelativePath(Navigation.Uri);
+    }
+}

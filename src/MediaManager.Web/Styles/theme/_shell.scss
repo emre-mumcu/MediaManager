@@ -62,7 +62,7 @@
   .bi {
     flex: none;
     font-size: 1.35rem;
-    color: var(--mm-accent);
+    color: var(--mm-accent-text);
   }
 }
 
@@ -221,7 +221,7 @@
       border-radius: var(--mm-radius-sm);
 
       &.active {
-        color: var(--mm-accent);
+        color: var(--mm-accent-text);
       }
     }
 

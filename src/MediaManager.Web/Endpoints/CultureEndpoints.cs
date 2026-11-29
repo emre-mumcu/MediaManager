@@ -13,9 +13,6 @@ internal static class CultureEndpoints
 {
     internal const string Route = "/culture";
 
-    /// <summary>Seçilen dil bir yıl hatırlanır.</summary>
-    private static readonly TimeSpan CookieLifetime = TimeSpan.FromDays(365);
-
     public static IEndpointRouteBuilder MapCultureEndpoints(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapPost(Route, SetCulture);
@@ -34,26 +31,12 @@ internal static class CultureEndpoints
             return Results.BadRequest();
         }
 
-        httpContext.Response.Cookies.Append(
+        PreferenceCookies.Write(
+            httpContext,
+            timeProvider,
             CookieRequestCultureProvider.DefaultCookieName,
-            CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(selected)),
-            new CookieOptions
-            {
-                Path = "/",
-                Expires = timeProvider.GetUtcNow().Add(CookieLifetime),
-                HttpOnly = true,
-                IsEssential = true,
-                SameSite = SameSiteMode.Lax,
-                Secure = httpContext.Request.IsHttps,
-            });
+            CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(selected)));
 
-        return Results.LocalRedirect(IsLocalPath(returnUrl) ? returnUrl : "/");
+        return PreferenceCookies.RedirectBack(returnUrl);
     }
-
-    /// <summary><c>/</c> ile başlayan, <c>//</c> veya <c>/\</c> ile başlamayan ve kontrol karakteri içermeyen yol.</summary>
-    internal static bool IsLocalPath([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] string? url) =>
-        !string.IsNullOrEmpty(url)
-        && url[0] == '/'
-        && (url.Length == 1 || (url[1] != '/' && url[1] != '\\'))
-        && !url.Any(char.IsControl);
 }

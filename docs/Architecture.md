@@ -77,6 +77,7 @@ Tur 2'de kabul edilenler (her biri `docs/adr/` altında ayrı dosya):
 | 0027 | Phase 3 iskelet sayfalarında geçici sabit Türkçe metin (İB 4.6'da biter) | İskelet sayfalar zaten yeniden yazılacak |
 | 0028 | "Gece Seansı" tasarım dili (§8.1) | Onaylı maket: renk, yazı tipi, kart biçimleri, kabuk |
 | 0029 | Yerelleştirme: Türkçe nötr kaynak dili, özellik bazlı `.resx`, çerez tabanlı kültür seçimi (`Accept-Language` yok), `POST /culture` (§8.4) | Varsayılan dil her zaman Türkçe; dil bir kez seçilip hatırlanır |
+| 0030 | Tema tercihi `mm.theme` çerezinde; koyu/açık sunucuda çizilir, sistem modu `theme-init.js` (head, eşzamanlı) ile ilk boyamadan önce çözülür; `POST /theme` | Yanıp sönme yok; JavaScript yalnızca sunucunun bilemeyeceği sistem tercihi için |
 
 ---
 
@@ -159,12 +160,13 @@ MediaManager/
 │     ├─ Logging/                     # LoggingSetup, SensitivePropertyMasker, CorrelationIdMiddleware
 │     ├─ Security/                    # LocalNetworkPolicy, ServerIpv6Prefixes, LocalNetworkOnlyMiddleware, SetupGateMiddleware, ...
 │     ├─ Cli/                         # ResetAdminCommand
-│     ├─ Endpoints/                   # StreamEndpoints, HlsEndpoints, ImageEndpoints, SubtitleEndpoints, ProgressEndpoints, CultureEndpoints
+│     ├─ Endpoints/                   # StreamEndpoints, HlsEndpoints, ImageEndpoints, SubtitleEndpoints, ProgressEndpoints, CultureEndpoints, ThemeEndpoints, PreferenceCookies
 │     ├─ Localization/                # AppCultures, LocalizationSetup, DisplayFormat (ADR-0029)
+│     ├─ Theming/                     # ThemePreference (ADR-0030)
 │     ├─ Components/
 │     │  ├─ App.razor · Routes.razor · _Imports.razor
 │     │  ├─ Pages/Skeleton/           # Phase 3 geçici sayfaları (ADR-0027); İB 4.6'da kaldırılır
-│     │  ├─ Layout/                   # MainLayout (sidebar, üst çubuk, alt gezinme, offcanvas), LibraryNavLinks, LanguagePicker, SidebarState, NavIcons
+│     │  ├─ Layout/                   # MainLayout (sidebar, üst çubuk, alt gezinme, offcanvas), LibraryNavLinks, LanguagePicker, ThemePicker, SidebarState, NavIcons
 │     │  ├─ Shared/                   # PosterCard, Shelf, ProgressBar, EmptyState, OfflineBadge, Toasts
 │     │  ├─ Account/                  # Login, TwoFactor, Register, ForcedPasswordChange, Security, ...
 │     │  ├─ Setup/                    # İlk kurulum sihirbazı
@@ -180,7 +182,7 @@ MediaManager/
 │     │  └─ vendor/bootstrap-5.3.9/   # sabitlenmiş Bootstrap Sass kaynakları (değiştirilmez)
 │     └─ wwwroot/
 │        ├─ css/app.css               # derlenmiş, sıkıştırılmış (git'e girmez)
-│        ├─ js/                       # shell.js (menü daraltma), player-progress.js, theme-init.js, player.js, gallery.js
+│        ├─ js/                       # theme-init.js (sistem teması), shell.js (menü daraltma), player-progress.js, player.js, gallery.js
 │        └─ lib/                      # bootstrap-5.3.9/js, bootstrap-icons-1.13.2/, inter-4.1/, hls.js
 └─ tests/
    ├─ MediaManager.Domain.Tests/
@@ -510,7 +512,7 @@ Bu konseptin görsel maketi İB 4.0'da onaylandı (ADR-0028).
 - Static SSR sayfalarında Bootstrap bileşenleri `data-bs-*` öznitelikleriyle kullanılır. Bootstrap modal, dropdown, collapse ve offcanvas için olay yetkilendirmesi (event delegation) yaptığından, enhanced navigation ile değişen DOM'da da çalışırlar.
 - Başlatma gerektiren bileşenler (tooltip, popover) kullanılmaz. Bunların yerine `title` özniteliği ve Bootstrap'in görünür metin desenleri tercih edilir.
 - Interactive Server bileşenlerinde modal, toast ve dropdown durumu **Blazor tarafından** yönetilir. Bootstrap'in yalnızca CSS sınıfları kullanılır, Bootstrap JS çağrılmaz. Böylece DOM'u iki taraf aynı anda değiştirmez.
-- Tema geçişi: `wwwroot/js/theme-init.js` `<head>` içinde senkron yüklenir (inline script yok, CSP `self` ile uyumlu). Tema çerezden veya localStorage'dan okunup `data-bs-theme` özniteliğine yazılır, böylece sayfa açılırken tema yanıp sönmez.
+- Tema (ADR-0030): Tercih `mm.theme` çerezindedir. Koyu ve açık tema sunucuda `data-bs-theme` olarak çizilir. Sistem modunda `wwwroot/js/theme-init.js` `<head>` içinde eşzamanlı çalışır (inline script yok, CSP `self` ile uyumlu); `prefers-color-scheme` değerini ilk boyamadan önce uygular, değişiklikleri izler ve enhanced navigation sonrasında değeri korur. Böylece sayfa açılırken tema yanıp sönmez.
 - Offcanvas içindeki bağlantılar `data-enhance-nav="false"` ile tam sayfa yüklemesi yapar. Enhanced navigation DOM'u yamadığında Bootstrap'in body'ye eklediği arka plan katmanı ekranda kalabiliyor (İB 4.2).
 - "İçeriğe atla" bağlantısı geçerli sayfanın yolunu içerir (`<base href="/">` nedeniyle). `data-enhance-nav="false"` ile tarayıcının yerel fragment gezinmesine bırakılır, çünkü Blazor yalnızca kaydırır ve odağı taşımaz. Hedef `<main id="main-content" tabindex="-1">` olduğundan odak ana içeriğe geçer (İB 4.2, tarayıcıda doğrulandı).
 - Menü daraltma durumu `mm.sidebar` çerezindedir. Sunucu ilk çizimde sınıfı verir, `shell.js` yalnızca tıklamada sınıfı ve çerezi değiştirir; böylece sayfa açılırken ve enhanced navigation sırasında menü zıplamaz.
@@ -518,7 +520,7 @@ Bu konseptin görsel maketi İB 4.0'da onaylandı (ADR-0028).
 ### 8.4 Erişilebilirlik ve yerelleştirme
 
 - Her sayfada "İçeriğe atla" bağlantısı, görünür odak halkası (buz mavisi), anlamlı `aria-label`'lar ve oynatıcıda tam klavye desteği (Space, ←/→ 10 sn, ↑/↓ ses, F tam ekran, M sessiz, C altyazı).
-- Kontrast: Vurgu rengi metin olarak yalnızca koyu zeminde kullanılır (AA kontrol edilir).
+- Kontrast: Kehribar dolgu (düğme, ilerleme) `--mm-accent`, kehribar metin `--mm-accent-text` kullanır. Açık temada metin tonu koyu kehribar `#8F5F00`'dır; bütün metin çiftleri AA'yı geçer (ADR-0028 Ek).
 - Yerelleştirme (ADR-0029): Özellik bazlı `.resx` dosyaları, `IStringLocalizer<T>`; nötr kaynak dili Türkçe. Kültür sırası: kullanıcı tercihi (İB 5.3) → `.AspNetCore.Culture` çerezi → varsayılan `tr-TR`; tarayıcı dili (`Accept-Language`) kullanılmaz. Dil seçimi `POST /culture` (antiforgery, yalnızca yerel dönüş adresi). Boyut, süre ve tarih gösterimi `DisplayFormat` üzerinden.
 
 ---

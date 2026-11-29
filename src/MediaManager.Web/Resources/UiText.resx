@@ -18,6 +18,18 @@
   <data name="LanguagePicker.Label" xml:space="preserve">
     <value>Dil seçin</value>
   </data>
+  <data name="ThemePicker.Dark" xml:space="preserve">
+    <value>Koyu</value>
+  </data>
+  <data name="ThemePicker.Label" xml:space="preserve">
+    <value>Tema seçin</value>
+  </data>
+  <data name="ThemePicker.Light" xml:space="preserve">
+    <value>Açık</value>
+  </data>
+  <data name="ThemePicker.System" xml:space="preserve">
+    <value>Sistem</value>
+  </data>
   <data name="Nav.Home" xml:space="preserve">
     <value>Ana sayfa</value>
   </data>
