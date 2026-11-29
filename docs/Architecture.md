@@ -82,7 +82,7 @@ Tur 2'de kabul edilenler (her biri `docs/adr/` altında ayrı dosya):
 | Proje | Sorumluluk | Referans verdiği projeler | Paketler |
 |---|---|---|---|
 | **Domain** | Entity'ler, value object'ler, iş kuralları (izleme eşikleri, dosya durumu geçişleri, rol hiyerarşisi), domain exception'lar | — | Yok |
-| **Application** | Use case servisleri, DTO'lar, sözleşmeler (`IMediaDbContext`, `IMediaProbe`, `IFrameExtractor`, `IImageProcessor`, `IJobQueue`, `IClock`, `ICurrentUser` …), dosya adı ayrıştırıcı, oynatma kararı, erişim kuralları, validasyon | Domain | `Microsoft.EntityFrameworkCore` (yalnızca soyutlamalar, ADR-0007) |
+| **Application** | Use case servisleri, DTO'lar, sözleşmeler (`IMediaDbContext`, `IMediaProbe`, `IFrameExtractor`, `IImageProcessor`, `IJobQueue`, `ICurrentUser` …; zaman için .NET'in yerleşik `TimeProvider`'ı kullanılır), dosya adı ayrıştırıcı, oynatma kararı, erişim kuralları, validasyon | Domain | `Microsoft.EntityFrameworkCore` (yalnızca soyutlamalar, ADR-0007) |
 | **Infrastructure** | `MediaDbContext`, EF yapılandırmaları, migration'lar, SQLite ayarları (pragma, collation), Identity store, FFmpeg/FFprobe süreç yönetimi, SkiaSharp, EXIF, FTS5 arama, job kuyrukları ve worker'lar, dosya sistemi izleme, backup, sertifika üretimi | Application, Domain | EF Core Sqlite, Identity EF, SkiaSharp, MetadataExtractor, System.IO.Hashing, QRCoder |
 | **Web** | Host, `Program.cs`, DI kompozisyonu, middleware, Blazor bileşenleri, Minimal API endpoint'leri, kimlik doğrulama/yetkilendirme yapılandırması, yerelleştirme kaynakları, Sass tema katmanı, statik JS, CLI komutları, port seçimi | Application, Infrastructure (yalnızca DI kaydı için) | Serilog.AspNetCore, Serilog.Sinks.File, AspNetCore.SassCompiler, Hosting.WindowsServices |
 
@@ -118,9 +118,10 @@ MediaManager/
 │  │  ├─ Photos/                      # PhotoMetadata
 │  │  ├─ Playback/                    # UserItemData, PlaybackSession, WatchProgressPolicy
 │  │  ├─ Access/                      # UserLibraryAccess, Invitation, Roles (sabitler)
-│  │  └─ System/                      # BackgroundJob, ScanIssue, AuditEntry, Notification, BackupRecord, ServerSetting
+│  │  └─ Operations/                  # BackgroundJob, ScanIssue, AuditEntry, Notification, BackupRecord, ServerSetting
+│  │                                  # ("System" adı .NET'in System namespace'ini gölgeleyeceği için kullanılmadı)
 │  ├─ MediaManager.Application/
-│  │  ├─ Abstractions/                # AppPaths, IMediaDbContext, IClock, ICurrentUser, IJobQueue, ...
+│  │  ├─ Abstractions/                # AppPaths, IMediaDbContext, ICurrentUser, IJobQueue, ... (zaman: .NET TimeProvider)
 │  │  ├─ Access/                      # AccessibleItems, LibraryAccessService, ParentalFilter
 │  │  ├─ Libraries/                   # LibraryService, MediaSourceService
 │  │  ├─ Scanning/                    # ScanPlanner, Naming/ (MovieNameParser, EpisodeNameParser, ...)

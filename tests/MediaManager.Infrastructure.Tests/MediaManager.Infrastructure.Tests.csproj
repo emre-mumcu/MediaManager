@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\MediaManager.Infrastructure\MediaManager.Infrastructure.csproj" />
+    <ProjectReference Include="..\MediaManager.Testing\MediaManager.Testing.csproj" />
   </ItemGroup>
 
 </Project>

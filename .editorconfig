@@ -57,6 +57,10 @@ dotnet_naming_symbols.private_fields.applicable_accessibilities = private
 dotnet_naming_style.underscore_camel.required_prefix = _
 dotnet_naming_style.underscore_camel.capitalization = camel_case
 
+[src/**/Migrations/*.cs]
+# EF Core'un ürettiği migration dosyaları elle düzenlenmez; analizörler üretilmiş kodu denetlemez.
+generated_code = true
+
 [tests/**.cs]
 # Test adlarında alt çizgi serbest.
 dotnet_diagnostic.CA1707.severity = none

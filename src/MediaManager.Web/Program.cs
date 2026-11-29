@@ -1,3 +1,5 @@
+using MediaManager.Infrastructure;
+using MediaManager.Infrastructure.Persistence;
 using MediaManager.Web.Hosting;
 using MediaManager.Web.Logging;
 using MediaManager.Web.Security;
@@ -14,8 +16,14 @@ try
     var portSelection = builder.ConfigureMediaManagerKestrel();
 
     builder.Services.AddLocalNetworkRestriction();
+    builder.Services.AddMediaManagerInfrastructure(paths);
 
     var app = builder.Build();
+
+    await using (var scope = app.Services.CreateAsyncScope())
+    {
+        await scope.ServiceProvider.GetRequiredService<DatabaseMigrator>().MigrateAsync(app.Lifetime.ApplicationStopping);
+    }
 
     // Sıra: korelasyon kimliği → istek logu → yerel ağ kısıtı (reddedilen istekler de loglanır).
     app.UseMiddleware<CorrelationIdMiddleware>();

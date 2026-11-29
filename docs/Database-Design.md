@@ -424,8 +424,8 @@ Probe ve Artwork gibi dosya bazlı çok sayıdaki küçük iş için ayrı satı
 |---|---|---|
 | Id | Guid | PK |
 | Timestamp | DateTime | |
-| UserId | Guid? | FK (SetNull); CLI işlemlerinde null + `Actor = "cli"` |
-| Actor | TEXT(50) | user / system / cli |
+| UserId | Guid? | FK (SetNull); CLI işlemlerinde null + `Actor = Cli` |
+| Actor | int | User=1, System=2, Cli=3 |
 | Action | TEXT(100) | ör. `user.password.reset`, `auth.login.failed`, `library.deleted` |
 | TargetType / TargetId | TEXT(50)? / TEXT(64)? | |
 | IpAddress | TEXT(45)? | |

@@ -13,7 +13,19 @@ Uygulama tamamen çevrimdışı çalışır (ADR-0003). Uygulama projelerinin (`
 | Serilog.AspNetCore | 11.0.0 | Apache-2.0 | Web | 2.2 | Loglama, istek logu |
 | Serilog.Sinks.File | 7.0.0 | Apache-2.0 | Web | 2.2 | Dosyaya log, rotasyon |
 
-Dolaylı bağımlılıklar: `Serilog` 4.4.0, `Serilog.Extensions.Hosting` 11.0.0, `Serilog.Extensions.Logging` 11.0.0, `Serilog.Settings.Configuration` 11.0.0, `Serilog.Formatting.Compact` 3.0.0, `Serilog.Sinks.Console` 6.1.1, `Serilog.Sinks.Debug` 3.0.0 (hepsi Apache-2.0), `Microsoft.Extensions.DependencyModel` 11.0.0 (MIT). Hiçbiri ağ bağlantısı kurmaz.
+| Microsoft.EntityFrameworkCore | 11.0.0 | MIT | Application | 2.4 | EF Core soyutlamaları (ADR-0007) |
+| Microsoft.EntityFrameworkCore.Sqlite | 11.0.0 | MIT | Infrastructure | 2.4 | SQLite provider |
+| Microsoft.EntityFrameworkCore.Design | 11.0.0 | MIT | Infrastructure (`PrivateAssets=all`) | 2.4 | Yalnızca migration üretimi; yayına girmez |
+
+EF Core dolaylı bağımlılıkları: `Microsoft.EntityFrameworkCore.{Abstractions, Analyzers, Relational, Sqlite.Core}` 11.0.0, `Microsoft.Data.Sqlite.Core` 11.0.0, `Microsoft.Extensions.{Caching.Memory, DependencyInjection, Logging, DependencyModel}` 11.0.0 (MIT), `SQLitePCLRaw.{bundle_e_sqlite3, config.e_sqlite3, core, provider.e_sqlite3}` 3.0.5 (Apache-2.0), **SQLite** 3.53.4 native kütüphane (public domain; FTS5 dahil). Design paketinin derleme zamanı bağımlılıkları (Microsoft.CodeAnalysis.*, Microsoft.Build.Framework, Humanizer.Core, Mono.TextTemplating, System.Composition.* vb., hepsi MIT) uygulamaya dahil edilmez.
+
+Serilog dolaylı bağımlılıkları: `Serilog` 4.4.0, `Serilog.Extensions.Hosting` 11.0.0, `Serilog.Extensions.Logging` 11.0.0, `Serilog.Settings.Configuration` 11.0.0, `Serilog.Formatting.Compact` 3.0.0, `Serilog.Sinks.Console` 6.1.1, `Serilog.Sinks.Debug` 3.0.0 (hepsi Apache-2.0), `Microsoft.Extensions.DependencyModel` 11.0.0 (MIT). Hiçbiri ağ bağlantısı kurmaz.
+
+## Geliştirme araçları
+
+| Araç | Sürüm | Lisans | Kurulum | Amaç |
+|---|---|---|---|---|
+| dotnet-ef | 11.0.0 | MIT | Global .NET aracı (kullanıcı onayıyla, 2026-11-29) | Migration üretimi |
 
 ## Test araçları (tests/) — yalnızca geliştirme
 

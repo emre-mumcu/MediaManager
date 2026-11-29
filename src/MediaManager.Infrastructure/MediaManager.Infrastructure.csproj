@@ -4,4 +4,15 @@
     <ProjectReference Include="..\MediaManager.Application\MediaManager.Application.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <!-- Yalnızca migration üretimi için (dotnet ef); yayına girmez. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="MediaManager.Infrastructure.Tests" />
+    <InternalsVisibleTo Include="MediaManager.Testing" />
+  </ItemGroup>
+
 </Project>

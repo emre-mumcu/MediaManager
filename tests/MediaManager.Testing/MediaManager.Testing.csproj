@@ -1,6 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Yalnızca test projelerinin referans verdiği yardımcılar (K1).
-       Sentetik medya üretici, geçici SQLite ve WebApplicationFactory tabanı İB 2.6'da eklenir. -->
+  <!-- Yalnızca test projelerinin referans verdiği yardımcılar (K1). -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MediaManager.Infrastructure\MediaManager.Infrastructure.csproj" />
+  </ItemGroup>
 
 </Project>

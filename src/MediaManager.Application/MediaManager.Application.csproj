@@ -4,4 +4,9 @@
     <ProjectReference Include="..\MediaManager.Domain\MediaManager.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Yalnızca EF Core soyutlamaları; SQLite provider Infrastructure'dadır (ADR-0007). -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+  </ItemGroup>
+
 </Project>

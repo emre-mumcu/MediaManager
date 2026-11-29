@@ -112,8 +112,8 @@ Yok.
 | 2.1 | Solution iskeleti, build ayarları, paket yönetimi, projeler | ✔ Build 0 uyarı, 9/9 test |
 | 2.2 | Hosting: veri dizinleri, yapılandırma, Serilog | ✔ Build 0 uyarı, 36/36 test, çalıştırma doğrulandı |
 | 2.3 | PortSelector, loopback dinleme, LocalNetworkOnlyMiddleware | ✔ Build 0 uyarı, 85/85 test, çalıştırma doğrulandı |
-| 2.4 | Persistence: DbContext, interceptor, collation, ilk migration | Devam ediyor |
-| 2.5 | Data Protection, FFmpeg locator/NVENC, Job Object, health checks | ☐ |
+| 2.4 | Persistence: DbContext, interceptor, collation, ilk migration | ✔ Build 0 uyarı, 126/126 test, çalıştırma doğrulandı |
+| 2.5 | Data Protection, FFmpeg locator/NVENC, Job Object, health checks | Devam ediyor |
 | 2.6 | MediaManager.Testing, Third-Party-Licenses, Development-Guide | ☐ |
 
 ### İB 2.1 notları
@@ -140,6 +140,21 @@ Yok.
 - `LocalNetworkPolicy`: özel IPv4, IPv4 link-local, IPv6 loopback/ULA/link-local, sunucunun kendi global IPv6 önekleri (yalnızca /48 ve daha dar). `RemoteIpAddress` boşsa reddeder; bu nedenle İB 2.6'daki `WebApplicationFactory` tabanı test isteklerine loopback adresi atamalıdır.
 - Çalıştırma doğrulaması: yalnızca `127.0.0.1:11977` ve `[::1]:11977` dinlendi; ikinci örnek 12977'ye geçip uyarı logladı; sabit ve dolu port açık bir hata mesajıyla süreci sonlandırdı.
 
+### İB 2.4 notları
+
+- Veritabanı: `{Data}\mediamanager.db` (WAL). Her bağlantıda pragma'lar ve `MM_TR` collation (`SqliteConnectionSetupInterceptor`).
+- İlk migration: `P2_4_SystemTables` (ServerSetting, BackgroundJob, AuditLog). Kullanıcı FK'leri (RequestedByUserId, UserId) Identity ile İB 5.1'de eklenecek.
+- Migration komutu: `dotnet ef migrations add <Ad> --project src\MediaManager.Infrastructure --startup-project src\MediaManager.Infrastructure --output-dir Persistence\Migrations` (design-time factory web host'unu başlatmaz). Migration dosyaları `.editorconfig`'de üretilmiş kod olarak işaretli.
+- `dotnet-ef` 11.0.0 **global araç** olarak kuruldu (kullanıcı onayıyla).
+- Plandan sapmalar:
+  - `IClock` yerine .NET `TimeProvider` (gereksiz soyutlama yok).
+  - `IDbWriteGate` Phase 3'e kaldırıldı (ilk toplu yazan iş orada).
+  - Domain klasörü `System/` yerine `Operations/` (namespace gölgeleme).
+  - `AuditLog.Actor` TEXT yerine int enum.
+  - `TestDatabase` ve `TemporaryDirectory` yardımcıları İB 2.6 yerine bu birimde `MediaManager.Testing`'e eklendi.
+- Testlerde async çağrılara `TestContext.Current.CancellationToken` verilir (xUnit1051 derlemede zorunlu).
+- Çalıştırma doğrulaması: ilk açılışta migration uygulandı; ikinci açılışta "şema güncel", gereksiz yedek alınmadı. Migration öncesi yedek senaryosu entegrasyon testiyle doğrulandı.
+
 ## Sıradaki adım
 
-İB 2.4 (Persistence: DbContext, interceptor, collation, ilk migration).
+İB 2.5 (Data Protection, FFmpeg locator/NVENC, Job Object, health checks).
