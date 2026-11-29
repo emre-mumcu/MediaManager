@@ -4,7 +4,6 @@
     "MediaManager": {
       "commandName": "Project",
       "launchBrowser": false,
-      "applicationUrl": "http://127.0.0.1:11977",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
       }

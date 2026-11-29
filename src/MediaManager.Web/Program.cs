@@ -1,5 +1,6 @@
 using MediaManager.Web.Hosting;
 using MediaManager.Web.Logging;
+using MediaManager.Web.Security;
 using Serilog;
 
 Log.Logger = LoggingSetup.CreateBootstrapLogger();
@@ -10,15 +11,25 @@ try
 
     var paths = builder.AddMediaManagerPaths();
     builder.AddMediaManagerLogging(paths);
+    var portSelection = builder.ConfigureMediaManagerKestrel();
 
-    // İB 2.3: port seçimi, loopback dinleme ve yerel ağ kısıtı burada eklenecek.
+    builder.Services.AddLocalNetworkRestriction();
 
     var app = builder.Build();
 
+    // Sıra: korelasyon kimliği → istek logu → yerel ağ kısıtı (reddedilen istekler de loglanır).
     app.UseMiddleware<CorrelationIdMiddleware>();
     app.UseSerilogRequestLogging();
+    app.UseMiddleware<LocalNetworkOnlyMiddleware>();
 
     app.Logger.LogInformation("Veri dizini: {DataRoot}", paths.Root);
+    if (portSelection.IsFallback)
+    {
+        app.Logger.LogWarning(
+            "Varsayılan port {DefaultPort} kullanımda; {Port} portu seçildi",
+            PortSelector.DefaultPort,
+            portSelection.Port);
+    }
 
     await app.RunAsync();
 }

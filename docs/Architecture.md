@@ -17,7 +17,8 @@ Tek bir ASP.NET Core 11 süreci (process) olarak çalışan, katmanlı bir monol
      │  HTTPS :11977 (yalnızca loopback + özel ağ IP'leri)
      ▼
 ┌──────────────────────── MediaManager.Web ────────────────────────┐
-│ Middleware: LocalNetworkOnly → SetupGate → Auth → RateLimit      │
+│ Middleware: CorrelationId → RequestLog → LocalNetworkOnly →      │
+│             SetupGate → Auth → RateLimit                         │
 │ Blazor Web App (Static SSR + Interactive Server adaları)         │
 │ Minimal API: /api/stream, /api/hls, /api/img, /api/subs, ...     │
 │ CLI: reset-admin                                                 │
@@ -147,10 +148,10 @@ MediaManager/
 │  │  └─ Security/                    # CertificateGenerator, DataProtection yapılandırması
 │  └─ MediaManager.Web/
 │     ├─ Program.cs
-│     ├─ Hosting/                     # StorageOptions, AppPathsResolver, LocalSettings, HostingSetup, PortSelector, KestrelSetup, WindowsServiceSetup
+│     ├─ Hosting/                     # StorageOptions, AppPathsResolver, LocalSettings, HostingSetup, NetworkOptions, PortSelector, TcpPortProbe, KestrelSetup, WindowsServiceSetup
 │     ├─ Logging/                     # LoggingSetup, SensitivePropertyMasker, CorrelationIdMiddleware
+│     ├─ Security/                    # LocalNetworkPolicy, ServerIpv6Prefixes, LocalNetworkOnlyMiddleware, SetupGateMiddleware, ...
 │     ├─ Cli/                         # ResetAdminCommand
-│     ├─ Middleware/                  # LocalNetworkOnlyMiddleware, SetupGateMiddleware
 │     ├─ Endpoints/                   # StreamEndpoints, HlsEndpoints, ImageEndpoints, SubtitleEndpoints, ProgressEndpoints
 │     ├─ Components/
 │     │  ├─ App.razor · Routes.razor · _Imports.razor
@@ -439,7 +440,7 @@ Ayrıca:
 4. Migration öncesi otomatik backup alınır (bekleyen migration varsa), ardından migration uygulanır.
 5. **PortSelector:** Port yapılandırmada sabitlenmişse yalnızca o port denenir. Sabitlenmemişse 11977, 12977, … 19977 sırasıyla `TcpListener` ile denenir ve ilk boş port seçilir. Kestrel o porta bağlanır. Seçilen port log, konsol ve Server Information sayfasında gösterilir.
 6. **Dinleme adresi:** Phase 2–4'te yalnızca `127.0.0.1` ve `::1`, HTTP. Phase 5'ten sonra `0.0.0.0` ve `::`, HTTPS.
-7. **`LocalNetworkOnlyMiddleware`:** Pipeline'ın ilk adımıdır. `RemoteIpAddress` (IPv4-mapped IPv6 normalize edilerek) loopback, özel ağ aralığı veya sunucunun kendi arayüzleriyle aynı IPv6 önekinde değilse 403 döner ve olay loglanır (Risks.md S4). `X-Forwarded-For` başlığı dikkate alınmaz (reverse proxy yok).
+7. **`LocalNetworkOnlyMiddleware`:** Pipeline'da CorrelationId ve istek logundan hemen sonra gelir (reddedilen istekler de loglansın diye); diğer bütün adımlardan öncedir. `RemoteIpAddress` (IPv4-mapped IPv6 normalize edilerek) loopback, özel ağ aralığı veya sunucunun kendi arayüzleriyle aynı IPv6 önekinde değilse 403 döner ve olay loglanır (Risks.md S4). `X-Forwarded-For` başlığı dikkate alınmaz (reverse proxy yok).
 8. FFmpeg bulunur (`FfmpegLocator`: önce yapılandırılmış yol, sonra PATH) ve sürüm ile NVENC kontrol edilir (sonuç health check'e yansır).
 9. Arka plan servisleri başlatılır: kesilen işler kurtarılır, `Transcoding\` temizlenir.
 

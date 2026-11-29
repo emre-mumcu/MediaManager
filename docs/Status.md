@@ -111,8 +111,8 @@ Yok.
 |---|---|---|
 | 2.1 | Solution iskeleti, build ayarları, paket yönetimi, projeler | ✔ Build 0 uyarı, 9/9 test |
 | 2.2 | Hosting: veri dizinleri, yapılandırma, Serilog | ✔ Build 0 uyarı, 36/36 test, çalıştırma doğrulandı |
-| 2.3 | PortSelector, loopback dinleme, LocalNetworkOnlyMiddleware | Devam ediyor |
-| 2.4 | Persistence: DbContext, interceptor, collation, ilk migration | ☐ |
+| 2.3 | PortSelector, loopback dinleme, LocalNetworkOnlyMiddleware | ✔ Build 0 uyarı, 85/85 test, çalıştırma doğrulandı |
+| 2.4 | Persistence: DbContext, interceptor, collation, ilk migration | Devam ediyor |
 | 2.5 | Data Protection, FFmpeg locator/NVENC, Job Object, health checks | ☐ |
 | 2.6 | MediaManager.Testing, Third-Party-Licenses, Development-Guide | ☐ |
 
@@ -133,6 +133,13 @@ Yok.
 - `launchSettings.json`: `dotnet run` Development ortamında `http://127.0.0.1:11977` üzerinde çalışır (İB 2.3'te PortSelector ile değiştirilecek).
 - Çalıştırma doğrulaması: `C:\ProgramData\MediaManager-Dev\{Data,Cache,Uploads,Transcoding,Backups,Logs}` oluştu; log satırlarında korelasyon kimliği var.
 
+### İB 2.3 notları
+
+- Yapılandırma anahtarı: `MediaManager:Network:Port` (boş = otomatik 11977 → … → 19977; dolu = sabit, doluysa hata).
+- Dinleme: yalnızca `127.0.0.1` ve `::1` (Phase 5'e kadar). `launchSettings.json`'daki `applicationUrl` kaldırıldı; adresi Kestrel yapılandırması belirler.
+- `LocalNetworkPolicy`: özel IPv4, IPv4 link-local, IPv6 loopback/ULA/link-local, sunucunun kendi global IPv6 önekleri (yalnızca /48 ve daha dar). `RemoteIpAddress` boşsa reddeder; bu nedenle İB 2.6'daki `WebApplicationFactory` tabanı test isteklerine loopback adresi atamalıdır.
+- Çalıştırma doğrulaması: yalnızca `127.0.0.1:11977` ve `[::1]:11977` dinlendi; ikinci örnek 12977'ye geçip uyarı logladı; sabit ve dolu port açık bir hata mesajıyla süreci sonlandırdı.
+
 ## Sıradaki adım
 
-İB 2.3 (PortSelector, loopback dinleme, LocalNetworkOnlyMiddleware).
+İB 2.4 (Persistence: DbContext, interceptor, collation, ilk migration).
