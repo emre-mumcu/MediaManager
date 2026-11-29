@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="tr" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Gece Seansı — Ana sayfa (maket)</title>
+  <link rel="stylesheet" href="../../../src/MediaManager.Web/wwwroot/lib/bootstrap-5.3.9/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="mockup.css" />
+  <script src="theme.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="d-none">
+  <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></symbol>
+  <symbol id="i-tv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 21h8M9 2l3 4 3-4"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></symbol>
+  <symbol id="i-photo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 20s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.5-7 10-7 10z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+</svg>
+
+<div class="mm-shell">
+  <nav class="mm-sidebar" aria-label="Ana gezinme">
+    <a class="mm-brand" href="index.html">Media<span>Manager</span></a>
+    <a class="mm-nav-link active" href="index.html"><svg><use href="#i-home"/></svg>Ana sayfa</a>
+    <a class="mm-nav-link" href="#"><svg><use href="#i-search"/></svg>Ara</a>
+    <a class="mm-nav-link" href="#"><svg><use href="#i-heart"/></svg>Listem</a>
+    <div class="mm-nav-section">Kütüphaneler</div>
+    <a class="mm-nav-link" href="detail.html"><svg><use href="#i-film"/></svg>Filmler</a>
+    <a class="mm-nav-link" href="#"><svg><use href="#i-tv"/></svg>Diziler</a>
+    <a class="mm-nav-link" href="#"><svg><use href="#i-video"/></svg>Klipler</a>
+    <a class="mm-nav-link" href="gallery.html"><svg><use href="#i-photo"/></svg>Aile Fotoğrafları</a>
+    <div class="mt-auto"></div>
+    <a class="mm-nav-link" href="admin.html"><svg><use href="#i-gear"/></svg>Yönetim</a>
+  </nav>
+
+  <div class="mm-main">
+    <header class="mm-topbar">
+      <div class="mm-search-wrap">
+        <svg><use href="#i-search"/></svg>
+        <input class="form-control mm-search" type="search" placeholder="Film, dizi, kişi veya fotoğraf ara" aria-label="Ara" />
+      </div>
+      <div class="mm-avatar" aria-label="Profil menüsü">E</div>
+    </header>
+
+    <main class="mm-content">
+      <section class="mm-hero" aria-label="Öne çıkan">
+        <div class="mm-backdrop ph-hero"></div>
+        <div class="mm-hero-body">
+          <div class="mm-eyebrow mb-2">Kaldığın yerden devam et</div>
+          <h1 class="display-5 mb-2">Babam ve Oğlum</h1>
+          <div class="mm-meta-row mb-3 text-white-50">
+            <span>2005</span><span>1 sa 48 dk</span><span class="mm-badge-quality">4K</span><span class="mm-badge-quality">HDR10</span><span class="mm-badge-quality">5.1</span>
+          </div>
+          <p class="text-white-50 mb-4">Kalan süre 42 dk · Türkçe ses · Türkçe altyazı</p>
+          <div class="d-flex gap-2">
+            <a class="btn btn-mm btn-lg rounded-pill px-4 d-inline-flex align-items-center gap-2" href="player.html"><svg width="18" height="18"><use href="#i-play"/></svg>Devam et</a>
+            <a class="btn btn-glass btn-lg rounded-pill px-4 d-inline-flex align-items-center gap-2" href="detail.html"><svg width="18" height="18"><use href="#i-info"/></svg>Ayrıntılar</a>
+          </div>
+        </div>
+      </section>
+
+      <div class="mm-shelf-head"><h2>Devam Et</h2></div>
+      <div class="mm-shelf thumbs">
+        <a class="mm-thumb" href="player.html"><div class="mm-art"><div class="ph ph-hero"></div><div class="mm-play-overlay"><span><svg width="20" height="20"><use href="#i-play"/></svg></span></div><div class="mm-progress" style="--mm-progress: 61%"></div></div><div class="mm-card-title">Babam ve Oğlum</div><div class="mm-card-meta">42 dk kaldı</div></a>
+        <a class="mm-thumb" href="#"><div class="mm-art"><div class="ph ph-2"></div><div class="mm-play-overlay"><span><svg width="20" height="20"><use href="#i-play"/></svg></span></div><div class="mm-progress" style="--mm-progress: 28%"></div></div><div class="mm-card-title">Kuzey Rüzgârı · S2 B4</div><div class="mm-card-meta">31 dk kaldı</div></a>
+        <a class="mm-thumb" href="#"><div class="mm-art"><div class="ph ph-6"></div><div class="mm-play-overlay"><span><svg width="20" height="20"><use href="#i-play"/></svg></span></div><div class="mm-progress" style="--mm-progress: 45%"></div></div><div class="mm-card-title">Wrecking Ball</div><div class="mm-card-meta">2 dk kaldı</div></a>
+        <a class="mm-thumb" href="#"><div class="mm-art"><div class="ph ph-4"></div><div class="mm-play-overlay"><span><svg width="20" height="20"><use href="#i-play"/></svg></span></div><div class="mm-progress" style="--mm-progress: 12%"></div></div><div class="mm-card-title">Doğum Günü 2019</div><div class="mm-card-meta">18 dk kaldı</div></a>
+        <a class="mm-thumb" href="#"><div class="mm-art"><div class="ph ph-7"></div><div class="mm-progress" style="--mm-progress: 80%"></div></div><div class="mm-card-title">Mavi Yolculuk</div><div class="mm-card-meta">9 dk kaldı</div></a>
+      </div>
+
+      <div class="mm-shelf-head"><h2>Son Eklenen Filmler</h2><a href="#">Tümü</a></div>
+      <div class="mm-shelf posters">
+        <a class="mm-poster" href="detail.html"><div class="mm-art"><div class="ph ph-1">Eşkıya</div></div><div class="mm-card-title">Eşkıya</div><div class="mm-card-meta">1996</div></a>
+        <a class="mm-poster" href="detail.html"><div class="mm-art"><div class="ph ph-3">Işıklar Sönmesin</div></div><div class="mm-card-title">Işıklar Sönmesin</div><div class="mm-card-meta">1996</div></a>
+        <a class="mm-poster" href="detail.html"><div class="mm-art"><div class="ph ph-5">Ölümlü Dünya</div></div><div class="mm-card-title">Ölümlü Dünya</div><div class="mm-card-meta">2018</div></a>
+        <a class="mm-poster mm-offline" href="detail.html"><div class="mm-art"><span class="mm-offline-badge">Çevrimdışı</span><div class="ph ph-2">Çiçek Abbas</div></div><div class="mm-card-title">Çiçek Abbas</div><div class="mm-card-meta">1982 · USB disk bağlı değil</div></a>
+        <a class="mm-poster" href="detail.html"><div class="mm-art"><div class="ph ph-8">Şaban Oğlu Şaban</div></div><div class="mm-card-title">Şaban Oğlu Şaban</div><div class="mm-card-meta">1977</div></a>
+        <a class="mm-poster" href="detail.html"><div class="mm-art"><div class="ph ph-6">Üç Harfliler</div></div><div class="mm-card-title">Üç Harfliler</div><div class="mm-card-meta">2010</div></a>
+        <a class="mm-poster" href="detail.html"><div class="mm-art"><div class="ph ph-7">Dağ</div></div><div class="mm-card-title">Dağ</div><div class="mm-card-meta">2012</div></a>
+        <a class="mm-poster" href="detail.html"><div class="mm-art"><div class="ph ph-4">İnek Şaban</div></div><div class="mm-card-title">İnek Şaban</div><div class="mm-card-meta">1978</div></a>
+      </div>
+
+      <div class="mm-shelf-head"><h2>Klipler ve Kişisel Videolar</h2><a href="#">Tümü</a></div>
+      <div class="mm-shelf thumbs">
+        <a class="mm-thumb" href="#"><div class="mm-art"><div class="ph ph-5"></div><div class="mm-play-overlay"><span><svg width="20" height="20"><use href="#i-play"/></svg></span></div></div><div class="mm-card-title">The Wellerman (Gingertail Cover)</div><div class="mm-card-meta">3:12</div></a>
+        <a class="mm-thumb" href="#"><div class="mm-art"><div class="ph ph-3"></div><div class="mm-play-overlay"><span><svg width="20" height="20"><use href="#i-play"/></svg></span></div></div><div class="mm-card-title">Hileli</div><div class="mm-card-meta">3:44</div></a>
+        <a class="mm-thumb" href="#"><div class="mm-art"><div class="ph ph-2"></div><div class="mm-play-overlay"><span><svg width="20" height="20"><use href="#i-play"/></svg></span></div></div><div class="mm-card-title">Despacito</div><div class="mm-card-meta">4:41</div></a>
+        <a class="mm-thumb" href="#"><div class="mm-art"><div class="ph ph-1"></div><div class="mm-play-overlay"><span><svg width="20" height="20"><use href="#i-play"/></svg></span></div></div><div class="mm-card-title">Tatil 2024 — Kaş</div><div class="mm-card-meta">12:05</div></a>
+      </div>
+
+      <div class="mm-shelf-head"><h2>Bu Gün Geçmişte</h2><a href="gallery.html">Galeriye git</a></div>
+      <div class="mm-shelf squares">
+        <a class="mm-square" href="gallery.html"><div class="mm-art"><div class="ph ph-4"></div></div><div class="mm-card-meta mt-1">29 Kasım 2019</div></a>
+        <a class="mm-square" href="gallery.html"><div class="mm-art"><div class="ph ph-8"></div></div><div class="mm-card-meta mt-1">29 Kasım 2019</div></a>
+        <a class="mm-square" href="gallery.html"><div class="mm-art"><div class="ph ph-1"></div></div><div class="mm-card-meta mt-1">29 Kasım 2016</div></a>
+        <a class="mm-square" href="gallery.html"><div class="mm-art"><div class="ph ph-7"></div></div><div class="mm-card-meta mt-1">29 Kasım 2016</div></a>
+        <a class="mm-square" href="gallery.html"><div class="mm-art"><div class="ph ph-5"></div></div><div class="mm-card-meta mt-1">29 Kasım 2013</div></a>
+        <a class="mm-square" href="gallery.html"><div class="mm-art"><div class="ph ph-3"></div></div><div class="mm-card-meta mt-1">29 Kasım 2013</div></a>
+      </div>
+    </main>
+  </div>
+
+  <nav class="mm-bottom-nav" aria-label="Alt gezinme">
+    <a class="active" href="index.html"><svg><use href="#i-home"/></svg>Ana sayfa</a>
+    <a href="#"><svg><use href="#i-search"/></svg>Ara</a>
+    <a href="#"><svg><use href="#i-film"/></svg>Kütüphane</a>
+    <a href="gallery.html"><svg><use href="#i-photo"/></svg>Fotoğraflar</a>
+    <a href="#"><svg><use href="#i-heart"/></svg>Listem</a>
+  </nav>
+</div>
+
+<div class="mockup-switcher" aria-hidden="true">
+  <a href="index.html">Ana sayfa</a><a href="detail.html">Detay</a><a href="player.html">Oynatıcı</a><a href="gallery.html">Galeri</a><a href="admin.html">Yönetim</a><a href="?theme=light">Açık</a><a href="?">Koyu</a>
+</div>
+</body>
+</html>

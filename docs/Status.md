@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-29
 **Güncel faz:** Phase 4 — UI Foundation
-**Güncel adım:** İB 4.0 (tasarım maketi — onay kapısı)
+**Güncel adım:** İB 4.1 (Sass tema hattı, yerel ikon ve yazı tipi)
 
 ---
 
@@ -285,8 +285,8 @@ Yok.
 
 | İB | İçerik | Durum |
 |---|---|---|
-| 4.0 | "Gece Seansı" tasarım maketi (docs/design/) — onay kapısı | Devam ediyor |
-| 4.1 | Sass hattı, Bootstrap 5.3.9 Sass kaynakları, Bootstrap Icons, Inter | ☐ |
+| 4.0 | "Gece Seansı" tasarım maketi (docs/design/) — onay kapısı | ✔ Maket onaylandı (D1–D9, ADR-0028) |
+| 4.1 | Sass hattı, Bootstrap 5.3.9 Sass kaynakları, Bootstrap Icons, Inter | Devam ediyor |
 | 4.2 | Kabuk: sidebar, üst bar, mobil navigasyon | ☐ |
 | 4.3 | Tema: dark/light/sistem, yanıp sönme yok | ☐ |
 | 4.4 | Yerelleştirme altyapısı (tr, en, de) | ☐ |
@@ -295,4 +295,4 @@ Yok.
 
 ## Sıradaki adım
 
-İB 4.0: tasarım maketi hazırlanır ve kullanıcının onayına sunulur. Onaydan önce arayüz kodu yazılmaz.
+İB 4.1: Sass tema hattı. Kullanıcı Bootstrap 5.3.9 Sass kaynakları, Bootstrap Icons ve Inter'in indirilmesini onayladı (2026-11-29).

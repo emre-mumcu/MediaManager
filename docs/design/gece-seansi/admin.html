@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="tr" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Gece Seansı — Yönetim (maket)</title>
+  <link rel="stylesheet" href="../../../src/MediaManager.Web/wwwroot/lib/bootstrap-5.3.9/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="mockup.css" />
+  <script src="theme.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="d-none">
+  <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 7M18 14a6 6 0 013.5 6"/></symbol>
+  <symbol id="i-disk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="17" cy="12" r="1" fill="currentColor"/></symbol>
+  <symbol id="i-jobs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h6"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/></symbol>
+  <symbol id="i-backup" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 12a8 8 0 1014 5"/><path d="M4 5v7h7"/></symbol>
+</svg>
+
+<div class="mm-shell">
+  <nav class="mm-sidebar" aria-label="Yönetim gezinmesi">
+    <a class="mm-brand" href="index.html">Media<span>Manager</span></a>
+    <a class="mm-nav-link" href="index.html"><svg><use href="#i-home"/></svg>Uygulamaya dön</a>
+    <div class="mm-nav-section">Yönetim</div>
+    <a class="mm-nav-link active" href="admin.html"><svg><use href="#i-gear"/></svg>Genel bakış</a>
+    <a class="mm-nav-link" href="#"><svg><use href="#i-users"/></svg>Kullanıcılar</a>
+    <a class="mm-nav-link" href="#"><svg><use href="#i-disk"/></svg>Medya kaynakları</a>
+    <a class="mm-nav-link" href="#"><svg><use href="#i-jobs"/></svg>Arka plan işleri</a>
+    <a class="mm-nav-link" href="#"><svg><use href="#i-shield"/></svg>Güvenlik ve kayıtlar</a>
+    <a class="mm-nav-link" href="#"><svg><use href="#i-backup"/></svg>Yedekleme</a>
+  </nav>
+
+  <div class="mm-main">
+    <header class="mm-topbar"><h1 class="h4 mb-0 me-auto">Genel bakış</h1><div class="mm-avatar">E</div></header>
+
+    <main class="mm-content">
+      <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3"><div class="card mm-stat"><div class="value">1.248</div><div class="label">Film</div></div></div>
+        <div class="col-sm-6 col-xl-3"><div class="card mm-stat"><div class="value">6.930</div><div class="label">Bölüm · 92 dizi</div></div></div>
+        <div class="col-sm-6 col-xl-3"><div class="card mm-stat"><div class="value">48.312</div><div class="label">Fotoğraf</div></div></div>
+        <div class="col-sm-6 col-xl-3"><div class="card mm-stat"><div class="value">2 <span class="fs-6 text-secondary">/ 2</span></div><div class="label">Aktif yayın · 1 dönüştürme</div></div></div>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-xl-7">
+          <div class="card">
+            <div class="card-body">
+              <div class="d-flex align-items-center mb-3"><h2 class="h6 text-uppercase text-secondary mb-0 me-auto">Medya kaynakları</h2><button class="btn btn-glass btn-sm rounded-pill">Klasör ekle</button></div>
+              <table class="table mm-table align-middle mb-0">
+                <thead><tr><th>Klasör</th><th>Kütüphane</th><th>Durum</th><th class="text-end">Son tarama</th></tr></thead>
+                <tbody>
+                  <tr><td>D:\Filmler</td><td>Filmler</td><td><span class="mm-status-dot on"></span>Çevrimiçi</td><td class="text-end text-secondary">12 dk önce</td></tr>
+                  <tr><td>E:\Diziler</td><td>Diziler</td><td><span class="mm-status-dot on"></span>Çevrimiçi</td><td class="text-end text-secondary">1 sa önce</td></tr>
+                  <tr><td>F:\Yedek Filmler</td><td>Filmler</td><td><span class="mm-status-dot off"></span>Çevrimdışı <span class="text-secondary small">· USB bağlı değil</span></td><td class="text-end text-secondary">3 gün önce</td></tr>
+                  <tr><td>D:\Fotoğraflar\Aile</td><td>Aile Fotoğrafları</td><td><span class="mm-status-dot err"></span>Erişim yok</td><td class="text-end text-secondary">—</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-xl-5">
+          <div class="card mb-4">
+            <div class="card-body">
+              <h2 class="h6 text-uppercase text-secondary mb-3">Arka plan işleri</h2>
+              <div class="mb-3"><div class="d-flex justify-content-between small mb-1"><span>Tarama · Diziler</span><span class="text-secondary">4.210 / 6.930</span></div><div class="mm-job-bar" style="--mm-progress: 61%"></div></div>
+              <div class="mb-3"><div class="d-flex justify-content-between small mb-1"><span>Kapak üretimi · Filmler</span><span class="text-secondary">sırada</span></div><div class="mm-job-bar" style="--mm-progress: 0%"></div></div>
+              <div><div class="d-flex justify-content-between small mb-1"><span>Fotoğraf önizlemeleri</span><span class="text-secondary">%92</span></div><div class="mm-job-bar" style="--mm-progress: 92%"></div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-body">
+              <h2 class="h6 text-uppercase text-secondary mb-3">Sunucu sağlığı</h2>
+              <ul class="list-unstyled small mb-0">
+                <li class="mb-2"><span class="mm-status-dot on"></span>Veritabanı · 412 MB</li>
+                <li class="mb-2"><span class="mm-status-dot on"></span>FFmpeg 9.0.2</li>
+                <li class="mb-2"><span class="mm-status-dot err"></span>NVENC kullanılamıyor <span class="text-secondary">· NVIDIA sürücüsü ≥ 610 gerekli</span></li>
+                <li><span class="mm-status-dot on"></span>Disk C: 862 GB boş · Port 11977 · https://192.168.1.20:11977</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="mockup-switcher" aria-hidden="true">
+  <a href="index.html">Ana sayfa</a><a href="detail.html">Detay</a><a href="player.html">Oynatıcı</a><a href="gallery.html">Galeri</a><a href="admin.html">Yönetim</a><a href="?theme=light">Açık</a><a href="?">Koyu</a>
+</div>
+</body>
+</html>

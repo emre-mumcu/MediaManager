@@ -1,0 +1,244 @@
+/*
+ * "Gece Seansı" tasarım maketi (İB 4.0) — yalnızca tasarım onayı içindir, uygulamada kullanılmaz.
+ * Onaydan sonra bu değerler İB 4.1'de Bootstrap Sass değişkenlerine ve tek tema katmanına (_variables/_theme) taşınır.
+ * Görseller telif nedeniyle gradyan yer tutuculardır.
+ */
+
+/* ---------- Tasarım belirteçleri (Sass değişkenlerine dönüşecek) ---------- */
+:root,
+[data-bs-theme="dark"] {
+  --mm-bg: #0b0e14;
+  --mm-surface: #121722;
+  --mm-surface-2: #1a2030;
+  --mm-border: #262e40;
+  --mm-text: #ebe8e1;
+  --mm-muted: #98a1b3;
+  --mm-accent: #f2b544;           /* kehribar: sinema salonu ışığı */
+  --mm-accent-ink: #1b1406;       /* kehribar üzerindeki metin */
+  --mm-focus: #7fb4ff;            /* buz mavisi: odak halkası, bağlantılar */
+  --mm-success: #3ccf8e;
+  --mm-warning: #f2b544;
+  --mm-danger: #ff6b6b;
+  --mm-radius: .75rem;
+  --mm-radius-sm: .5rem;
+  --mm-sidebar: 15rem;
+
+  --bs-body-bg: var(--mm-bg);
+  --bs-body-color: var(--mm-text);
+  --bs-secondary-color: var(--mm-muted);
+  --bs-border-color: var(--mm-border);
+  --bs-link-color-rgb: 127, 180, 255;
+  --bs-body-font-family: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --bs-emphasis-color: #fff;
+}
+
+[data-bs-theme="light"] {
+  --mm-bg: #f6f4ef;
+  --mm-surface: #ffffff;
+  --mm-surface-2: #eeebe4;
+  --mm-border: #ddd8cd;
+  --mm-text: #1c1d22;
+  --mm-muted: #5d6270;
+  --mm-accent: #c98a12;
+  --mm-accent-ink: #ffffff;
+  --mm-focus: #2f6fd6;
+  --bs-body-bg: var(--mm-bg);
+  --bs-body-color: var(--mm-text);
+  --bs-secondary-color: var(--mm-muted);
+  --bs-border-color: var(--mm-border);
+  --bs-link-color-rgb: 47, 111, 214;
+}
+
+body { font-feature-settings: "cv11", "ss01"; letter-spacing: -.005em; }
+h1, h2, h3, .mm-title, .display-5, .display-6 { letter-spacing: -.025em; font-weight: 750; }
+:focus-visible { outline: 2px solid var(--mm-focus); outline-offset: 2px; }
+
+/* Bootstrap bileşenlerinin tema renklerine bağlanması */
+.btn-mm { --bs-btn-bg: var(--mm-accent); --bs-btn-color: var(--mm-accent-ink); --bs-btn-border-color: var(--mm-accent);
+  --bs-btn-hover-bg: #ffc65e; --bs-btn-hover-border-color: #ffc65e; --bs-btn-hover-color: var(--mm-accent-ink);
+  --bs-btn-font-weight: 600; }
+.btn-glass { --bs-btn-bg: rgba(255,255,255,.12); --bs-btn-color: #fff; --bs-btn-border-color: transparent;
+  --bs-btn-hover-bg: rgba(255,255,255,.22); --bs-btn-hover-color: #fff; backdrop-filter: blur(8px); }
+[data-bs-theme="light"] .btn-glass { --bs-btn-bg: rgba(0,0,0,.06); --bs-btn-color: var(--mm-text); --bs-btn-hover-bg: rgba(0,0,0,.1); --bs-btn-hover-color: var(--mm-text); }
+/* Görsel (backdrop) üzerindeki alanlar her temada koyudur; içlerindeki düğme ve metinler açık kalır. */
+[data-bs-theme="light"] :is(.mm-hero, .mm-detail-hero, .mm-player) .btn-glass { --bs-btn-bg: rgba(255,255,255,.14); --bs-btn-color: #fff; --bs-btn-hover-bg: rgba(255,255,255,.24); --bs-btn-hover-color: #fff; }
+.card { --bs-card-bg: var(--mm-surface); --bs-card-border-color: var(--mm-border); --bs-card-border-radius: var(--mm-radius); }
+.form-control, .form-select { background-color: var(--mm-surface-2); border-color: var(--mm-border); }
+
+/* ---------- Kabuk: sidebar + içerik ---------- */
+.mm-shell { min-height: 100vh; }
+.mm-sidebar {
+  position: fixed; inset: 0 auto 0 0; width: var(--mm-sidebar);
+  background: var(--mm-surface); border-right: 1px solid var(--mm-border);
+  padding: 1.25rem .75rem; display: flex; flex-direction: column; gap: .25rem; z-index: 20;
+}
+.mm-brand { font-weight: 800; font-size: 1.15rem; letter-spacing: -.03em; padding: .25rem .75rem 1.25rem; color: var(--mm-text); text-decoration: none; }
+.mm-brand span { color: var(--mm-accent); }
+.mm-nav-section { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: var(--mm-muted); padding: 1rem .75rem .35rem; }
+.mm-nav-link {
+  display: flex; align-items: center; gap: .75rem; padding: .55rem .75rem; border-radius: var(--mm-radius-sm);
+  color: var(--mm-muted); text-decoration: none; font-weight: 500;
+}
+.mm-nav-link:hover { background: var(--mm-surface-2); color: var(--mm-text); }
+.mm-nav-link.active { background: var(--mm-surface-2); color: var(--mm-text); box-shadow: inset 3px 0 0 var(--mm-accent); }
+.mm-nav-link svg { width: 1.15rem; height: 1.15rem; flex: none; }
+.mm-main { margin-left: var(--mm-sidebar); }
+.mm-topbar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 1rem; padding: .9rem 2.5rem;
+  background: linear-gradient(var(--mm-bg) 60%, transparent); }
+.mm-search { max-width: 26rem; border-radius: 999px; padding-left: 2.5rem; }
+.mm-search-wrap { position: relative; flex: 1; }
+.mm-search-wrap svg { position: absolute; left: .9rem; top: 50%; transform: translateY(-50%); width: 1rem; height: 1rem; color: var(--mm-muted); }
+.mm-avatar { width: 2.25rem; height: 2.25rem; border-radius: 50%; background: linear-gradient(135deg, #f2b544, #e0763a);
+  display: grid; place-items: center; color: #1b1406; font-weight: 700; }
+.mm-content { padding: 0 2.5rem 4rem; }
+
+/* Mobil: sidebar gizlenir, alt navigasyon görünür */
+.mm-bottom-nav { display: none; }
+@media (max-width: 991.98px) {
+  .mm-sidebar { display: none; }
+  .mm-main { margin-left: 0; }
+  .mm-topbar, .mm-content { padding-left: 1rem; padding-right: 1rem; }
+  .mm-bottom-nav { display: flex; position: fixed; inset: auto 0 0 0; z-index: 30; justify-content: space-around;
+    background: color-mix(in srgb, var(--mm-surface) 92%, transparent); backdrop-filter: blur(12px);
+    border-top: 1px solid var(--mm-border); padding: .4rem 0 .6rem; }
+  .mm-bottom-nav a { display: flex; flex-direction: column; align-items: center; gap: .15rem; font-size: .7rem; color: var(--mm-muted); text-decoration: none; }
+  .mm-bottom-nav a.active { color: var(--mm-accent); }
+  .mm-bottom-nav svg { width: 1.35rem; height: 1.35rem; }
+  .mm-content { padding-bottom: 6rem; }
+}
+
+/* ---------- Hero ---------- */
+.mm-hero { position: relative; border-radius: calc(var(--mm-radius) * 1.5); overflow: hidden; min-height: 26rem;
+  display: flex; align-items: flex-end; margin-bottom: 2.5rem; }
+.mm-hero .mm-backdrop { position: absolute; inset: 0; }
+.mm-hero::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, rgba(8,10,15,.92) 0%, rgba(8,10,15,.55) 45%, transparent 75%),
+              linear-gradient(0deg, rgba(8,10,15,.85) 0%, transparent 45%); }
+.mm-hero-body { position: relative; z-index: 1; padding: 2.5rem; max-width: 40rem; color: #fff; }
+.mm-eyebrow { font-size: .75rem; text-transform: uppercase; letter-spacing: .14em; color: var(--mm-accent); font-weight: 700; }
+
+/* ---------- Şeritler ---------- */
+.mm-shelf-head { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 .9rem; }
+.mm-shelf-head h2 { font-size: 1.15rem; margin: 0; }
+.mm-shelf-head a { font-size: .85rem; color: var(--mm-muted); text-decoration: none; }
+.mm-shelf { display: grid; grid-auto-flow: column; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory;
+  padding-bottom: .75rem; margin-bottom: 2rem; scrollbar-width: thin; }
+.mm-shelf > * { scroll-snap-align: start; }
+.mm-shelf.posters { grid-auto-columns: 10.5rem; }
+.mm-shelf.thumbs { grid-auto-columns: 17rem; }
+.mm-shelf.squares { grid-auto-columns: 9rem; }
+
+/* ---------- Kartlar ---------- */
+.mm-poster, .mm-thumb { display: block; color: inherit; text-decoration: none; }
+.mm-art { position: relative; border-radius: var(--mm-radius); overflow: hidden; background: var(--mm-surface-2);
+  box-shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 10px 30px -12px rgba(0,0,0,.6);
+  transition: transform .18s ease, box-shadow .18s ease; }
+.mm-poster .mm-art { aspect-ratio: 2 / 3; }
+.mm-thumb .mm-art { aspect-ratio: 16 / 9; }
+.mm-square .mm-art { aspect-ratio: 1; border-radius: var(--mm-radius-sm); }
+.mm-poster:hover .mm-art, .mm-thumb:hover .mm-art, .mm-poster:focus-visible .mm-art, .mm-thumb:focus-visible .mm-art {
+  transform: translateY(-4px); box-shadow: 0 0 0 2px var(--mm-accent), 0 18px 40px -14px rgba(0,0,0,.7); }
+.mm-card-title { font-size: .9rem; font-weight: 600; margin-top: .55rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mm-card-meta { font-size: .78rem; color: var(--mm-muted); }
+.mm-play-overlay { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transition: opacity .18s ease;
+  background: rgba(0,0,0,.35); }
+.mm-thumb:hover .mm-play-overlay { opacity: 1; }
+.mm-play-overlay span { width: 3rem; height: 3rem; border-radius: 50%; background: var(--mm-accent); display: grid; place-items: center; color: var(--mm-accent-ink); }
+
+/* İlerleme: genişlik --mm-progress ile çalışma zamanında verilir */
+.mm-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255,255,255,.18); }
+.mm-progress::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--mm-progress, 0%); background: var(--mm-accent); }
+
+.mm-badge-quality { display: inline-block; font-size: .68rem; font-weight: 700; letter-spacing: .04em; padding: .15rem .4rem;
+  border: 1px solid currentColor; border-radius: .3rem; opacity: .9; }
+.mm-chip { display: inline-flex; align-items: center; gap: .35rem; font-size: .8rem; padding: .25rem .6rem; border-radius: 999px;
+  background: var(--mm-surface-2); color: var(--mm-muted); }
+
+/* Çevrimdışı içerik */
+.mm-offline .mm-art { filter: grayscale(1) brightness(.55); }
+.mm-offline-badge { position: absolute; top: .5rem; left: .5rem; z-index: 2; font-size: .7rem; font-weight: 600;
+  background: rgba(0,0,0,.7); color: #fff; padding: .2rem .5rem; border-radius: 999px; }
+
+/* ---------- Gradyan yer tutucular (telifli görsel yerine) ---------- */
+.ph { position: absolute; inset: 0; display: flex; align-items: flex-end; padding: .75rem; color: rgba(255,255,255,.92);
+  font-weight: 700; font-size: .95rem; line-height: 1.15; text-shadow: 0 2px 10px rgba(0,0,0,.5); }
+.ph-1 { background: radial-gradient(120% 80% at 30% 20%, #e8a15a 0%, #6b2f2a 45%, #140d12 100%); }
+.ph-2 { background: radial-gradient(120% 90% at 70% 10%, #5fb0c9 0%, #1d4b63 45%, #0b141c 100%); }
+.ph-3 { background: radial-gradient(110% 90% at 50% 0%, #9b7be0 0%, #3a2764 50%, #100c1b 100%); }
+.ph-4 { background: radial-gradient(120% 90% at 20% 30%, #7ed39b 0%, #24533c 50%, #0b1611 100%); }
+.ph-5 { background: radial-gradient(120% 90% at 80% 20%, #f0d27a 0%, #8a5b1c 45%, #1a1208 100%); }
+.ph-6 { background: radial-gradient(130% 90% at 40% 10%, #f07a8f 0%, #6e2440 45%, #170a11 100%); }
+.ph-7 { background: radial-gradient(120% 80% at 60% 30%, #86a7f5 0%, #2c3f7a 50%, #0b0f1d 100%); }
+.ph-8 { background: radial-gradient(120% 90% at 30% 70%, #c9b89a 0%, #5a4a36 50%, #14100c 100%); }
+.ph-hero { background:
+  radial-gradient(60% 90% at 78% 35%, rgba(242,181,68,.55) 0%, transparent 60%),
+  radial-gradient(70% 100% at 60% 80%, #2b4a6b 0%, transparent 70%),
+  linear-gradient(120deg, #0d1624 0%, #1d2a3c 45%, #3a2f26 100%); }
+
+/* ---------- Detay ---------- */
+.mm-detail-hero { position: relative; margin: -4.5rem -2.5rem 0; min-height: 34rem; display: flex; align-items: flex-end; }
+.mm-detail-hero .mm-backdrop { position: absolute; inset: 0; }
+.mm-detail-hero::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(0deg, var(--mm-bg) 0%, rgba(11,14,20,.6) 45%, rgba(11,14,20,.15) 100%),
+              linear-gradient(90deg, rgba(11,14,20,.85) 0%, transparent 60%); }
+/* Açık temada görsel alanı koyu "sahne" kartı olarak sayfadan ayrılır. */
+html[data-bs-theme="light"] .mm-detail-hero { margin: 0; border-radius: calc(var(--mm-radius) * 1.5); overflow: hidden; color: var(--mm-text); }
+html[data-bs-theme="light"] .mm-detail-hero .mm-detail-body { padding-top: 2.5rem; }
+.mm-detail-body { position: relative; z-index: 1; padding: 0 2.5rem 2rem; display: flex; gap: 2rem; align-items: flex-end; }
+.mm-detail-poster { width: 13rem; flex: none; }
+.mm-detail-poster .mm-art { aspect-ratio: 2/3; }
+.mm-meta-row { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; color: var(--mm-muted); font-size: .92rem; }
+.mm-resume-bar { height: 4px; border-radius: 2px; background: rgba(255,255,255,.15); position: relative; overflow: hidden; width: 14rem; }
+.mm-resume-bar::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--mm-progress, 0%); background: var(--mm-accent); }
+
+/* ---------- Oynatıcı ---------- */
+.mm-player { position: relative; height: 100vh; background: #000; overflow: hidden; color: #fff; }
+.mm-player .mm-backdrop { position: absolute; inset: 0; opacity: .85; }
+.mm-player-top, .mm-player-bottom { position: absolute; left: 0; right: 0; padding: 1.25rem 2rem; z-index: 2; }
+.mm-player-top { top: 0; background: linear-gradient(rgba(0,0,0,.75), transparent); display: flex; align-items: center; gap: 1rem; }
+.mm-player-bottom { bottom: 0; background: linear-gradient(transparent, rgba(0,0,0,.85)); padding-top: 4rem; }
+.mm-seek { position: relative; height: 5px; border-radius: 3px; background: rgba(255,255,255,.2); margin-bottom: 1rem; }
+.mm-seek .buffered { position: absolute; inset: 0 auto 0 0; width: 64%; background: rgba(255,255,255,.35); border-radius: 3px; }
+.mm-seek .played { position: absolute; inset: 0 auto 0 0; width: var(--mm-progress, 0%); background: var(--mm-accent); border-radius: 3px; }
+.mm-seek .knob { position: absolute; top: 50%; left: var(--mm-progress, 0%); width: 15px; height: 15px; border-radius: 50%;
+  background: #fff; transform: translate(-50%, -50%); box-shadow: 0 0 0 4px rgba(242,181,68,.35); }
+.mm-seek .chapter { position: absolute; z-index: 1; top: -1px; bottom: -1px; left: var(--mm-chapter, 0%); width: 3px; background: #000; }
+.mm-player-controls { display: flex; align-items: center; gap: 1.25rem; }
+.mm-icon-btn { width: 2.6rem; height: 2.6rem; display: grid; place-items: center; border-radius: 50%; border: 0; background: transparent; color: #fff; }
+.mm-icon-btn:hover { background: rgba(255,255,255,.12); }
+.mm-icon-btn svg { width: 1.4rem; height: 1.4rem; }
+.mm-icon-btn.primary { width: 3.3rem; height: 3.3rem; background: #fff; color: #000; }
+.mm-time { font-variant-numeric: tabular-nums; font-size: .9rem; color: rgba(255,255,255,.85); }
+.mm-player-panel { position: absolute; right: 1.5rem; bottom: 7rem; width: 19rem; z-index: 3; border-radius: var(--mm-radius);
+  background: rgba(18,23,34,.92); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.08); padding: 1rem; }
+.mm-player-panel h3 { font-size: .72rem; text-transform: uppercase; letter-spacing: .1em; color: var(--mm-muted); margin: .5rem 0; }
+.mm-option { display: flex; justify-content: space-between; align-items: center; padding: .45rem .6rem; border-radius: var(--mm-radius-sm); font-size: .9rem; }
+.mm-option.selected { background: rgba(242,181,68,.14); color: var(--mm-accent); }
+.mm-skip { position: absolute; right: 22rem; bottom: 7.5rem; z-index: 2; }
+
+/* ---------- Galeri ---------- */
+.mm-photo-month { position: sticky; top: 4.2rem; z-index: 5; padding: .6rem 0; background: var(--mm-bg); font-weight: 700; }
+.mm-photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: .35rem; margin-bottom: 2rem; }
+.mm-photo-grid .mm-art { aspect-ratio: 1; border-radius: .35rem; box-shadow: none; }
+.mm-photo-grid .wide { grid-column: span 2; }
+.mm-photo-grid .wide .mm-art { aspect-ratio: auto; height: 100%; }
+.mm-video-dot { position: absolute; right: .4rem; bottom: .4rem; font-size: .7rem; background: rgba(0,0,0,.6); color: #fff; padding: .05rem .35rem; border-radius: .3rem; }
+
+/* ---------- Yönetim ---------- */
+.mm-stat { padding: 1.25rem; }
+.mm-stat .value { font-size: 1.9rem; font-weight: 800; letter-spacing: -.03em; }
+.mm-stat .label { color: var(--mm-muted); font-size: .85rem; }
+.mm-status-dot { display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; margin-right: .4rem; }
+.mm-status-dot.on { background: var(--mm-success); box-shadow: 0 0 0 3px rgba(60,207,142,.18); }
+.mm-status-dot.off { background: var(--mm-muted); }
+.mm-status-dot.err { background: var(--mm-danger); }
+.mm-table { --bs-table-bg: transparent; --bs-table-border-color: var(--mm-border); }
+.mm-job-bar { height: 6px; border-radius: 3px; background: var(--mm-surface-2); position: relative; overflow: hidden; }
+.mm-job-bar::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--mm-progress, 0%); background: var(--mm-accent); }
+
+/* Maket gezinme çubuğu (yalnızca maket için) */
+.mockup-switcher { position: fixed; right: 1rem; bottom: 1rem; z-index: 100; display: flex; gap: .35rem; flex-wrap: wrap;
+  background: rgba(0,0,0,.7); padding: .4rem; border-radius: 999px; font-size: .75rem; }
+.mockup-switcher a { color: #fff; text-decoration: none; padding: .25rem .6rem; border-radius: 999px; }
+.mockup-switcher a:hover { background: rgba(255,255,255,.15); }
+@media (max-width: 991.98px) { .mockup-switcher { display: none; } }
