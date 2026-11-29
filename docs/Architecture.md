@@ -124,7 +124,8 @@ MediaManager/
 │  │  ├─ Abstractions/                # AppPaths, IMediaDbContext, ICurrentUser, IJobQueue, ... (zaman: .NET TimeProvider)
 │  │  ├─ Access/                      # AccessibleItems, LibraryAccessService, ParentalFilter
 │  │  ├─ Libraries/                   # LibraryService, MediaSourceService
-│  │  ├─ Scanning/                    # ScanPlanner, Naming/ (MovieNameParser, EpisodeNameParser, ...)
+│  │  ├─ Scanning/                    # LibraryScanner, MediaProbeService, iş yürütücüleri, Naming/ (MovieNameParser, EpisodeNameParser, ...)
+│  │  ├─ Jobs/                        # IBackgroundJobHandler, IJobProgress
 │  │  ├─ Media/                       # MediaQueryService, MetadataEditService, LocalMetadataMerger
 │  │  ├─ Artwork/                     # ArtworkService, FrameSelectionPolicy
 │  │  ├─ Photos/                      # PhotoQueryService, TimelineService
@@ -138,7 +139,7 @@ MediaManager/
 │  ├─ MediaManager.Infrastructure/
 │  │  ├─ Persistence/                 # MediaDbContext, Configurations/, Migrations/, Sqlite/ (pragma, collation interceptor)
 │  │  ├─ Identity/                    # ApplicationUser, ApplicationRole, ProtectedUserStore, UserSessionStore
-│  │  ├─ FileSystem/                  # DirectoryEnumerator, SourceHealthMonitor, FolderWatcher, FileFingerprint, SafePathResolver
+│  │  ├─ FileSystem/                  # LocalMediaFileSystem (IMediaFileSystem), SourceHealthMonitor, FolderWatcher, FileFingerprint
 │  │  ├─ FFmpeg/                      # FfmpegOptions, FfmpegLocator, FfmpegVersion, FfmpegEnvironment (sürüm + NVENC), FfprobeClient, FrameExtractor
 │  │  ├─ Processes/                   # ProcessRunner, WindowsJobObject
 │  │  ├─ Health/                      # Database, FFmpeg, NVENC, DiskSpace health check'leri
@@ -327,7 +328,7 @@ IQueryable<MediaItem> AccessibleItems(UserAccessContext user)
 - Bütün listeleme, arama, detay, görsel, altyazı, streaming ve HLS sorguları buradan başlar.
 - `UserAccessContext` (kütüphane ID'leri ve ebeveyn ayarları) istek başına bir kez yüklenir ve 60 saniye bellekte tutulur.
 - **Testlerle zorlanır:** Web.Tests her endpoint'i "erişimi olmayan kullanıcı" ve "Child + yaş sınırı" senaryolarıyla çağırır. Yeni bir endpoint eklenip bu teste dahil edilmezse test başarısız olur (endpoint listesi `EndpointDataSource`'tan okunur).
-- **Dosya yolu güvenliği:** `SafePathResolver` yolu `Path.GetFullPath(Path.Join(folder.Path, relativePath))` ile çözer ve sonucun klasör kökünün altında olduğunu (`StartsWith(root + separator, OrdinalIgnoreCase)`) doğrular. Yalnızca veritabanından gelen yollar kullanılır.
+- **Dosya yolu güvenliği:** `LibraryFolder.ResolveFullPath(relativePath)` (Domain; Architecture'daki "SafePathResolver") önce göreli yolu doğrular (mutlak yol, sürücü harfi, `..`, `.` reddedilir), sonra `Path.GetFullPath(Path.Join(folder.Path, relativePath))` sonucunun klasör kökünün altında olduğunu kontrol eder. Yalnızca veritabanından gelen yollar kullanılır. Ek olarak dosya listeleme junction/symlink'leri izlemez (`LocalMediaFileSystem`).
 
 ### 6.5 Kapak ve backdrop üretimi (video)
 

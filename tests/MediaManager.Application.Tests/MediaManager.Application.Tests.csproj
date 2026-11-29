@@ -2,6 +2,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\MediaManager.Application\MediaManager.Application.csproj" />
+    <!-- Application servisleri gerçek SQLite ile test edilir (CLAUDE.md §7). -->
+    <ProjectReference Include="..\MediaManager.Testing\MediaManager.Testing.csproj" />
   </ItemGroup>
 
 </Project>

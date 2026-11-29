@@ -1,3 +1,4 @@
+using MediaManager.Application;
 using MediaManager.Infrastructure;
 using MediaManager.Infrastructure.Persistence;
 using MediaManager.Web.Health;
@@ -18,6 +19,7 @@ try
     var portSelection = builder.ConfigureMediaManagerKestrel();
 
     builder.Services.AddLocalNetworkRestriction();
+    builder.Services.AddMediaManagerApplication();
     builder.Services.AddMediaManagerInfrastructure(paths, builder.Configuration);
 
     var app = builder.Build();

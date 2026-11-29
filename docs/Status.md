@@ -198,8 +198,8 @@ Yok.
 | İB | İçerik | Durum |
 |---|---|---|
 | 3.1 | Domain ve migration: MediaLibrary, LibraryFolder, MediaItem (Movie, Video), MediaFile, MediaStream, Artwork, UserItemData | ✔ Build 0 uyarı, 251/251 test, gerçek DB'de migration doğrulandı |
-| 3.2 | Film adı ayrıştırıcı, tarama işi, SafePathResolver, FFprobe istemcisi | Devam ediyor |
-| 3.3 | Kapak üretimi (kare seçimi, SkiaSharp), `/api/img` | ☐ |
+| 3.2 | Film adı ayrıştırıcı, tarama işi, SafePathResolver, FFprobe istemcisi | ✔ Build 0 uyarı, 316/316 test (uçtan uca tarama dahil) |
+| 3.3 | Kapak üretimi (kare seçimi, SkiaSharp), `/api/img` | Devam ediyor |
 | 3.4 | Minimal arayüz, `/api/stream` (Range) | ☐ |
 | 3.5 | WatchProgressPolicy (%5/%90), `/api/progress`, Devam Et | ☐ |
 
@@ -213,6 +213,17 @@ Yok.
 - Domain klasörü `Artwork/` yerine `Artworks/` (sınıf adıyla namespace çakışması).
 - Gerçek geliştirme veritabanında ilk migration öncesi yedek alındı: `Backups\mm-premigration-20261129-143439.db`.
 
+### İB 3.2 notları
+
+- Akış: `IJobQueue.EnqueueAsync(LibraryScan)` → `JobWorker` → `LibraryScanJobHandler` (`LibraryScanner`) → `ProbeBatch` işi → `MediaProbeService` → `FfprobeClient` (4 paralel, 30 sn zaman aşımı).
+- `MovieNameParser`: bütün yıl adayları toplanır, parantezli yıl tercih edilir, yoksa en sondaki makul yıl (`Blade Runner 2049 (2017)`, `1917.2019.1080p`). Movies kütüphanesinde yıl bulunamazsa öğe `Video` olur (eşleşmemiş).
+- SafePathResolver `LibraryFolder.ResolveFullPath` olarak Domain'de. `LocalMediaFileSystem` gizli/sistem dosyalarını ve reparse point'leri (junction, symlink, OneDrive yalnızca-bulut dosyaları) atlar; junction testi doğrulandı (S3).
+- `IDbWriteGate` eklendi; tarayıcı 500'lük, analiz 32'lik gruplarla kaydeder.
+- `JobWorker`: tek işçi (Phase 3); başlangıçta Running → Interrupted kurtarma; başarısız iş üstel bekleme ile en fazla 3 kez yeniden denenir; iş durumu ayrı DbContext'te tutulur. Kullanıcı tarafından iş iptali Phase 9'da (iş yönetimi ekranı) gelecek.
+- Çevrimdışı klasör `Offline` işaretlenir, içeriği silinmez. FFprobe yoksa analiz işi başarısız olur ve dosyalar analiz edilmemiş kalır (FFmpeg kurulunca tekrar çalıştırılabilir).
+- Test yardımcıları: `MediaManager.Testing/Fakes.cs` (FakeMediaFileSystem, FakeMediaProbe, PassThroughWriteGate, RecordingProgress, FixedTimeProvider).
+- Phase 3 kapsamı dışında bırakılanlar (Phase 6): bir filmin birden çok dosyasını tek öğede toplama, Missing durumu ve taşınma tespiti, ScanIssue kaydı, dizi ayrıştırma.
+
 ## Sıradaki adım
 
-İB 3.2 (film adı ayrıştırıcı, tarama işi, SafePathResolver, FFprobe istemcisi).
+İB 3.3 (kapak üretimi: kare seçimi, SkiaSharp, `/api/img`).

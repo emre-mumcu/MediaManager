@@ -66,6 +66,22 @@ public sealed class LibraryFolder
 
     public void MarkScanned(DateTime nowUtc) => LastScanAt = nowUtc;
 
+    /// <summary>
+    /// Klasöre göreli bir dosya yolunu mutlak yola çevirir (Architecture §6.4, Risks.md S3). Göreli yol önce
+    /// <see cref="Media.MediaFile.ValidateRelativePath"/> ile doğrulanır, sonra birleştirilen yolun klasör kökünün
+    /// altında kaldığı ayrıca kontrol edilir. İstemciden gelen yol hiçbir zaman buraya verilmez; yalnızca veritabanındaki yollar.
+    /// </summary>
+    /// <exception cref="DomainException">Yol güvenli değil.</exception>
+    public string ResolveFullPath(string relativePath)
+    {
+        var validated = Media.MediaFile.ValidateRelativePath(relativePath);
+        var full = System.IO.Path.GetFullPath(System.IO.Path.Join(Path, validated));
+
+        return IsSameOrNested(Path, full) && !string.Equals(full, Path, StringComparison.OrdinalIgnoreCase)
+            ? full
+            : throw new DomainException($"Dosya yolu klasörün dışına çıkıyor: '{relativePath}'");
+    }
+
     /// <summary>Yolu mutlak ve karşılaştırılabilir biçime getirir; göreli yolları reddeder.</summary>
     public static string NormalizePath(string path)
     {

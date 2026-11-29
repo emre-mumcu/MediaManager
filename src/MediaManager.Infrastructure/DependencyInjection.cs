@@ -1,6 +1,8 @@
 using MediaManager.Application.Abstractions;
 using MediaManager.Infrastructure.FFmpeg;
+using MediaManager.Infrastructure.FileSystem;
 using MediaManager.Infrastructure.Health;
+using MediaManager.Infrastructure.Jobs;
 using MediaManager.Infrastructure.Persistence;
 using MediaManager.Infrastructure.Processes;
 using MediaManager.Infrastructure.Security;
@@ -34,11 +36,19 @@ public static class DependencyInjection
         services.AddDbContext<MediaDbContext>(options => SqliteDatabase.Configure(options, databasePath));
         services.AddScoped<IMediaDbContext>(provider => provider.GetRequiredService<MediaDbContext>());
         services.AddScoped<DatabaseMigrator>();
+        services.AddSingleton<IDbWriteGate, DbWriteGate>();
+
+        services.AddSingleton<IMediaFileSystem, LocalMediaFileSystem>();
+
+        services.AddSingleton<JobChannel>();
+        services.AddScoped<IJobQueue, JobQueue>();
+        services.AddHostedService<JobWorker>();
 
         services.Configure<FfmpegOptions>(configuration.GetSection(FfmpegOptions.SectionName));
         services.AddSingleton<WindowsJobObject>();
         services.AddSingleton<ProcessRunner>();
         services.AddSingleton<FfmpegEnvironment>();
+        services.AddSingleton<IMediaProbe, FfprobeClient>();
         services.AddHostedService<FfmpegStartupProbe>();
 
         services.AddHealthChecks()

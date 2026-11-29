@@ -1,0 +1,18 @@
+using MediaManager.Application.Jobs;
+using MediaManager.Application.Scanning;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace MediaManager.Application;
+
+/// <summary>Application servislerinin DI kaydı.</summary>
+public static class DependencyInjection
+{
+    public static IServiceCollection AddMediaManagerApplication(this IServiceCollection services)
+    {
+        services.AddScoped<LibraryScanner>();
+        services.AddScoped<MediaProbeService>();
+        services.AddScoped<IBackgroundJobHandler, LibraryScanJobHandler>();
+        services.AddScoped<IBackgroundJobHandler, ProbeBatchJobHandler>();
+        return services;
+    }
+}
