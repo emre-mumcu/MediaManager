@@ -1,3 +1,4 @@
+using MediaManager.Application.Users;
 using MediaManager.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,8 +11,7 @@ namespace MediaManager.Infrastructure.Identity;
 /// </summary>
 internal static class IdentitySetup
 {
-    /// <summary>NIST 800-63B: uzunluk yeterli, kompozisyon kuralı yok; yaygın parola listesi kullanılmaz (kullanıcı kararı).</summary>
-    internal const int MinimumPasswordLength = 10;
+    internal const int MinimumPasswordLength = AccountLimits.MinimumPasswordLength;
     internal const int MaxFailedAccessAttempts = 5;
     internal static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
 

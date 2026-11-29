@@ -4,6 +4,7 @@ using MediaManager.Application.Libraries;
 using MediaManager.Application.Media;
 using MediaManager.Application.Playback;
 using MediaManager.Application.Scanning;
+using MediaManager.Application.Setup;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace MediaManager.Application;
@@ -21,6 +22,8 @@ public static class DependencyInjection
         services.AddScoped<MediaQueries>();
         services.AddScoped<StreamableFiles>();
         services.AddScoped<PlaybackProgressService>();
+        services.AddScoped<SetupService>();
+        services.AddSingleton<SetupState>();
 
         services.AddScoped<IBackgroundJobHandler, LibraryScanJobHandler>();
         services.AddScoped<IBackgroundJobHandler, ProbeBatchJobHandler>();

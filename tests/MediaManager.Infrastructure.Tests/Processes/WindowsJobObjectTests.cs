@@ -38,4 +38,24 @@ public sealed class WindowsJobObjectTests
             }
         }
     }
+
+    /// <summary>
+    /// Çok kısa süren süreç atamadan önce bitebilir (ör. "ffmpeg -version"); Windows ERROR_ACCESS_DENIED döndürür.
+    /// Bu yarış daha önce FFmpeg'i ara sıra "kullanılamıyor" gösteriyordu (İB 5.2'de bulundu).
+    /// </summary>
+    [Fact]
+    public async Task Assigning_an_already_exited_process_is_not_an_error()
+    {
+        using var job = new WindowsJobObject();
+        using var process = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/c exit 0")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        })!;
+        await process.WaitForExitAsync(TestContext.Current.CancellationToken);
+
+        var exception = Record.Exception(() => job.Assign(process));
+
+        Assert.Null(exception);
+    }
 }

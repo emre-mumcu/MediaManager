@@ -1,0 +1,17 @@
+@inherits LayoutComponentBase
+@inject IConfiguration Configuration
+
+@* İlk kurulum düzeni: kütüphane menüsü yok (henüz kullanıcı ve kütüphane yok); dil ve tema seçilebilir. *@
+<header class="mm-topbar">
+    <span class="mm-brand p-0">
+        <i class="bi bi-play-btn-fill" aria-hidden="true"></i>
+        <span>@Configuration["MediaManager:ProductName"]</span>
+    </span>
+    <div class="ms-auto d-flex align-items-center gap-2">
+        <ThemePicker />
+        <LanguagePicker />
+    </div>
+</header>
+<main id="main-content" class="mm-content mm-setup mx-auto" tabindex="-1">
+    @Body
+</main>

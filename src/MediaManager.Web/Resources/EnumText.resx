@@ -12,6 +12,21 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="AccountError.DisplayNameInvalid" xml:space="preserve">
+    <value>Görünen ad 1–{0} karakter olmalıdır.</value>
+  </data>
+  <data name="AccountError.Invalid" xml:space="preserve">
+    <value>Hesap oluşturulamadı. Ayrıntılar günlükte.</value>
+  </data>
+  <data name="AccountError.PasswordTooShort" xml:space="preserve">
+    <value>Parola en az {0} karakter olmalıdır.</value>
+  </data>
+  <data name="AccountError.UserNameInvalid" xml:space="preserve">
+    <value>Kullanıcı adı 1–{0} karakter olmalı ve boşluk içermemelidir.</value>
+  </data>
+  <data name="AccountError.UserNameTaken" xml:space="preserve">
+    <value>Bu kullanıcı adı (veya çok benzeri) zaten kullanılıyor.</value>
+  </data>
   <data name="HdrFormat.DolbyVision" xml:space="preserve">
     <value>Dolby Vision</value>
   </data>
@@ -143,6 +158,15 @@
   </data>
   <data name="MediaStreamType.Video" xml:space="preserve">
     <value>Video</value>
+  </data>
+  <data name="SetupError.AlreadyCompleted" xml:space="preserve">
+    <value>Kurulum zaten tamamlanmış.</value>
+  </data>
+  <data name="SetupError.FfmpegNotFound" xml:space="preserve">
+    <value>Belirtilen klasörde ffmpeg.exe ve ffprobe.exe bulunamadı.</value>
+  </data>
+  <data name="SetupError.PasswordMismatch" xml:space="preserve">
+    <value>Parolalar eşleşmiyor.</value>
   </data>
   <data name="SourceStatus.AccessDenied" xml:space="preserve">
     <value>Erişim yok</value>

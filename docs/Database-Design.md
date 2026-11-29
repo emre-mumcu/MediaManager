@@ -427,7 +427,7 @@ Probe ve Artwork gibi dosya bazlı çok sayıdaki küçük iş için ayrı satı
 
 **ScanIssue**: Id · JobId FK (Cascade) · LibraryFolderId FK (Cascade) · RelativePath · Severity (Info, Warning, Error) · Code (AccessDenied, Unparseable, Corrupt, Unsupported, …) · Message · CreatedAt. IX (LibraryFolderId, CreatedAt).
 
-**ServerSetting**: Key TEXT(100) PK · ValueJson TEXT · UpdatedAt · UpdatedByUserId? · Version. Ayarlar bölümler halinde (`Playback`, `Transcoding`, `Artwork`, `Security`, `Scan`, `Setup`) JSON olarak saklanır ve Application'daki tipli modellere bağlanır. `appsettings.json` yalnızca başlangıç ayarlarını tutar (veri dizini, port, FFmpeg yolu, log seviyesi).
+**ServerSetting**: Key TEXT(100) PK · ValueJson TEXT · UpdatedAt · UpdatedByUserId? · Version. Kurulum anahtarları (İB 5.2): `Setup.CompletedAt` (varlığı kurulumun tamamlandığını gösterir) ve `Localization.DefaultCulture`. Ayarlar bölümler halinde (`Playback`, `Transcoding`, `Artwork`, `Security`, `Scan`, `Setup`) JSON olarak saklanır ve Application'daki tipli modellere bağlanır. `appsettings.json` yalnızca başlangıç ayarlarını tutar (veri dizini, port, FFmpeg yolu, log seviyesi).
 
 **AuditLog**
 

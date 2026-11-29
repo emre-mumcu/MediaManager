@@ -43,16 +43,26 @@ internal sealed class FfmpegEnvironment(
         "-frames:v", "1", "-c:v", "h264_nvenc", "-f", "null", "-",
     ];
 
-    private readonly Lazy<Task<FfmpegStatus>> _status = new(() => DetectAsync(options.Value, processRunner, logger));
+    private volatile Lazy<Task<FfmpegStatus>> _status = new(() => DetectAsync(options.Value.Directory, processRunner, logger));
 
     public Task<FfmpegStatus> GetStatusAsync() => _status.Value;
 
-    private static async Task<FfmpegStatus> DetectAsync(FfmpegOptions options, ProcessRunner runner, ILogger logger)
+    /// <summary>Verilen dizini (boşsa PATH'i) mevcut durumu değiştirmeden denetler (kurulum sihirbazı).</summary>
+    public Task<FfmpegStatus> ProbeAsync(string? directory) => DetectAsync(directory, processRunner, logger);
+
+    /// <summary>
+    /// Yeni dizini uygular (İB 5.2): durum bir sonraki kullanımda yeniden tespit edilir. Devam eden işler eski yolla
+    /// biter; yenileri yeni yolu kullanır.
+    /// </summary>
+    public void Reconfigure(string? directory) =>
+        _status = new Lazy<Task<FfmpegStatus>>(() => DetectAsync(directory, processRunner, logger));
+
+    private static async Task<FfmpegStatus> DetectAsync(string? directory, ProcessRunner runner, ILogger logger)
     {
-        var paths = FfmpegLocator.Locate(options.Directory, Environment.GetEnvironmentVariable("PATH"), File.Exists);
+        var paths = FfmpegLocator.Locate(directory, Environment.GetEnvironmentVariable("PATH"), File.Exists);
         if (paths is null)
         {
-            var where = string.IsNullOrWhiteSpace(options.Directory) ? "PATH" : options.Directory;
+            var where = string.IsNullOrWhiteSpace(directory) ? "PATH" : directory;
             logger.LogWarning("FFmpeg bulunamadı ({Location}). Medya analizi ve oynatma dönüştürmeleri kullanılamaz.", where);
             return new FfmpegStatus(null, null, null, NvencAvailable: false, Problem: $"ffmpeg.exe ve ffprobe.exe bulunamadı ({where}).");
         }

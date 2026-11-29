@@ -10,7 +10,7 @@ public sealed class LocalSettingsTests : IDisposable
     [Fact]
     public void Local_file_overrides_appsettings_but_not_command_line()
     {
-        var localFile = Path.Combine(_directory, LocalSettings.FileName);
+        var localFile = Path.Combine(_directory, MediaManager.Infrastructure.Configuration.LocalSettingsFile.FileName);
         File.WriteAllText(localFile, """{ "A": "local", "B": "local" }""");
 
         var configuration = new ConfigurationManager();

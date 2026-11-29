@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-29
 **Güncel faz:** Phase 5 — Identity & Security
-**Güncel adım:** İB 5.2 (ilk kurulum sihirbazı)
+**Güncel adım:** İB 5.3
 
 ---
 
@@ -473,8 +473,8 @@ Yok.
 
 | İB | İçerik | Durum |
 |---|---|---|
-| 5.1 | Identity (Guid), `ApplicationUser`, `ProtectedUserStore`, roller ve tohum, migration | ✔ (ADR-0032) |
-| 5.2 | İlk kurulum sihirbazı + `SetupGateMiddleware` (yalnızca loopback) | ☐ |
+| 5.1 | Identity (Guid), `ApplicationUser`, `ProtectedUserStore`, roller ve tohum, migration | ✔ (f6d1b6d, ADR-0032) |
+| 5.2 | İlk kurulum sihirbazı + `SetupGateMiddleware` (yalnızca loopback) | ✔ |
 | 5.3 | Giriş/çıkış, kilitleme, rate limit, `UserSession` + `UserDevice`, aktif oturumlar, zorunlu parola değişikliği; `LocalDevelopmentUser` kaldırılır ve verisi aktarılır; kullanıcı yabancı anahtarları | ☐ |
 | 5.4 | Policy'ler, resource handler'lar, `AccessibleItems`, ebeveyn filtresi, endpoint tarama testi | ☐ |
 | 5.5 | Kullanıcı yönetimi, davet kodları, FamilyAdmin kapsamı, admin tarafından sıfırlama | ☐ |
@@ -497,6 +497,42 @@ Yok.
 - Yeni testler: `IdentityStoreTests` (14). `MediaDbContextTests` ADR-0010 istisnasına göre güncellendi.
 - Test sonucu: 539 test; 538 başarılı, 1 atlandı; 0 uyarı.
 
+### İB 5.2 notları
+
+- **Karar (2026-11-29, kullanıcı):** Sihirbazda veri dizinleri yalnızca gösterilir (veritabanı oradadır); FFmpeg klasörü düzenlenebilir, denetlenir, `appsettings.Local.json` dosyasına yazılır ve yeniden başlatmadan uygulanır. P0 ve Architecture §5.6'ya işlendi.
+- Application:
+  - `SetupService` + `SetupState` (süreç içi önbellek).
+  - `IUserAccounts` ve `IFfmpegConfiguration` sözleşmeleri.
+  - `AccountLimits` (ad uzunlukları ve parola uzunluğu tek yerde).
+  - `AuditActions.SetupCompleted`.
+  - Kurulum tek seferlik: tamamlanma kaydı veya mevcut kullanıcı varsa `AlreadyCompleted`; aynı süreçte eşzamanlı tamamlama kilitli.
+- Infrastructure:
+  - `UserAccounts`: Identity hata kodlarını `AccountError` değerlerine çevirir; parola loglanmaz.
+  - `LocalSettingsFile`: atomik yazar, diğer ayarları korur.
+  - `FfmpegConfiguration` ile `FfmpegEnvironment.ProbeAsync` ve `Reconfigure`.
+- Web:
+  - `SetupGateMiddleware`, `/setup` sayfası (`SetupLayout`, `SetupText` kaynakları; tr/en/de) ve `ServerDefaultCultureProvider`. Kültür sırası: çerez → sunucu varsayılanı → `tr-TR`.
+  - Yeni enum metinleri: `SetupError`, `AccountError`.
+- **Bulunan ve düzeltilen hatalar:**
+  - **Job Object yarışı** (Phase 2'den beri vardı): Çok kısa süren süreç (`ffmpeg -version`) Job Object'e atanmadan bitebiliyor; Windows ERROR_ACCESS_DENIED döndürüyor, FFmpeg ara sıra "kullanılamıyor" görünüyordu. Bitmiş süreç artık hata sayılmıyor. Test önce hatayı yeniden üretti, sonra düzeltildi.
+  - **Test altyapısı:** Paralel test sunucuları gerçek port sınamasında (11977–19977) çakışıyor, rastgele testlerde "Boş port bulunamadı" görülüyordu. Önceki oturumlardaki açıklanamayan tek seferlik hatalar da büyük olasılıkla buydu. Her test fabrikası artık işletim sisteminin verdiği boş bir portu sabitliyor. Düzeltmeden sonra 5 ardışık tam çalıştırma yeşil.
+  - Blazor SSR form modeli ilk `await`'ten önce hazır değildi (500 hatası); düzeltildi.
+  - Bootstrap'ın pembe `<code>` rengi (koyu yüzeyde AA altı) tema metin rengine çevrildi.
+- Test fabrikası kurulumu varsayılan olarak tamamlanmış sayar; kurulum testleri `WithoutSetup()` kullanır.
+- Gerçek uygulama (geçici veri kökü, geliştirme veritabanına dokunulmadı):
+  - `/` → 302 `/setup`.
+  - Sihirbaz çizildi (FFmpeg 9.0.2 bulundu, veri klasörleri listelendi).
+  - Form gönderildi → 302 `/`; ana sayfa 200; `/setup` 404; `appsettings.Local.json` yazıldı.
+- **Geliştirme veritabanı:** Kullanıcı olmadığı için uygulama açılınca artık `/setup` gelir. Kurulumda oluşturulan SuperAdmin, İB 5.3'te `LocalDevelopmentUser` verisinin aktarılacağı hesaptır.
+- Yeni testler (+23):
+  - `SetupServiceTests` (5), `SetupTests` (6).
+  - `UserAccountsTests` (6), `LocalSettingsFileTests` (2), `FfmpegConfigurationTests` (2).
+  - `WindowsJobObjectTests` (+1); `EnumDisplayTests` ve `ResourceFilesTests` (yeni kaynak).
+- Test sonucu: 562 test; 561 başarılı, 1 atlandı; 0 uyarı.
+
 ## Sıradaki adım
 
-İB 5.2: ilk kurulum sihirbazı (SuperAdmin hesabı, varsayılan dil) ve `SetupGateMiddleware` (kullanıcı yokken her istek `/setup`'a; `/setup` yalnızca loopback'ten; kurulumdan sonra kalıcı kapanır).
+İB 5.3:
+- Giriş/çıkış, kilitleme ve giriş rate limit.
+- `UserSession` + `UserDevice`, aktif oturumlar, zorunlu parola değişikliği.
+- `LocalDevelopmentUser` kaldırılır ve verisi SuperAdmin'e aktarılır; kullanıcı yabancı anahtarları eklenir.

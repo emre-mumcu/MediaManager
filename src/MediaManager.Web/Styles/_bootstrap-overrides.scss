@@ -29,6 +29,10 @@ $link-color-dark: $mm-dark-focus;
 $link-hover-color-dark: color.scale($mm-dark-focus, $lightness: 30%);
 $headings-color-dark: #fff;
 
+// Kod metni (ör. kurulumdaki klasör yolları): Bootstrap'ın pembesi yerine metin rengi; ayırt edicilik monospace yazıdan gelir.
+$code-color: $mm-light-text;
+$code-color-dark: $mm-dark-text;
+
 // Odak halkası (buz mavisi)
 $focus-ring-color: rgba($mm-dark-focus, .45);
 $focus-ring-width: .2rem;

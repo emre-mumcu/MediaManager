@@ -12,6 +12,21 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="AccountError.DisplayNameInvalid" xml:space="preserve">
+    <value>Der Anzeigename muss 1–{0} Zeichen lang sein.</value>
+  </data>
+  <data name="AccountError.Invalid" xml:space="preserve">
+    <value>Das Konto konnte nicht erstellt werden. Details stehen im Protokoll.</value>
+  </data>
+  <data name="AccountError.PasswordTooShort" xml:space="preserve">
+    <value>Das Passwort muss mindestens {0} Zeichen lang sein.</value>
+  </data>
+  <data name="AccountError.UserNameInvalid" xml:space="preserve">
+    <value>Der Benutzername muss 1–{0} Zeichen lang sein und darf keine Leerzeichen enthalten.</value>
+  </data>
+  <data name="AccountError.UserNameTaken" xml:space="preserve">
+    <value>Dieser Benutzername (oder ein sehr ähnlicher) wird bereits verwendet.</value>
+  </data>
   <data name="HdrFormat.DolbyVision" xml:space="preserve">
     <value>Dolby Vision</value>
   </data>
@@ -143,6 +158,15 @@
   </data>
   <data name="MediaStreamType.Video" xml:space="preserve">
     <value>Video</value>
+  </data>
+  <data name="SetupError.AlreadyCompleted" xml:space="preserve">
+    <value>Die Einrichtung wurde bereits abgeschlossen.</value>
+  </data>
+  <data name="SetupError.FfmpegNotFound" xml:space="preserve">
+    <value>ffmpeg.exe und ffprobe.exe wurden im angegebenen Ordner nicht gefunden.</value>
+  </data>
+  <data name="SetupError.PasswordMismatch" xml:space="preserve">
+    <value>Die Passwörter stimmen nicht überein.</value>
   </data>
   <data name="SourceStatus.AccessDenied" xml:space="preserve">
     <value>Kein Zugriff</value>

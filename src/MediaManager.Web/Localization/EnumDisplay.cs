@@ -1,5 +1,7 @@
+using MediaManager.Application.Abstractions;
 using MediaManager.Application.Jobs;
 using MediaManager.Application.Libraries;
+using MediaManager.Application.Users;
 using MediaManager.Domain.Libraries;
 using MediaManager.Web.Resources;
 using Microsoft.Extensions.Localization;
@@ -20,6 +22,15 @@ internal static class EnumDisplay
     {
         LibraryError.NameInvalid => localizer[Key(error), MediaLibrary.MaxNameLength],
         LibraryError.FolderPathTooLong => localizer[Key(error), LibraryFolder.MaxPathLength],
+        _ => localizer[Key(error)],
+    };
+
+    /// <summary>Hesap hatası; sınırlar <see cref="AccountLimits"/> sabitlerinden gelir.</summary>
+    public static string Display(this IStringLocalizer<EnumText> localizer, AccountError error) => error switch
+    {
+        AccountError.UserNameInvalid => localizer[Key(error), AccountLimits.MaxUserNameLength],
+        AccountError.DisplayNameInvalid => localizer[Key(error), AccountLimits.MaxDisplayNameLength],
+        AccountError.PasswordTooShort => localizer[Key(error), AccountLimits.MinimumPasswordLength],
         _ => localizer[Key(error)],
     };
 

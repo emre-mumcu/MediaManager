@@ -1,3 +1,4 @@
+using MediaManager.Application.Users;
 using Microsoft.AspNetCore.Identity;
 
 namespace MediaManager.Infrastructure.Identity;
@@ -8,8 +9,8 @@ namespace MediaManager.Infrastructure.Identity;
 /// </summary>
 public sealed class ApplicationUser : IdentityUser<Guid>
 {
-    public const int MaxDisplayNameLength = 100;
-    public const int MaxUserNameLength = 64;
+    public const int MaxDisplayNameLength = AccountLimits.MaxDisplayNameLength;
+    public const int MaxUserNameLength = AccountLimits.MaxUserNameLength;
     public const int MaxCultureLength = 10;
     public const int MaxLanguageLength = 3;
     public const string DefaultCulture = "tr-TR";

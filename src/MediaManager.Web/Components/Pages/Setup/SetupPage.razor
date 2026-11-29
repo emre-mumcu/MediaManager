@@ -1,0 +1,217 @@
+@page "/setup"
+@layout SetupLayout
+@using System.Net
+@using MediaManager.Application.Abstractions
+@using MediaManager.Application.Setup
+@using MediaManager.Application.Users
+@inject SetupService Setup
+@inject IFfmpegConfiguration Ffmpeg
+@inject AppPaths Paths
+@inject IConfiguration Configuration
+@inject NavigationManager Navigation
+@inject IStringLocalizer<SetupText> T
+@inject IStringLocalizer<EnumText> E
+
+@* İlk kurulum sihirbazı (P0 §5, Architecture §5.6). Yalnızca sunucu bilgisayarından (loopback) kullanılabilir;
+   kurulum tamamlanınca SetupGateMiddleware bu adresi kalıcı olarak kapatır. Veri dizinleri yalnızca gösterilir
+   (kullanıcı kararı, 2026-11-29). Parola alanları hata sonrası sayfaya geri yazılmaz. *@
+<PageTitle>@T["Setup.Title"]</PageTitle>
+
+@if (!_isLocal)
+{
+    <EmptyState Icon="bi-shield-lock" Title="@T["Setup.LocalOnly.Title"]" Description="@T["Setup.LocalOnly.Text", _localAddress]" HeadingLevel="1" />
+    return;
+}
+
+<h1 class="h2 mb-2">@T["Setup.Title"]</h1>
+<p class="text-body-secondary mb-4">@T["Setup.Intro", Configuration["MediaManager:ProductName"] ?? string.Empty]</p>
+
+<EditForm Model="Form" FormName="setup" OnSubmit="CompleteAsync" method="post" Enhance>
+    @if (_errors.Count > 0)
+    {
+        <div class="alert alert-danger" role="alert">
+            <p class="fw-semibold mb-1">@T["Setup.Errors"]</p>
+            <ul class="mb-0">
+                @foreach (var error in _errors)
+                {
+                    <li>@error</li>
+                }
+            </ul>
+        </div>
+    }
+
+    <section class="card mb-4" aria-labelledby="setup-account">
+        <div class="card-body">
+            <h2 id="setup-account" class="h5 card-title"><span class="text-body-secondary me-2">1</span>@T["Setup.Account"]</h2>
+            <p class="text-body-secondary small">@T["Setup.Account.Help"]</p>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="setup-username">@T["Setup.UserName"]</label>
+                    <InputText id="setup-username" class="form-control" @bind-Value="Form.UserName" autocomplete="username"
+                               maxlength="@AccountLimits.MaxUserNameLength" required />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="setup-displayname">@T["Setup.DisplayName"]</label>
+                    <InputText id="setup-displayname" class="form-control" @bind-Value="Form.DisplayName" autocomplete="name"
+                               maxlength="@AccountLimits.MaxDisplayNameLength" required />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="setup-password">@T["Setup.Password"]</label>
+                    <InputText id="setup-password" type="password" class="form-control" @bind-Value="Form.Password" autocomplete="new-password"
+                               minlength="@AccountLimits.MinimumPasswordLength" required aria-describedby="setup-password-help" />
+                    <div id="setup-password-help" class="form-text">@T["Setup.PasswordHelp", AccountLimits.MinimumPasswordLength]</div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="setup-confirm">@T["Setup.ConfirmPassword"]</label>
+                    <InputText id="setup-confirm" type="password" class="form-control" @bind-Value="Form.ConfirmPassword" autocomplete="new-password"
+                               minlength="@AccountLimits.MinimumPasswordLength" required />
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card mb-4" aria-labelledby="setup-language">
+        <div class="card-body">
+            <h2 id="setup-language" class="h5 card-title"><span class="text-body-secondary me-2">2</span>@T["Setup.Language"]</h2>
+            <label class="visually-hidden" for="setup-culture">@T["Setup.Language"]</label>
+            <InputSelect id="setup-culture" class="form-select w-auto" @bind-Value="Form.Culture" aria-describedby="setup-culture-help">
+                @foreach (var culture in AppCultures.Supported)
+                {
+                    <option value="@culture.Name" lang="@culture.TwoLetterISOLanguageName">@AppCultures.NativeName(culture)</option>
+                }
+            </InputSelect>
+            <div id="setup-culture-help" class="form-text">@T["Setup.Language.Help"]</div>
+        </div>
+    </section>
+
+    <section class="card mb-4" aria-labelledby="setup-ffmpeg">
+        <div class="card-body">
+            <h2 id="setup-ffmpeg" class="h5 card-title"><span class="text-body-secondary me-2">3</span>@T["Setup.Ffmpeg"]</h2>
+            <label class="form-label" for="setup-ffmpeg-dir">@T["Setup.Ffmpeg.Directory"]</label>
+            <InputText id="setup-ffmpeg-dir" class="form-control" @bind-Value="Form.FfmpegDirectory" aria-describedby="setup-ffmpeg-help setup-ffmpeg-status" />
+            <div id="setup-ffmpeg-help" class="form-text">@T["Setup.Ffmpeg.Help"]</div>
+            <p id="setup-ffmpeg-status" class="small mt-2 mb-0" role="status">
+                @if (_ffmpeg is { IsAvailable: true } found)
+                {
+                    <span class="mm-status-dot on" aria-hidden="true"></span>@T["Setup.Ffmpeg.Found", found.Version ?? string.Empty, found.Directory ?? string.Empty]
+                }
+                else
+                {
+                    <span class="mm-status-dot err" aria-hidden="true"></span>@T["Setup.Ffmpeg.NotFound"]
+                }
+            </p>
+        </div>
+    </section>
+
+    <section class="card mb-4" aria-labelledby="setup-directories">
+        <div class="card-body">
+            <h2 id="setup-directories" class="h5 card-title"><span class="text-body-secondary me-2">4</span>@T["Setup.Directories"]</h2>
+            <p class="text-body-secondary small">@T["Setup.Directories.Help"]</p>
+            <dl class="row small mb-0">
+                @foreach (var (key, path) in Directories())
+                {
+                    <dt class="col-sm-4 fw-normal text-body-secondary">@T[key]</dt>
+                    <dd class="col-sm-8 text-break"><code>@path</code></dd>
+                }
+            </dl>
+        </div>
+    </section>
+
+    <button type="submit" class="btn btn-mm btn-lg rounded-pill px-4">@T["Setup.Submit"]</button>
+</EditForm>
+
+@code {
+    private bool _isLocal;
+    private string _localAddress = string.Empty;
+    private FfmpegCheck? _ffmpeg;
+    private List<string> _errors = [];
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromForm(FormName = "setup")]
+    private SetupForm Form { get; set; } = null!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _isLocal = HttpContext?.Connection.RemoteIpAddress is { } address && IPAddress.IsLoopback(address);
+        _localAddress = $"http://localhost:{HttpContext?.Request.Host.Port ?? 80}";
+        if (!_isLocal)
+        {
+            if (HttpContext is not null)
+            {
+                HttpContext.Response.StatusCode = StatusCodes.Status403Forbidden;
+            }
+
+            return;
+        }
+
+        // Form, ilk await'ten önce hazır olmalıdır: bileşen await sırasında bir kez çizilir.
+        var isPostBack = Form is not null;
+        Form ??= new SetupForm { Culture = CultureInfo.CurrentUICulture.Name };
+        _ffmpeg = await Ffmpeg.GetCurrentAsync(CancellationToken.None);
+        if (!isPostBack)
+        {
+            Form.FfmpegDirectory = _ffmpeg.Directory;
+        }
+    }
+
+    private async Task CompleteAsync()
+    {
+        // Form gönderimi de yalnızca sunucu bilgisayarından kabul edilir (sayfa koşulu POST için de geçerlidir).
+        if (!_isLocal)
+        {
+            return;
+        }
+
+        var culture = AppCultures.Find(Form.Culture) ?? AppCultures.Default;
+        var result = await Setup.CompleteAsync(
+            new SetupRequest(
+                Form.UserName ?? string.Empty,
+                Form.DisplayName ?? string.Empty,
+                Form.Password ?? string.Empty,
+                Form.ConfirmPassword ?? string.Empty,
+                culture.Name,
+                Form.FfmpegDirectory),
+            CancellationToken.None);
+
+        if (result.Succeeded)
+        {
+            Navigation.NavigateTo("/");
+            return;
+        }
+
+        _errors = result.Errors.Select(error => E.Display(error))
+            .Concat(result.AccountErrors.Select(error => E.Display(error)))
+            .ToList();
+        Form.Password = null;
+        Form.ConfirmPassword = null;
+        _ffmpeg = await Ffmpeg.GetCurrentAsync(CancellationToken.None);
+    }
+
+    private IEnumerable<(string Key, string Path)> Directories() =>
+    [
+        ("Setup.Dir.Root", Paths.Root),
+        ("Setup.Dir.Data", Paths.Data),
+        ("Setup.Dir.Cache", Paths.Cache),
+        ("Setup.Dir.Transcoding", Paths.Transcoding),
+        ("Setup.Dir.Uploads", Paths.Uploads),
+        ("Setup.Dir.Backups", Paths.Backups),
+        ("Setup.Dir.Logs", Paths.Logs),
+    ];
+
+    private sealed class SetupForm
+    {
+        public string? UserName { get; set; }
+
+        public string? DisplayName { get; set; }
+
+        public string? Password { get; set; }
+
+        public string? ConfirmPassword { get; set; }
+
+        public string Culture { get; set; } = AppCultures.Default.Name;
+
+        public string? FfmpegDirectory { get; set; }
+    }
+}

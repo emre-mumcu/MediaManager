@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Setup.Account" xml:space="preserve">
+    <value>Administrator account</value>
+  </data>
+  <data name="Setup.Account.Help" xml:space="preserve">
+    <value>This account gets SuperAdmin rights. You can add other users later.</value>
+  </data>
+  <data name="Setup.ConfirmPassword" xml:space="preserve">
+    <value>Confirm password</value>
+  </data>
+  <data name="Setup.Dir.Backups" xml:space="preserve">
+    <value>Backups</value>
+  </data>
+  <data name="Setup.Dir.Cache" xml:space="preserve">
+    <value>Cache (images)</value>
+  </data>
+  <data name="Setup.Dir.Data" xml:space="preserve">
+    <value>Database and keys</value>
+  </data>
+  <data name="Setup.Dir.Logs" xml:space="preserve">
+    <value>Logs</value>
+  </data>
+  <data name="Setup.Dir.Root" xml:space="preserve">
+    <value>Root folder</value>
+  </data>
+  <data name="Setup.Dir.Transcoding" xml:space="preserve">
+    <value>Transcoding</value>
+  </data>
+  <data name="Setup.Dir.Uploads" xml:space="preserve">
+    <value>Uploads</value>
+  </data>
+  <data name="Setup.Directories" xml:space="preserve">
+    <value>Data folders</value>
+  </data>
+  <data name="Setup.Directories.Help" xml:space="preserve">
+    <value>The database, cache, backups and logs are stored in these folders. They cannot be changed during setup; use the MediaManager:Storage:DataRoot setting instead (Installation.md).</value>
+  </data>
+  <data name="Setup.DisplayName" xml:space="preserve">
+    <value>Display name</value>
+  </data>
+  <data name="Setup.Errors" xml:space="preserve">
+    <value>Setup could not be completed:</value>
+  </data>
+  <data name="Setup.Ffmpeg" xml:space="preserve">
+    <value>FFmpeg</value>
+  </data>
+  <data name="Setup.Ffmpeg.Directory" xml:space="preserve">
+    <value>FFmpeg folder</value>
+  </data>
+  <data name="Setup.Ffmpeg.Found" xml:space="preserve">
+    <value>Found: FFmpeg {0} ({1})</value>
+  </data>
+  <data name="Setup.Ffmpeg.Help" xml:space="preserve">
+    <value>The folder that contains ffmpeg.exe and ffprobe.exe (e.g. C:\FFmpeg\bin). If left empty, PATH is searched. FFmpeg is not bundled with the application.</value>
+  </data>
+  <data name="Setup.Ffmpeg.NotFound" xml:space="preserve">
+    <value>FFmpeg is currently not found; media analysis and artwork generation will not work. Enter the folder and complete setup, or configure it later.</value>
+  </data>
+  <data name="Setup.Intro" xml:space="preserve">
+    <value>Before you start using {0}, create the administrator account and choose the basic settings.</value>
+  </data>
+  <data name="Setup.Language" xml:space="preserve">
+    <value>Default language</value>
+  </data>
+  <data name="Setup.Language.Help" xml:space="preserve">
+    <value>Users who have not chosen their own language see the interface in this language.</value>
+  </data>
+  <data name="Setup.LocalOnly.Text" xml:space="preserve">
+    <value>For security reasons, setup can only be done on the server computer. Open a browser on that computer and go to {0}.</value>
+  </data>
+  <data name="Setup.LocalOnly.Title" xml:space="preserve">
+    <value>Setup can only be done on the server computer</value>
+  </data>
+  <data name="Setup.Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Setup.PasswordHelp" xml:space="preserve">
+    <value>At least {0} characters.</value>
+  </data>
+  <data name="Setup.Submit" xml:space="preserve">
+    <value>Complete setup</value>
+  </data>
+  <data name="Setup.Title" xml:space="preserve">
+    <value>Initial setup</value>
+  </data>
+  <data name="Setup.UserName" xml:space="preserve">
+    <value>User name</value>
+  </data>
+</root>

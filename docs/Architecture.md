@@ -259,7 +259,16 @@ Resource-based handler'lar:
 
 ### 5.6 İlk kurulum ve davet
 
-- `SetupGateMiddleware`: Veritabanında kullanıcı yoksa her istek `/setup` sayfasına yönlendirilir. `/setup` yalnızca loopback adresinden açılır. Kurulum tamamlanınca bu durum `ServerSetting` tablosuna yazılır ve sayfa kalıcı olarak kapanır.
+- `SetupGateMiddleware` (İB 5.2):
+  - Kurulum tamamlanmadıysa her sayfa isteği `/setup` sayfasına yönlendirilir; API istekleri 503 alır. Statik dosyalar, hata sayfaları ve dil/tema tercihleri açıktır.
+  - `/setup` yalnızca loopback adresinden açılır ve gönderilir; başka bir bilgisayardan 403 ve açıklama gösterilir.
+  - Kurulum tamamlanınca `Setup.CompletedAt` ayarı `ServerSetting` tablosuna yazılır ve `/setup` kalıcı olarak 404 döner. Durum süreç içinde önbelleklenir (`SetupState`).
+  - Kullanıcı varsa (ör. geri yüklenmiş veritabanı) kurulum yeniden yapılamaz.
+- Sihirbaz şunları sorar ve kaydeder:
+  - SuperAdmin hesabı.
+  - Sunucunun varsayılan dili (`Localization.DefaultCulture`); dil seçmemiş kullanıcılar için kültür sağlayıcısı olarak kullanılır.
+  - FFmpeg klasörü: denetlenir, `appsettings.Local.json` dosyasına yazılır ve `FfmpegEnvironment.Reconfigure` ile yeniden başlatmadan uygulanır.
+  - Veri dizinleri yalnızca gösterilir (kullanıcı kararı). Parola alanları hata sonrası sayfaya geri yazılmaz.
 - **Davet kodu:** 12 karakterlik base32 rastgele değer; veritabanında SHA-256 hash olarak saklanır. Varsayılan süre 7 gün, tek kullanımlık. Rol, kütüphane erişimleri ve (FamilyAdmin oluşturduysa) `ManagedByUserId` önceden atanır.
 
 ### 5.7 `reset-admin` (CLI)

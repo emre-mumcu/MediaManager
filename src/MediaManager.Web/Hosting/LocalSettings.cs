@@ -10,7 +10,6 @@ namespace MediaManager.Web.Hosting;
 /// </summary>
 internal static class LocalSettings
 {
-    internal const string FileName = "appsettings.Local.json";
 
     /// <summary>
     /// Dosyayı ortam değişkenleri ve komut satırı kaynaklarından <b>önce</b> ekler; böylece

@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Setup.Account" xml:space="preserve">
+    <value>Administratorkonto</value>
+  </data>
+  <data name="Setup.Account.Help" xml:space="preserve">
+    <value>Dieses Konto erhält SuperAdmin-Rechte. Weitere Benutzer können Sie später hinzufügen.</value>
+  </data>
+  <data name="Setup.ConfirmPassword" xml:space="preserve">
+    <value>Passwort bestätigen</value>
+  </data>
+  <data name="Setup.Dir.Backups" xml:space="preserve">
+    <value>Sicherungen</value>
+  </data>
+  <data name="Setup.Dir.Cache" xml:space="preserve">
+    <value>Cache (Bilder)</value>
+  </data>
+  <data name="Setup.Dir.Data" xml:space="preserve">
+    <value>Datenbank und Schlüssel</value>
+  </data>
+  <data name="Setup.Dir.Logs" xml:space="preserve">
+    <value>Protokolle</value>
+  </data>
+  <data name="Setup.Dir.Root" xml:space="preserve">
+    <value>Stammordner</value>
+  </data>
+  <data name="Setup.Dir.Transcoding" xml:space="preserve">
+    <value>Transkodierung</value>
+  </data>
+  <data name="Setup.Dir.Uploads" xml:space="preserve">
+    <value>Uploads</value>
+  </data>
+  <data name="Setup.Directories" xml:space="preserve">
+    <value>Datenordner</value>
+  </data>
+  <data name="Setup.Directories.Help" xml:space="preserve">
+    <value>Datenbank, Cache, Sicherungen und Protokolle liegen in diesen Ordnern. Sie können während der Einrichtung nicht geändert werden; verwenden Sie dazu die Einstellung MediaManager:Storage:DataRoot (Installation.md).</value>
+  </data>
+  <data name="Setup.DisplayName" xml:space="preserve">
+    <value>Anzeigename</value>
+  </data>
+  <data name="Setup.Errors" xml:space="preserve">
+    <value>Die Einrichtung konnte nicht abgeschlossen werden:</value>
+  </data>
+  <data name="Setup.Ffmpeg" xml:space="preserve">
+    <value>FFmpeg</value>
+  </data>
+  <data name="Setup.Ffmpeg.Directory" xml:space="preserve">
+    <value>FFmpeg-Ordner</value>
+  </data>
+  <data name="Setup.Ffmpeg.Found" xml:space="preserve">
+    <value>Gefunden: FFmpeg {0} ({1})</value>
+  </data>
+  <data name="Setup.Ffmpeg.Help" xml:space="preserve">
+    <value>Der Ordner mit ffmpeg.exe und ffprobe.exe (z. B. C:\FFmpeg\bin). Wenn leer, wird PATH durchsucht. FFmpeg ist nicht im Lieferumfang enthalten.</value>
+  </data>
+  <data name="Setup.Ffmpeg.NotFound" xml:space="preserve">
+    <value>FFmpeg wurde nicht gefunden; Medienanalyse und Cover-Erstellung funktionieren nicht. Geben Sie den Ordner an und schließen Sie die Einrichtung ab oder richten Sie es später ein.</value>
+  </data>
+  <data name="Setup.Intro" xml:space="preserve">
+    <value>Bevor Sie {0} verwenden, erstellen Sie das Administratorkonto und wählen Sie die Grundeinstellungen.</value>
+  </data>
+  <data name="Setup.Language" xml:space="preserve">
+    <value>Standardsprache</value>
+  </data>
+  <data name="Setup.Language.Help" xml:space="preserve">
+    <value>Benutzer, die keine eigene Sprache gewählt haben, sehen die Oberfläche in dieser Sprache.</value>
+  </data>
+  <data name="Setup.LocalOnly.Text" xml:space="preserve">
+    <value>Aus Sicherheitsgründen ist die Einrichtung nur am Server-Computer möglich. Öffnen Sie dort einen Browser und rufen Sie {0} auf.</value>
+  </data>
+  <data name="Setup.LocalOnly.Title" xml:space="preserve">
+    <value>Die Einrichtung ist nur am Server-Computer möglich</value>
+  </data>
+  <data name="Setup.Password" xml:space="preserve">
+    <value>Passwort</value>
+  </data>
+  <data name="Setup.PasswordHelp" xml:space="preserve">
+    <value>Mindestens {0} Zeichen.</value>
+  </data>
+  <data name="Setup.Submit" xml:space="preserve">
+    <value>Einrichtung abschließen</value>
+  </data>
+  <data name="Setup.Title" xml:space="preserve">
+    <value>Ersteinrichtung</value>
+  </data>
+  <data name="Setup.UserName" xml:space="preserve">
+    <value>Benutzername</value>
+  </data>
+</root>

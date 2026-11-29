@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Setup.Account" xml:space="preserve">
+    <value>Yönetici hesabı</value>
+  </data>
+  <data name="Setup.Account.Help" xml:space="preserve">
+    <value>Bu hesap SuperAdmin yetkisine sahip olur. Diğer kullanıcıları daha sonra ekleyebilirsiniz.</value>
+  </data>
+  <data name="Setup.ConfirmPassword" xml:space="preserve">
+    <value>Parola (tekrar)</value>
+  </data>
+  <data name="Setup.Dir.Backups" xml:space="preserve">
+    <value>Yedekler</value>
+  </data>
+  <data name="Setup.Dir.Cache" xml:space="preserve">
+    <value>Önbellek (görseller)</value>
+  </data>
+  <data name="Setup.Dir.Data" xml:space="preserve">
+    <value>Veritabanı ve anahtarlar</value>
+  </data>
+  <data name="Setup.Dir.Logs" xml:space="preserve">
+    <value>Loglar</value>
+  </data>
+  <data name="Setup.Dir.Root" xml:space="preserve">
+    <value>Kök klasör</value>
+  </data>
+  <data name="Setup.Dir.Transcoding" xml:space="preserve">
+    <value>Dönüştürme</value>
+  </data>
+  <data name="Setup.Dir.Uploads" xml:space="preserve">
+    <value>Yüklemeler</value>
+  </data>
+  <data name="Setup.Directories" xml:space="preserve">
+    <value>Veri klasörleri</value>
+  </data>
+  <data name="Setup.Directories.Help" xml:space="preserve">
+    <value>Veritabanı, önbellek, yedekler ve loglar bu klasörlerdedir. Kurulum sırasında değiştirilemez; değiştirmek için MediaManager:Storage:DataRoot ayarını kullanın (Installation.md).</value>
+  </data>
+  <data name="Setup.DisplayName" xml:space="preserve">
+    <value>Görünen ad</value>
+  </data>
+  <data name="Setup.Errors" xml:space="preserve">
+    <value>Kurulum tamamlanamadı:</value>
+  </data>
+  <data name="Setup.Ffmpeg" xml:space="preserve">
+    <value>FFmpeg</value>
+  </data>
+  <data name="Setup.Ffmpeg.Directory" xml:space="preserve">
+    <value>FFmpeg klasörü</value>
+  </data>
+  <data name="Setup.Ffmpeg.Found" xml:space="preserve">
+    <value>Bulundu: FFmpeg {0} ({1})</value>
+  </data>
+  <data name="Setup.Ffmpeg.Help" xml:space="preserve">
+    <value>ffmpeg.exe ve ffprobe.exe dosyalarının bulunduğu klasör (ör. C:\FFmpeg\bin). Boş bırakılırsa PATH içinde aranır. FFmpeg uygulamayla birlikte gelmez.</value>
+  </data>
+  <data name="Setup.Ffmpeg.NotFound" xml:space="preserve">
+    <value>FFmpeg şu anda bulunamıyor; medya analizi ve kapak üretimi çalışmaz. Klasörü girip kurulumu tamamlayabilir veya daha sonra ayarlayabilirsiniz.</value>
+  </data>
+  <data name="Setup.Intro" xml:space="preserve">
+    <value>{0} uygulamasını kullanmaya başlamadan önce yönetici hesabını oluşturun ve temel ayarları seçin.</value>
+  </data>
+  <data name="Setup.Language" xml:space="preserve">
+    <value>Varsayılan dil</value>
+  </data>
+  <data name="Setup.Language.Help" xml:space="preserve">
+    <value>Kendi dilini seçmemiş kullanıcılar arayüzü bu dilde görür.</value>
+  </data>
+  <data name="Setup.LocalOnly.Text" xml:space="preserve">
+    <value>Kurulum güvenlik nedeniyle yalnızca sunucu bilgisayarında yapılabilir. O bilgisayarda bir tarayıcı açıp {0} adresine gidin.</value>
+  </data>
+  <data name="Setup.LocalOnly.Title" xml:space="preserve">
+    <value>Kurulum yalnızca sunucu bilgisayarından yapılabilir</value>
+  </data>
+  <data name="Setup.Password" xml:space="preserve">
+    <value>Parola</value>
+  </data>
+  <data name="Setup.PasswordHelp" xml:space="preserve">
+    <value>En az {0} karakter.</value>
+  </data>
+  <data name="Setup.Submit" xml:space="preserve">
+    <value>Kurulumu tamamla</value>
+  </data>
+  <data name="Setup.Title" xml:space="preserve">
+    <value>İlk kurulum</value>
+  </data>
+  <data name="Setup.UserName" xml:space="preserve">
+    <value>Kullanıcı adı</value>
+  </data>
+</root>

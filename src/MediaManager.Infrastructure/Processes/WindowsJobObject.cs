@@ -39,11 +39,24 @@ internal sealed partial class WindowsJobObject : IDisposable
 
     public void Assign(Process process)
     {
-        if (!AssignProcessToJobObject(_handle, process.SafeHandle))
+        if (AssignProcessToJobObject(_handle, process.SafeHandle))
         {
-            throw new Win32Exception(Marshal.GetLastPInvokeError(), $"Süreç ({process.Id}) Job Object'e atanamadı.");
+            return;
         }
+
+        var error = Marshal.GetLastPInvokeError();
+
+        // Çok kısa süren bir süreç (ör. "ffmpeg -version") atamadan önce bitmiş olabilir; Windows bu durumda
+        // ERROR_ACCESS_DENIED döndürür. Sınırlanacak bir süreç kalmadığı için bu bir hata değildir.
+        if (error == ErrorAccessDenied && process.HasExited)
+        {
+            return;
+        }
+
+        throw new Win32Exception(error, $"Süreç ({process.Id}) Job Object'e atanamadı.");
     }
+
+    private const int ErrorAccessDenied = 5;
 
     public void Dispose() => _handle.Dispose();
 

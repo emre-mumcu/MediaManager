@@ -1,4 +1,5 @@
 using MediaManager.Application.Abstractions;
+using MediaManager.Infrastructure.Configuration;
 
 namespace MediaManager.Web.Hosting;
 
@@ -17,7 +18,7 @@ internal static class HostingSetup
         var isDevelopment = builder.Environment.IsDevelopment();
 
         var preliminary = AppPathsResolver.Resolve(new StorageOptions { DataRoot = dataRoot }, isDevelopment, programData);
-        LocalSettings.Insert(builder.Configuration, Path.Combine(preliminary.Data, LocalSettings.FileName));
+        LocalSettings.Insert(builder.Configuration, Path.Combine(preliminary.Data, LocalSettingsFile.FileName));
 
         var options = builder.Configuration.GetSection(StorageOptions.SectionName).Get<StorageOptions>() ?? new StorageOptions();
         options.DataRoot = dataRoot;

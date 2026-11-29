@@ -48,6 +48,7 @@ try
     app.UseMiddleware<LocalNetworkOnlyMiddleware>();
     app.UseRequestLocalization();
     app.UseMediaManagerStatusCodePages();
+    app.UseMiddleware<SetupGateMiddleware>();
 
     // Yönlendirme açıkça buradadır: hata ve durum kodu sayfalarının yeniden yürütmesi uç noktayı yeniden seçebilsin
     // (örtük UseRouting en başta çalışır ve yeniden yürütmede tekrar çalışmaz).

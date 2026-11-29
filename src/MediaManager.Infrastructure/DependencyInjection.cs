@@ -41,6 +41,7 @@ public static class DependencyInjection
         services.AddScoped<IMediaDbContext>(provider => provider.GetRequiredService<MediaDbContext>());
         services.AddScoped<DatabaseMigrator>();
         services.AddMediaManagerIdentity();
+        services.AddScoped<IUserAccounts, UserAccounts>();
         services.AddSingleton<IDbWriteGate, DbWriteGate>();
 
         services.AddSingleton<IMediaFileSystem, LocalMediaFileSystem>();
@@ -54,6 +55,7 @@ public static class DependencyInjection
         services.AddSingleton<WindowsJobObject>();
         services.AddSingleton<ProcessRunner>();
         services.AddSingleton<FfmpegEnvironment>();
+        services.AddScoped<IFfmpegConfiguration, FfmpegConfiguration>();
         services.AddSingleton<IMediaProbe, FfprobeClient>();
         services.AddSingleton<IVideoFrameSource, FfmpegFrameSource>();
         services.AddSingleton<IArtworkRenderer, SkiaArtworkRenderer>();
