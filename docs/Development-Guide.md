@@ -46,6 +46,8 @@ Notlar:
 
 - Test çalıştırıcısı **Microsoft.Testing.Platform**'dur (`global.json` → `test.runner`). VSTest komut satırı seçenekleri geçerli değildir.
 - Derleme uyarıları hata sayılır. Kullanılmayan `using`, kültür belirtilmeyen `ToString()`/`ToLower()` ve `StringComparison` belirtilmeyen karşılaştırmalar derlemeyi durdurur (CLAUDE.md §4).
+- **Stil:** `src\MediaManager.Web\Styles\app.scss` her build'de `wwwroot\css\app.css` olarak derlenir (AspNetCore.SassCompiler, ayar: `sasscompiler.json`). Ayrı bir araç kurulmaz. `app.css` git'e girmez; elle düzenlenmez. Renk ve font gibi marka değerleri `Styles\_tokens.scss`, tema sınıfları `Styles\theme\` altındadır. `Styles\vendor\` (Bootstrap Sass) değiştirilmez. Sass uyarısı build uyarısı, Sass hatası build hatası olarak görünür.
+- Bileşen/sayfa CSS dosyası, `<style>` bloğu ve statik `style` attribute'u yasaktır; çalışma zamanı değerleri `style="--mm-progress: 42%"` biçiminde verilir. `FrontendRulesTests` bunu denetler (CLAUDE.md §6).
 - Migration'lar uygulama başlarken otomatik uygulanır; veritabanı varsa önce `Backups\mm-premigration-*.db` yedeği alınır. Migration dosyaları elle düzenlenmez (`.editorconfig`'de üretilmiş kod olarak işaretlidir).
 - Model değişip migration eklenmezse `Model_matches_the_latest_migration` testi başarısız olur.
 

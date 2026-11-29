@@ -1,0 +1,45 @@
+// Bootstrap 5.3 Sass değişkenlerinin "Gece Seansı" değerleriyle ezilmesi (ADR-0002, ADR-0028).
+// Bootstrap içe aktarılmadan önce yüklenir; değerler yalnızca _tokens.scss'ten gelir.
+@use "sass:color";
+
+// Renkler
+$primary: $mm-dark-accent;
+$success: $mm-success;
+$danger: $mm-danger;
+
+// Açık tema
+$body-bg: $mm-light-bg;
+$body-color: $mm-light-text;
+$body-secondary-color: $mm-light-muted;
+$body-tertiary-bg: $mm-light-surface-2;
+$border-color: $mm-light-border;
+$link-color: $mm-light-focus;
+$link-hover-color: color.scale($mm-light-focus, $lightness: -20%);
+
+// Koyu tema (data-bs-theme="dark", varsayılan)
+$body-bg-dark: $mm-dark-bg;
+$body-color-dark: $mm-dark-text;
+$body-secondary-color-dark: $mm-dark-muted;
+$body-tertiary-bg-dark: $mm-dark-surface;
+$body-secondary-bg-dark: $mm-dark-surface-2;
+$border-color-dark: $mm-dark-border;
+$link-color-dark: $mm-dark-focus;
+$link-hover-color-dark: color.scale($mm-dark-focus, $lightness: 30%);
+$headings-color-dark: #fff;
+
+// Odak halkası (buz mavisi)
+$focus-ring-color: rgba($mm-dark-focus, .45);
+$focus-ring-width: .2rem;
+
+// Tipografi
+$font-family-sans-serif: $mm-font-family;
+$headings-font-weight: 750;
+$display-font-weight: 750;
+$font-weight-semibold: 600;
+
+// Biçim
+$border-radius: $mm-radius-sm;
+$border-radius-lg: $mm-radius;
+$border-radius-xl: $mm-radius-lg;
+$card-border-radius: $mm-radius;
+$enable-shadows: false;

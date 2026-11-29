@@ -1,0 +1,7 @@
+{
+  "Source": "Styles/app.scss",
+  "Target": "wwwroot/css/app.css",
+  "Arguments": "--style=compressed --no-source-map --quiet-deps --silence-deprecation=import",
+  "GenerateScopedCss": false,
+  "IncludePaths": [ "Styles/vendor/bootstrap-5.3.9/scss" ]
+}

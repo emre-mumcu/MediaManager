@@ -1,0 +1,38 @@
+// "Gece Seansı" tasarım belirteçleri (ADR-0028, D1). Marka değişikliği yalnızca bu dosyadan yapılır (CLAUDE.md §6).
+
+// Koyu tema (varsayılan)
+$mm-dark-bg: #0b0e14;
+$mm-dark-surface: #121722;
+$mm-dark-surface-2: #1a2030;
+$mm-dark-border: #262e40;
+$mm-dark-text: #ebe8e1;
+$mm-dark-muted: #98a1b3;
+$mm-dark-accent: #f2b544;   // kehribar: sinema salonu ışığı
+$mm-dark-accent-hover: #ffc65e;
+$mm-dark-accent-ink: #1b1406; // kehribar üzerindeki metin
+$mm-dark-focus: #7fb4ff;    // buz mavisi: odak halkası ve bağlantılar
+
+// Açık tema
+$mm-light-bg: #f6f4ef;
+$mm-light-surface: #ffffff;
+$mm-light-surface-2: #eeebe4;
+$mm-light-border: #ddd8cd;
+$mm-light-text: #1c1d22;
+$mm-light-muted: #5d6270;
+$mm-light-accent: #c98a12;
+$mm-light-accent-hover: #b07810;
+$mm-light-accent-ink: #ffffff;
+$mm-light-focus: #2f6fd6;
+
+// Durum renkleri
+$mm-success: #3ccf8e;
+$mm-danger: #ff6b6b;
+
+// Biçim
+$mm-radius: .75rem;
+$mm-radius-sm: .5rem;
+$mm-radius-lg: 1.125rem;
+$mm-sidebar-width: 15rem;
+
+// Yazı tipi (D2): Inter yerel olarak sunulur; yoksa Windows ve sistem yazı tiplerine düşülür.
+$mm-font-family: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;

@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-29
 **Güncel faz:** Phase 4 — UI Foundation
-**Güncel adım:** İB 4.1 (Sass tema hattı, yerel ikon ve yazı tipi)
+**Güncel adım:** İB 4.1 tamamlandı (commit onayı bekleniyor) → sıradaki İB 4.2 (kabuk)
 
 ---
 
@@ -286,13 +286,33 @@ Yok.
 | İB | İçerik | Durum |
 |---|---|---|
 | 4.0 | "Gece Seansı" tasarım maketi (docs/design/) — onay kapısı | ✔ Maket onaylandı (D1–D9, ADR-0028) |
-| 4.1 | Sass hattı, Bootstrap 5.3.9 Sass kaynakları, Bootstrap Icons, Inter | Devam ediyor |
+| 4.1 | Sass hattı, Bootstrap 5.3.9 Sass kaynakları, Bootstrap Icons, Inter | ✔ (commit onayı bekleniyor) |
 | 4.2 | Kabuk: sidebar, üst bar, mobil navigasyon | ☐ |
 | 4.3 | Tema: dark/light/sistem, yanıp sönme yok | ☐ |
 | 4.4 | Yerelleştirme altyapısı (tr, en, de) | ☐ |
 | 4.5 | Ortak bileşenler, hata sayfaları | ☐ |
 | 4.6 | Phase 3 sayfalarının yeni tasarımla yeniden yazılması (ADR-0027 kapanır) | ☐ |
 
+### İB 4.1 notları
+
+- Kullanıcı Bootstrap 5.3.9 Sass kaynakları, Bootstrap Icons ve Inter'in indirilmesini onayladı (2026-11-29). İndirilen arşivlerin SHA-256 değerleri Third-Party-Licenses.md'de.
+- Sass derleme:
+  - Derleyici: AspNetCore.SassCompiler 1.108.1. Paket yalnızca derleme zamanında kullanılır; dart-sass ve `.scss` dosyaları yayına girmez (Release publish ile doğrulandı).
+  - Kaynak `Styles/app.scss`, çıktı `wwwroot/css/app.css`. Çıktı sıkıştırılmıştır (244 KB, Brotli ile 28 KB) ve git'e girmez.
+  - Sass kodumuzdaki uyarılar MSBuild uyarısı, hatalar build hatası olarak görünür (denendi).
+- **Bulunan ve düzeltilen sorun:** Debug ve Release için ayrı argümanlar tanımlıydı. İkisi aynı dosyaya yazdığından ve dart-sass `--update` güncel dosyayı yeniden derlemediğinden, Release yayınına Debug'un açık (expanded) CSS'i gidiyordu. Çözüm tek argüman setiydi.
+- Tema katmanı:
+  - `_tokens.scss`: tasarım belirteçleri (D1).
+  - `_bootstrap-overrides.scss`: dark ve light tema için Bootstrap değişkenleri.
+  - `theme/*`: onaylı maketteki sınıfların taşınmış hali. Kart ikonları SVG yerine `.bi` ile; `--mm-buffered` eklendi; `prefers-reduced-motion` destekleniyor.
+- Derlenmiş Bootstrap CSS kaldırıldı; bundle JS duruyor. `App.razor` artık `css/app.css` ve yerel Bootstrap Icons CSS'ini yüklüyor.
+- Skeleton "Devam Et" çubuğu `style="width:…"` yerine `.mm-resume-bar` + `--mm-progress` kullanıyor.
+- Yeni testler:
+  - `FrontendRulesTests` (5): tema dışında CSS yok, `.scss` yalnızca `Styles/` altında, `<style>` yok, `style` attribute'u yalnızca `--mm-*`, harici kaynak yok.
+  - `ThemeAssetsTests` (3): `app.css` sunuluyor, belirteçler ve tema sınıfları içinde; `app.css` ile ikon CSS'indeki her `url()` yereldir ve 200 döner.
+- Gerçek uygulama: ana sayfa yeni temayla açıldı (Inter, palet, kehribar düğme ve ilerleme çubuğu).
+- Kabuk, sidebar ve ikonlu gezinme İB 4.2'de gelecek.
+
 ## Sıradaki adım
 
-İB 4.1: Sass tema hattı. Kullanıcı Bootstrap 5.3.9 Sass kaynakları, Bootstrap Icons ve Inter'in indirilmesini onayladı (2026-11-29).
+İB 4.2: Uygulama kabuğu (sidebar, üst bar, mobil alt navigasyon; D4). İB 4.1 commit onayı bekleniyor.

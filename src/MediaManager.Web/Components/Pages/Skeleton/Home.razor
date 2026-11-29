@@ -23,10 +23,8 @@
                         {
                             <img class="card-img-top" src="api/img/@item.ItemId/thumb?v=@version" alt="" loading="lazy" />
                         }
-                        <div class="progress rounded-0" role="progressbar" aria-label="İzlenen" aria-valuenow="@item.ProgressPercent" aria-valuemin="0" aria-valuemax="100">
-                            @* Genişlik çalışma zamanında hesaplanır (CLAUDE.md §6 izni); İB 4.5'te --mm-progress ile tema sınıfına taşınır. *@
-                            <div class="progress-bar" style="width: @(item.ProgressPercent)%"></div>
-                        </div>
+                        @* Doluluk çalışma zamanında hesaplanır; yalnızca CSS custom property olarak verilir (CLAUDE.md §6). *@
+                        <div class="mm-resume-bar w-100 rounded-0" role="progressbar" aria-label="İzlenen" aria-valuenow="@item.ProgressPercent" aria-valuemin="0" aria-valuemax="100" style="--mm-progress: @(item.ProgressPercent)%"></div>
                         <div class="card-body p-2">
                             <div class="small fw-semibold text-truncate">@item.Title</div>
                             <div class="small text-body-secondary">Kaldığın yer @SkeletonFormat.Duration(item.Position)</div>

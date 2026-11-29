@@ -13,6 +13,8 @@ Uygulama tamamen çevrimdışı çalışır (ADR-0003). Uygulama projelerinin (`
 | Serilog.AspNetCore | 11.0.0 | Apache-2.0 | Web | 2.2 | Loglama, istek logu |
 | Serilog.Sinks.File | 7.0.0 | Apache-2.0 | Web | 2.2 | Dosyaya log, rotasyon |
 
+| AspNetCore.SassCompiler | 1.108.1 | MIT | Web (`PrivateAssets=all`, yalnızca build varlıkları) | 4.1 | Derleme zamanında Sass → CSS. Gömülü Dart Sass 1.108.1 (MIT) ve Dart çalışma zamanı (BSD-3-Clause) yalnızca build sırasında çalışır; yayına ve çalışan uygulamaya girmez, ağ erişimi yapmaz |
+
 | Microsoft.EntityFrameworkCore | 11.0.0 | MIT | Application | 2.4 | EF Core soyutlamaları (ADR-0007) |
 | Microsoft.EntityFrameworkCore.Sqlite | 11.0.0 | MIT | Infrastructure | 2.4 | SQLite provider |
 | Microsoft.EntityFrameworkCore.Design | 11.0.0 | MIT | Infrastructure (`PrivateAssets=all`) | 2.4 | Yalnızca migration üretimi; yayına girmez |
@@ -45,6 +47,9 @@ Dolaylı bağımlılıklar (xunit.v3 üzerinden): `xunit.v3.*` (Apache-2.0), `xu
 
 | Bileşen | Sürüm | Lisans | Konum | Eklendiği İB | Kaynak ve doğrulama |
 |---|---|---|---|---|---|
-| Bootstrap (derlenmiş CSS + bundle JS) | 5.3.9 | MIT | `src/MediaManager.Web/wwwroot/lib/bootstrap-5.3.9/` | 3.4 | GitHub twbs/bootstrap `v5.3.9` sürümü, `bootstrap-5.3.9-dist.zip` (SHA-256 `13F7BB777406D87CFD4F34CF285AA586DB085DB526E1669594D0954C4B119259`). Dosyalardaki URL'ler yalnızca yorum ve SVG `xmlns` bildirimleridir; ağ isteği yapılmaz |
+| Bootstrap (bundle JS) | 5.3.9 | MIT | `src/MediaManager.Web/wwwroot/lib/bootstrap-5.3.9/js/` | 3.4 | GitHub twbs/bootstrap `v5.3.9` sürümü, `bootstrap-5.3.9-dist.zip` (SHA-256 `13F7BB777406D87CFD4F34CF285AA586DB085DB526E1669594D0954C4B119259`). Derlenmiş CSS İB 4.1'de kaldırıldı; CSS artık Sass kaynaklarından üretilir |
+| Bootstrap (Sass kaynakları) | 5.3.9 | MIT | `src/MediaManager.Web/Styles/vendor/bootstrap-5.3.9/` (`scss/` + `LICENSE`) | 4.1 | GitHub twbs/bootstrap `v5.3.9` kaynak arşivi (SHA-256 `AB6AD985B34456E57E800AEA1D3BB65536956B4A85C599D7DC9878EA6FCCAC2C`). Değiştirilmeden kullanılır. Derlenen `css/app.css` içindeki URL'ler yalnızca lisans yorumu ve `data:` SVG `xmlns` bildirimleridir |
+| Bootstrap Icons (webfont) | 1.13.2 | MIT | `src/MediaManager.Web/wwwroot/lib/bootstrap-icons-1.13.2/` (`bootstrap-icons.min.css`, `fonts/*.woff2`, `fonts/*.woff`) | 4.1 | GitHub twbs/icons `v1.13.2`, `bootstrap-icons-1.13.2.zip` (SHA-256 `37D3A6AFA8156002AD14D93C3E9B5EFCD2744A6982995566C8F754FC10D18832`). CSS yalnızca göreli `fonts/` yollarına başvurur |
+| Inter (değişken yazı tipi) | 4.1 | SIL OFL 1.1 | `src/MediaManager.Web/wwwroot/lib/inter-4.1/` (`InterVariable.woff2`, `InterVariable-Italic.woff2`, `LICENSE.txt`) | 4.1 | GitHub rsms/inter `v4.1`, `Inter-4.1.zip` (SHA-256 `9883FDD4A49D4FB66BD8177BA6625EF9A64AA45899767DDE3D36AA425756B11E`). `@font-face` tanımı tema katmanındadır (`Styles/theme/_fonts.scss`) |
 
-Bootstrap Sass kaynakları (İB 4.1'de tema katmanıyla), Bootstrap Icons, hls.js ve Inter ilgili iş birimlerinde eklenecek.
+hls.js, ilgili iş biriminde (Phase 7) eklenecek.

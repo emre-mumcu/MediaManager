@@ -1,0 +1,168 @@
+// Video oynatıcı (D7). Sahne her temada siyahtır.
+
+.mm-player {
+  position: relative;
+  height: 100vh;
+  overflow: hidden;
+  color: #fff;
+  background: #000;
+
+  video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+}
+
+.mm-player-top,
+.mm-player-bottom {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 2;
+  padding: 1.25rem 2rem;
+}
+
+.mm-player-top {
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: linear-gradient(rgba(0, 0, 0, .75), transparent);
+}
+
+.mm-player-bottom {
+  bottom: 0;
+  padding-top: 4rem;
+  background: linear-gradient(transparent, rgba(0, 0, 0, .85));
+}
+
+// Konum çubuğu: --mm-progress (oynatılan), --mm-buffered, bölüm işaretleri için --mm-chapter
+.mm-seek {
+  position: relative;
+  height: 5px;
+  margin-bottom: 1rem;
+  background: rgba(255, 255, 255, .2);
+  border-radius: 3px;
+
+  .buffered,
+  .played {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: 3px;
+  }
+
+  .buffered {
+    width: var(--mm-buffered, 0%);
+    background: rgba(255, 255, 255, .35);
+  }
+
+  .played {
+    width: var(--mm-progress, 0%);
+    background: var(--mm-accent);
+  }
+
+  .knob {
+    position: absolute;
+    top: 50%;
+    left: var(--mm-progress, 0%);
+    width: 15px;
+    height: 15px;
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: 0 0 0 4px rgba($mm-dark-accent, .35);
+    transform: translate(-50%, -50%);
+  }
+
+  .chapter {
+    position: absolute;
+    top: -1px;
+    bottom: -1px;
+    left: var(--mm-chapter, 0%);
+    z-index: 1;
+    width: 3px;
+    background: #000;
+  }
+}
+
+.mm-player-controls {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.mm-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  font-size: 1.4rem;
+  color: #fff;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+
+  &:hover {
+    background: rgba(255, 255, 255, .12);
+  }
+
+  &.primary {
+    width: 3.3rem;
+    height: 3.3rem;
+    color: #000;
+    background: #fff;
+  }
+}
+
+.mm-time {
+  font-size: .9rem;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, .85);
+}
+
+.mm-player-panel {
+  position: absolute;
+  right: 1.5rem;
+  bottom: 7rem;
+  z-index: 3;
+  width: 19rem;
+  padding: 1rem;
+  background: rgba($mm-dark-surface, .92);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: var(--mm-radius);
+
+  h3 {
+    margin: .5rem 0;
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    color: $mm-dark-muted;
+  }
+}
+
+.mm-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: .45rem .6rem;
+  font-size: .9rem;
+  color: inherit;
+  text-align: start;
+  background: transparent;
+  border: 0;
+  border-radius: var(--mm-radius-sm);
+
+  &.selected {
+    color: $mm-dark-accent;
+    background: rgba($mm-dark-accent, .14);
+  }
+}
+
+.mm-skip {
+  position: absolute;
+  right: 22rem;
+  bottom: 7.5rem;
+  z-index: 2;
+}

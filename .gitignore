@@ -493,3 +493,6 @@ $RECYCLE.BIN/
 
 # Yerel test medyasi (kisisel videolar, asla commit edilmez)
 /TestVideo/
+
+# Sass çıktısı: derleme sırasında Styles/app.scss'ten üretilir (İB 4.1)
+/src/MediaManager.Web/wwwroot/css/

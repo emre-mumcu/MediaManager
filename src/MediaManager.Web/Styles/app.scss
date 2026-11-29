@@ -1,0 +1,16 @@
+// MediaManager tek merkezi tema katmanı (CLAUDE.md §6, ADR-0028).
+// Derleme: AspNetCore.SassCompiler, Styles/app.scss → wwwroot/css/app.css (sasscompiler.json).
+// Bootstrap 5.3.9 Sass kaynakları Styles/vendor altındadır ve değiştirilmez.
+
+@import "tokens";
+@import "bootstrap-overrides";
+@import "bootstrap";
+
+@import "theme/fonts";
+@import "theme/base";
+@import "theme/shell";
+@import "theme/cards";
+@import "theme/detail";
+@import "theme/player";
+@import "theme/gallery";
+@import "theme/admin";

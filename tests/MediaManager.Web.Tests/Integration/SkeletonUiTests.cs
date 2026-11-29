@@ -24,7 +24,8 @@ public sealed class SkeletonUiTests
         var html = await client.GetStringAsync("/", Ct);
 
         Assert.Contains("<h1 class=\"h3 mb-4\">Kütüphaneler</h1>", html, StringComparison.Ordinal);
-        Assert.Contains("lib/bootstrap-5.3.9/css/bootstrap", html, StringComparison.Ordinal);
+        Assert.Contains("css/app", html, StringComparison.Ordinal);
+        Assert.Contains("lib/bootstrap-icons-1.13.2/bootstrap-icons", html, StringComparison.Ordinal);
         Assert.Contains("name=\"_handler\" value=\"create-library\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("src=\"http", html, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("href=\"http", html, StringComparison.OrdinalIgnoreCase);

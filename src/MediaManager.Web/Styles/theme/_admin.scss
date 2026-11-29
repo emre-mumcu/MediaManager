@@ -1,0 +1,44 @@
+// Yönetim paneli (D8).
+
+.mm-stat {
+  padding: 1.25rem;
+
+  .value {
+    font-size: 1.9rem;
+    font-weight: 800;
+    letter-spacing: -.03em;
+  }
+
+  .label {
+    font-size: .85rem;
+    color: var(--mm-muted);
+  }
+}
+
+.mm-status-dot {
+  display: inline-block;
+  width: .55rem;
+  height: .55rem;
+  margin-right: .4rem;
+  border-radius: 50%;
+
+  &.on {
+    background: var(--mm-success);
+    box-shadow: 0 0 0 3px rgba($mm-success, .18);
+  }
+
+  &.off { background: var(--mm-muted); }
+  &.err { background: var(--mm-danger); }
+}
+
+.mm-table {
+  --bs-table-bg: transparent;
+  --bs-table-border-color: var(--mm-border);
+}
+
+.mm-job-bar {
+  @extend %mm-progress-fill;
+  height: 6px;
+  background: var(--mm-surface-2);
+  border-radius: 3px;
+}

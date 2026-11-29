@@ -1,0 +1,138 @@
+// Çalışma zamanı tema değişkenleri ve Bootstrap bileşenlerinin temaya bağlanması.
+// --mm-* değişkenleri data-bs-theme değiştiğinde yeniden hesaplanmadan değişir (D1, D5).
+
+:root,
+[data-bs-theme="dark"] {
+  --mm-bg: #{$mm-dark-bg};
+  --mm-surface: #{$mm-dark-surface};
+  --mm-surface-2: #{$mm-dark-surface-2};
+  --mm-border: #{$mm-dark-border};
+  --mm-text: #{$mm-dark-text};
+  --mm-muted: #{$mm-dark-muted};
+  --mm-accent: #{$mm-dark-accent};
+  --mm-accent-hover: #{$mm-dark-accent-hover};
+  --mm-accent-ink: #{$mm-dark-accent-ink};
+  --mm-focus: #{$mm-dark-focus};
+  --mm-success: #{$mm-success};
+  --mm-danger: #{$mm-danger};
+  --mm-radius: #{$mm-radius};
+  --mm-radius-sm: #{$mm-radius-sm};
+  --mm-radius-lg: #{$mm-radius-lg};
+  --mm-sidebar: #{$mm-sidebar-width};
+}
+
+[data-bs-theme="light"] {
+  --mm-bg: #{$mm-light-bg};
+  --mm-surface: #{$mm-light-surface};
+  --mm-surface-2: #{$mm-light-surface-2};
+  --mm-border: #{$mm-light-border};
+  --mm-text: #{$mm-light-text};
+  --mm-muted: #{$mm-light-muted};
+  --mm-accent: #{$mm-light-accent};
+  --mm-accent-hover: #{$mm-light-accent-hover};
+  --mm-accent-ink: #{$mm-light-accent-ink};
+  --mm-focus: #{$mm-light-focus};
+}
+
+body {
+  font-feature-settings: "cv11", "ss01";
+  letter-spacing: -.005em;
+}
+
+h1, h2, h3, .display-5, .display-6 {
+  letter-spacing: -.025em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--mm-focus);
+  outline-offset: 2px;
+}
+
+// Bootstrap bileşenleri
+.card {
+  --bs-card-bg: var(--mm-surface);
+  --bs-card-border-color: var(--mm-border);
+}
+
+.form-control,
+.form-select {
+  background-color: var(--mm-surface-2);
+  border-color: var(--mm-border);
+}
+
+// Ana eylem düğmesi (kehribar)
+.btn-mm {
+  --bs-btn-bg: var(--mm-accent);
+  --bs-btn-color: var(--mm-accent-ink);
+  --bs-btn-border-color: var(--mm-accent);
+  --bs-btn-hover-bg: var(--mm-accent-hover);
+  --bs-btn-hover-border-color: var(--mm-accent-hover);
+  --bs-btn-hover-color: var(--mm-accent-ink);
+  --bs-btn-active-bg: var(--mm-accent-hover);
+  --bs-btn-active-border-color: var(--mm-accent-hover);
+  --bs-btn-active-color: var(--mm-accent-ink);
+  --bs-btn-font-weight: 600;
+}
+
+// Yarı saydam ikincil düğme
+.btn-glass {
+  --bs-btn-bg: rgba(255, 255, 255, .12);
+  --bs-btn-color: #fff;
+  --bs-btn-border-color: transparent;
+  --bs-btn-hover-bg: rgba(255, 255, 255, .22);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-border-color: transparent;
+  backdrop-filter: blur(8px);
+}
+
+[data-bs-theme="light"] .btn-glass {
+  --bs-btn-bg: rgba(0, 0, 0, .06);
+  --bs-btn-color: var(--mm-text);
+  --bs-btn-hover-bg: rgba(0, 0, 0, .1);
+  --bs-btn-hover-color: var(--mm-text);
+}
+
+// Görsel (sahne) alanları her temada koyudur; içlerindeki düğmeler açık kalır (D5).
+[data-bs-theme="light"] :is(.mm-hero, .mm-detail-hero, .mm-player) .btn-glass {
+  --bs-btn-bg: rgba(255, 255, 255, .14);
+  --bs-btn-color: #fff;
+  --bs-btn-hover-bg: rgba(255, 255, 255, .24);
+  --bs-btn-hover-color: #fff;
+}
+
+.mm-eyebrow {
+  font-size: .75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .14em;
+  color: var(--mm-accent);
+}
+
+.mm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .25rem .6rem;
+  font-size: .8rem;
+  color: var(--mm-muted);
+  background: var(--mm-surface-2);
+  border-radius: 999px;
+}
+
+.mm-badge-quality {
+  display: inline-block;
+  padding: .15rem .4rem;
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  border: 1px solid currentColor;
+  border-radius: .3rem;
+  opacity: .9;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mm-art,
+  .mm-play-overlay {
+    transition: none;
+  }
+}

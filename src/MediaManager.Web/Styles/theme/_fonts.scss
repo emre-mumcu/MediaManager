@@ -1,0 +1,18 @@
+// Inter 4.1 (SIL OFL 1.1) yerel olarak sunulur; harici yazı tipi kaynağı yoktur (CLAUDE.md §2A).
+// Yollar derlenen wwwroot/css/app.css dosyasına göredir.
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../lib/inter-4.1/InterVariable.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../lib/inter-4.1/InterVariable-Italic.woff2") format("woff2");
+}

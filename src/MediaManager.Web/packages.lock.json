@@ -2,6 +2,12 @@
   "version": 2,
   "dependencies": {
     "net11.0-windows7.0": {
+      "AspNetCore.SassCompiler": {
+        "type": "Direct",
+        "requested": "[1.108.1, )",
+        "resolved": "1.108.1",
+        "contentHash": "aig2WyB48sKNW896wxH70W0D2TJl8BPyie/UYTB2uPuag91GN/0zimIeeBoD71vO+572jcclOK2reHa7sSStjw=="
+      },
       "Microsoft.AspNetCore.App.Internal.Assets": {
         "type": "Direct",
         "requested": "[11.0.0, )",

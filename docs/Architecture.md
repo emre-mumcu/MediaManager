@@ -167,17 +167,17 @@ MediaManager/
 │     │  ├─ Home/ · Libraries/ · Movies/ · Shows/ · Photos/ · Player/ · Search/ · Me/
 │     │  └─ Admin/                    # Users, Libraries, Sources, Jobs, Transcoding, Logs, Backup, Settings, Server
 │     ├─ Resources/                   # .resx (tr, en, de), özelliklere göre
+│     ├─ sasscompiler.json            # Sass derleme ayarı (yalnızca derleme zamanı)
 │     ├─ Styles/                      # Sass tema katmanı (tek çıktı: wwwroot/css/app.css)
-│     │  ├─ app.scss                  # giriş noktası
-│     │  ├─ _variables.scss           # marka renkleri, font, radius → Bootstrap değişkenleri
-│     │  ├─ _utilities.scss           # Bootstrap Utility API genişletmeleri
-│     │  ├─ _theme.scss               # az sayıdaki tema sınıfı (.mm-poster, .mm-shelf, ...)
-│     │  └─ vendor/bootstrap-5.3.x/   # sabitlenmiş Bootstrap Sass kaynakları
+│     │  ├─ app.scss                  # giriş: tokens → Bootstrap ezmeleri → Bootstrap → theme/*
+│     │  ├─ _tokens.scss              # "Gece Seansı" belirteçleri: renk, radius, font (marka tek dosyada)
+│     │  ├─ _bootstrap-overrides.scss # belirteçler → Bootstrap Sass değişkenleri (dark + light)
+│     │  ├─ theme/                    # tema sınıfları: _fonts, _base, _shell, _cards, _detail, _player, _gallery, _admin
+│     │  └─ vendor/bootstrap-5.3.9/   # sabitlenmiş Bootstrap Sass kaynakları (değiştirilmez)
 │     └─ wwwroot/
-│        ├─ css/app.css               # derlenmiş (git'e girmez)
+│        ├─ css/app.css               # derlenmiş, sıkıştırılmış (git'e girmez)
 │        ├─ js/                       # theme-init.js, player.js, gallery.js, ui.js
-│        ├─ lib/                      # bootstrap.bundle.min.js, hls.min.js, bootstrap-icons/
-│        └─ fonts/                    # Inter (OFL) yerel kopya
+│        └─ lib/                      # bootstrap-5.3.9/js, bootstrap-icons-1.13.2/, inter-4.1/, hls.js
 └─ tests/
    ├─ MediaManager.Domain.Tests/
    ├─ MediaManager.Application.Tests/
@@ -468,7 +468,14 @@ Hedef duygu: karanlık bir sinema salonu. İçerik (poster, kare, fotoğraf) ı�
 | Hareket | 150–250 ms kısa geçişler; `prefers-reduced-motion` desteklenir |
 | Açık tema | Kırık beyaz `#F6F4EF` zemin, aynı kehribar vurgu (koyu tonu) |
 
-Renkler yalnızca `_variables.scss` dosyasındadır; marka değişikliği tek dosyadan yapılır.
+Renkler yalnızca `Styles/_tokens.scss` dosyasındadır; marka değişikliği tek dosyadan yapılır. Ayrıntılı değerler ve kararlar: ADR-0028.
+
+**Sass hattı (İB 4.1):**
+- AspNetCore.SassCompiler (gömülü Dart Sass) her build'de `Styles/app.scss` dosyasını `wwwroot/css/app.css` olarak derler. Ayarlar `sasscompiler.json` dosyasındadır: her yapılandırmada sıkıştırılmış çıktı, source map yok, `GenerateScopedCss: false` (CSS isolation yasak). Tek argüman seti zorunludur. Debug ve Release aynı dosyaya yazar ve Dart Sass güncel dosyayı yeniden derlemez; bu yüzden farklı ayarlar yayına yanlış çıktı taşır.
+- Bootstrap'in kendi Sass uyarıları `--quiet-deps` ile susturulur. `@import` kullanım dışı uyarısı da `--silence-deprecation=import` ile susturulur; Bootstrap 5.3 `@import` ile yazıldığı için bu zorunludur. Kendi kodumuzdaki Sass uyarıları MSBuild uyarısı olarak görünür, hatalar build'i kırar.
+- Derleme aracı ve Sass kaynakları yayına girmez (`PrivateAssets=all`, çalışma zamanı izleyicisi kapalı).
+- Çalışma zamanındaki tema değişimi `--mm-*` CSS değişkenleriyle yapılır: varsayılan değerler `:root` ve `[data-bs-theme=dark]` seçicilerinde, açık tema değerleri `[data-bs-theme=light]` seçicisindedir. Bootstrap değişkenleri iki tema için de Sass'ta ayarlanır.
+- `FrontendRulesTests` kaynak dosyaları denetler: tema katmanı dışında CSS dosyası olamaz, `<style>` bloğu olamaz, `style` attribute'u yalnızca `--mm-*` değişkenleri için kullanılabilir, harici kaynağa başvuru olamaz. `ThemeAssetsTests` ise CSS içindeki her `url()` adresinin yerel olarak sunulduğunu doğrular.
 
 ### 8.2 Ekranlar
 
@@ -480,9 +487,19 @@ Renkler yalnızca `_variables.scss` dosyasındadır; marka değişikliği tek do
 - **Yönetim paneli:** Aynı kabuk, daha yoğun düzen. İstatistik kartları, tablolar, iş ilerleme çubukları. Medya kaynakları sayfasında her klasör için durum rozeti (Çevrimiçi / Çevrimdışı / Erişim Yok).
 - **Durumlar:** Yüklenirken skeleton (Bootstrap placeholder), boş içerik için illüstrasyonsuz sade boş durum ekranı, hatalar için toast mesajları, çevrimdışı içerikte posterde gri filtre ve "Çevrimdışı" rozeti.
 
-Tema sınıfları (izin verilen kısa liste): `.mm-shell`, `.mm-sidebar`, `.mm-hero`, `.mm-backdrop`, `.mm-shelf` (scroll-snap şerit), `.mm-poster`, `.mm-thumb`, `.mm-progress` (`--mm-progress`), `.mm-badge-quality`, `.mm-player`, `.mm-player-controls`, `.mm-photo-grid`, `.mm-viewer`, `.mm-offline`.
+Tema sınıfları onaylı maketten (`docs/design/gece-seansi/`) `Styles/theme/` klasörüne taşınmıştır:
+- Kabuk: `.mm-shell`, `.mm-sidebar`, `.mm-nav-link`, `.mm-topbar`, `.mm-bottom-nav`.
+- Sahne: `.mm-hero`, `.mm-backdrop`, `.mm-detail-hero`.
+- Şerit ve kartlar: `.mm-shelf`, `.mm-poster`, `.mm-thumb`, `.mm-square`, `.mm-art`.
+- İlerleme: `.mm-progress`, `.mm-resume-bar`, `.mm-job-bar`; doluluk `--mm-progress` ile verilir.
+- Oynatıcı: `.mm-player*`, `.mm-seek`; değişkenleri `--mm-progress`, `--mm-buffered` ve `--mm-chapter`.
+- Galeri: `.mm-photo-grid`.
+- Yönetim: `.mm-stat`, `.mm-status-dot`.
+- Düğmeler: `.btn-mm`, `.btn-glass`.
 
-Phase 4 başında bu konseptin görsel bir maketi (mockup) onaya sunulacak.
+Yeni bir sınıf eklenmeden önce, aynı sonucun Bootstrap sınıflarıyla elde edilip edilemeyeceği değerlendirilir.
+
+Bu konseptin görsel maketi İB 4.0'da onaylandı (ADR-0028).
 
 ### 8.3 Bootstrap JS ve Blazor (ADR-0022)
 

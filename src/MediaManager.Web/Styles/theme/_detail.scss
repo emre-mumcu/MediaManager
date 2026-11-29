@@ -1,0 +1,83 @@
+// İçerik detay sayfası.
+
+.mm-detail-hero {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: 34rem;
+  margin: -4.5rem -2.5rem 0;
+
+  &::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+    background:
+      linear-gradient(0deg, var(--mm-bg) 0%, rgba($mm-dark-bg, .6) 45%, rgba($mm-dark-bg, .15) 100%),
+      linear-gradient(90deg, rgba($mm-dark-bg, .85) 0%, transparent 60%);
+  }
+}
+
+// Açık temada görsel alanı koyu "sahne" kartı olarak sayfadan ayrılır (D5).
+html[data-bs-theme="light"] .mm-detail-hero {
+  margin: 0;
+  overflow: hidden;
+  color: var(--mm-text);
+  border-radius: var(--mm-radius-lg);
+
+  .mm-detail-body {
+    padding-top: 2.5rem;
+  }
+}
+
+.mm-detail-body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 2rem;
+  padding: 0 2.5rem 2rem;
+}
+
+.mm-detail-poster {
+  flex: none;
+  width: 13rem;
+
+  .mm-art {
+    aspect-ratio: 2 / 3;
+  }
+}
+
+.mm-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem 1rem;
+  font-size: .92rem;
+  color: var(--mm-muted);
+}
+
+.mm-resume-bar {
+  @extend %mm-progress-fill;
+  width: 14rem;
+  height: 4px;
+  background: rgba(255, 255, 255, .15);
+  border-radius: 2px;
+}
+
+@include media-breakpoint-down(md) {
+  .mm-detail-hero {
+    margin-right: -1rem;
+    margin-left: -1rem;
+  }
+
+  .mm-detail-body {
+    flex-direction: column;
+    align-items: flex-start;
+    padding-right: 1rem;
+    padding-left: 1rem;
+  }
+
+  .mm-detail-poster {
+    width: 9rem;
+  }
+}
