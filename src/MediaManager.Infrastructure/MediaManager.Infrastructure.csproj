@@ -1,7 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <!-- LibraryImport kaynak üreticisi (Windows Job Object P/Invoke) unsafe kod üretir. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\MediaManager.Application\MediaManager.Application.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Data Protection, health check soyutlamaları ve (İB 5.1) Identity için. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
   <ItemGroup>

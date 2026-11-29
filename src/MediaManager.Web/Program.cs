@@ -1,8 +1,10 @@
 using MediaManager.Infrastructure;
 using MediaManager.Infrastructure.Persistence;
+using MediaManager.Web.Health;
 using MediaManager.Web.Hosting;
 using MediaManager.Web.Logging;
 using MediaManager.Web.Security;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Serilog;
 
 Log.Logger = LoggingSetup.CreateBootstrapLogger();
@@ -16,7 +18,7 @@ try
     var portSelection = builder.ConfigureMediaManagerKestrel();
 
     builder.Services.AddLocalNetworkRestriction();
-    builder.Services.AddMediaManagerInfrastructure(paths);
+    builder.Services.AddMediaManagerInfrastructure(paths, builder.Configuration);
 
     var app = builder.Build();
 
@@ -29,6 +31,9 @@ try
     app.UseMiddleware<CorrelationIdMiddleware>();
     app.UseSerilogRequestLogging();
     app.UseMiddleware<LocalNetworkOnlyMiddleware>();
+
+    // İB 5.4: yalnızca yöneticilere açılacak (FFmpeg yolu gibi sunucu bilgisi içerir).
+    app.MapHealthChecks("/health", new HealthCheckOptions { ResponseWriter = HealthReportWriter.WriteAsync });
 
     app.Logger.LogInformation("Veri dizini: {DataRoot}", paths.Root);
     if (portSelection.IsFallback)

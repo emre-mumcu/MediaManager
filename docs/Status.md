@@ -113,8 +113,8 @@ Yok.
 | 2.2 | Hosting: veri dizinleri, yapılandırma, Serilog | ✔ Build 0 uyarı, 36/36 test, çalıştırma doğrulandı |
 | 2.3 | PortSelector, loopback dinleme, LocalNetworkOnlyMiddleware | ✔ Build 0 uyarı, 85/85 test, çalıştırma doğrulandı |
 | 2.4 | Persistence: DbContext, interceptor, collation, ilk migration | ✔ Build 0 uyarı, 126/126 test, çalıştırma doğrulandı |
-| 2.5 | Data Protection, FFmpeg locator/NVENC, Job Object, health checks | Devam ediyor |
-| 2.6 | MediaManager.Testing, Third-Party-Licenses, Development-Guide | ☐ |
+| 2.5 | Data Protection, FFmpeg locator/NVENC, Job Object, health checks | ✔ Build 0 uyarı, 161/161 test, çalıştırma doğrulandı |
+| 2.6 | Sentetik test medyası, WebApplicationFactory tabanı, Development-Guide | Devam ediyor |
 
 ### İB 2.1 notları
 
@@ -155,6 +155,15 @@ Yok.
 - Testlerde async çağrılara `TestContext.Current.CancellationToken` verilir (xUnit1051 derlemede zorunlu).
 - Çalıştırma doğrulaması: ilk açılışta migration uygulandı; ikinci açılışta "şema güncel", gereksiz yedek alınmadı. Migration öncesi yedek senaryosu entegrasyon testiyle doğrulandı.
 
+### İB 2.5 notları
+
+- Hedef platform `net11.0-windows` (DPAPI ve Job Object Windows API'leri; CA1416 uyarısı olmadan).
+- Data Protection: `{Data}\keys`, makine kapsamlı DPAPI. Anahtarın şifreli yazıldığı ve yeniden başlatmada korunduğu testle doğrulandı.
+- `ProcessRunner`: `ArgumentList` (enjeksiyon yok), 64 KB çıktı sınırı, zaman aşımı/iptalde süreç ağacı sonlandırılır, her süreç Job Object'e atanır. Job kapanınca sürecin sonlandığı testle doğrulandı.
+- Yapılandırma anahtarı: `MediaManager:FFmpeg:Directory` (boş = PATH). En düşük sürüm 7.0.
+- `/health`: JSON (database, ffmpeg, nvenc, disk). Şu an yalnızca localhost'tan erişilebilir; İB 5.4'te yalnızca yöneticilere açılacak.
+- **NVENC şu an kullanılamıyor (kullanıcı eylemi gerekiyor):** FFmpeg 9.0.2, NVENC API 13.1 ve **NVIDIA sürücüsü ≥ 610.00** istiyor; kurulu sürücü **577.05**. Uygulama bunu doğru tespit ediyor, nedeni `/health` ve logda gösteriyor ve yazılım encoder'ına düşüyor. Sürücü güncellenince ek bir değişiklik gerekmeden NVENC etkinleşir. Phase 2 kabul kriterindeki "NVENC kullanılabilir" maddesi sürücü güncellemesine bağlı.
+
 ## Sıradaki adım
 
-İB 2.5 (Data Protection, FFmpeg locator/NVENC, Job Object, health checks).
+İB 2.6 (sentetik test medyası üretici, WebApplicationFactory tabanı, Development-Guide) → Phase 2 kabul kontrolü.

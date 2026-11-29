@@ -1,5 +1,10 @@
 using MediaManager.Application.Abstractions;
+using MediaManager.Infrastructure.FFmpeg;
+using MediaManager.Infrastructure.Health;
 using MediaManager.Infrastructure.Persistence;
+using MediaManager.Infrastructure.Processes;
+using MediaManager.Infrastructure.Security;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace MediaManager.Infrastructure;
@@ -7,14 +12,40 @@ namespace MediaManager.Infrastructure;
 /// <summary>Infrastructure servislerinin DI kaydı. Web yalnızca bu giriş noktasını kullanır (Architecture.md §3).</summary>
 public static class DependencyInjection
 {
-    public static IServiceCollection AddMediaManagerInfrastructure(this IServiceCollection services, AppPaths paths)
+    /// <summary>Sağlık kontrolü adları (<c>/health</c> çıktısındaki anahtarlar).</summary>
+    public static class HealthCheckNames
+    {
+        public const string Database = "database";
+        public const string Ffmpeg = "ffmpeg";
+        public const string Nvenc = "nvenc";
+        public const string DiskSpace = "disk";
+    }
+
+    public static IServiceCollection AddMediaManagerInfrastructure(
+        this IServiceCollection services,
+        AppPaths paths,
+        IConfiguration configuration)
     {
         var databasePath = Path.Combine(paths.Data, SqliteDatabase.FileName);
 
         services.AddSingleton(TimeProvider.System);
+        services.AddMediaManagerDataProtection(paths);
+
         services.AddDbContext<MediaDbContext>(options => SqliteDatabase.Configure(options, databasePath));
         services.AddScoped<IMediaDbContext>(provider => provider.GetRequiredService<MediaDbContext>());
         services.AddScoped<DatabaseMigrator>();
+
+        services.Configure<FfmpegOptions>(configuration.GetSection(FfmpegOptions.SectionName));
+        services.AddSingleton<WindowsJobObject>();
+        services.AddSingleton<ProcessRunner>();
+        services.AddSingleton<FfmpegEnvironment>();
+        services.AddHostedService<FfmpegStartupProbe>();
+
+        services.AddHealthChecks()
+            .AddCheck<DatabaseHealthCheck>(HealthCheckNames.Database)
+            .AddCheck<FfmpegHealthCheck>(HealthCheckNames.Ffmpeg)
+            .AddCheck<NvencHealthCheck>(HealthCheckNames.Nvenc)
+            .AddCheck<DiskSpaceHealthCheck>(HealthCheckNames.DiskSpace);
 
         return services;
     }

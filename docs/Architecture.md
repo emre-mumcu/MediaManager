@@ -100,7 +100,7 @@ Kurallar:
 MediaManager/
 ├─ MediaManager.slnx                  # .NET 11 varsayılan solution formatı
 ├─ global.json                        # SDK 11.0.100 sabitleme (rollForward: latestFeature)
-├─ Directory.Build.props              # net11.0, Nullable, TreatWarningsAsErrors, ImplicitUsings, LangVersion
+├─ Directory.Build.props              # net11.0-windows, Nullable, TreatWarningsAsErrors, ImplicitUsings
 ├─ Directory.Packages.props           # Central Package Management
 ├─ .editorconfig
 ├─ CLAUDE.md · P0.md
@@ -139,14 +139,16 @@ MediaManager/
 │  │  ├─ Persistence/                 # MediaDbContext, Configurations/, Migrations/, Sqlite/ (pragma, collation interceptor)
 │  │  ├─ Identity/                    # ApplicationUser, ApplicationRole, ProtectedUserStore, UserSessionStore
 │  │  ├─ FileSystem/                  # DirectoryEnumerator, SourceHealthMonitor, FolderWatcher, FileFingerprint, SafePathResolver
-│  │  ├─ FFmpeg/                      # FfmpegLocator, FfprobeClient, FrameExtractor, EncoderDetector, ProcessRunner, WindowsJobObject
+│  │  ├─ FFmpeg/                      # FfmpegOptions, FfmpegLocator, FfmpegVersion, FfmpegEnvironment (sürüm + NVENC), FfprobeClient, FrameExtractor
+│  │  ├─ Processes/                   # ProcessRunner, WindowsJobObject
+│  │  ├─ Health/                      # Database, FFmpeg, NVENC, DiskSpace health check'leri
 │  │  ├─ Transcoding/                 # TranscodeSessionManager, HlsArgumentsBuilder, TempDirectoryJanitor
 │  │  ├─ Imaging/                     # SkiaImageProcessor, ExifReader, ImageCache
 │  │  ├─ Metadata/                    # NfoReader
 │  │  ├─ Search/                      # Fts5SearchIndex
 │  │  ├─ Jobs/                        # JobQueue, JobWorker'lar (Scan, Probe, Artwork, Photo, Maintenance, Backup)
 │  │  ├─ Backup/                      # SqliteBackupService
-│  │  └─ Security/                    # CertificateGenerator, DataProtection yapılandırması
+│  │  └─ Security/                    # DataProtectionSetup, CertificateGenerator
 │  └─ MediaManager.Web/
 │     ├─ Program.cs
 │     ├─ Hosting/                     # StorageOptions, AppPathsResolver, LocalSettings, HostingSetup, NetworkOptions, PortSelector, TcpPortProbe, KestrelSetup, WindowsServiceSetup
@@ -442,7 +444,7 @@ Ayrıca:
 5. **PortSelector:** Port yapılandırmada sabitlenmişse yalnızca o port denenir. Sabitlenmemişse 11977, 12977, … 19977 sırasıyla `TcpListener` ile denenir ve ilk boş port seçilir. Kestrel o porta bağlanır. Seçilen port log, konsol ve Server Information sayfasında gösterilir.
 6. **Dinleme adresi:** Phase 2–4'te yalnızca `127.0.0.1` ve `::1`, HTTP. Phase 5'ten sonra `0.0.0.0` ve `::`, HTTPS.
 7. **`LocalNetworkOnlyMiddleware`:** Pipeline'da CorrelationId ve istek logundan hemen sonra gelir (reddedilen istekler de loglansın diye); diğer bütün adımlardan öncedir. `RemoteIpAddress` (IPv4-mapped IPv6 normalize edilerek) loopback, özel ağ aralığı veya sunucunun kendi arayüzleriyle aynı IPv6 önekinde değilse 403 döner ve olay loglanır (Risks.md S4). `X-Forwarded-For` başlığı dikkate alınmaz (reverse proxy yok).
-8. FFmpeg bulunur (`FfmpegLocator`: önce yapılandırılmış yol, sonra PATH) ve sürüm ile NVENC kontrol edilir (sonuç health check'e yansır).
+8. FFmpeg bulunur (`FfmpegLocator`: önce `MediaManager:FFmpeg:Directory`, boşsa PATH; göreli PATH girdileri yok sayılır) ve sürüm (en az 7.0) ile NVENC kontrol edilir. Kontrol arka planda başlar, açılışı engellemez; sonuç loglara ve `/health` çıktısına yansır. NVENC kullanılamıyorsa FFmpeg'in verdiği neden (ör. sürücü sürümü) de raporlanır.
 9. Arka plan servisleri başlatılır: kesilen işler kurtarılır, `Transcoding\` temizlenir.
 
 ---

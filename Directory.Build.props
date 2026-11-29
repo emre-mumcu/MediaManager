@@ -1,7 +1,9 @@
 <Project>
   <!-- Bütün projeler için ortak derleme ayarları (CLAUDE.md §4). -->
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <!-- Uygulama yalnızca Windows 11'de çalışır (P0 §2). Windows'a özgü API'ler (DPAPI, Job Object)
+         platform uyarısı (CA1416) üretmeden kullanılabilsin diye hedef açıkça Windows'tur. -->
+    <TargetFramework>net11.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
