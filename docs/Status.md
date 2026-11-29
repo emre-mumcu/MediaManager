@@ -4,8 +4,8 @@
 > Her iş biriminin, turun ve fazın sonunda güncellenir (bkz. CLAUDE.md §0).
 
 **Son güncelleme:** 2026-11-29
-**Güncel faz:** Phase 2 — Foundation
-**Güncel adım:** İB 2.1 (solution iskeleti) — bkz. "Phase 2 iş birimleri"
+**Güncel faz:** Phase 3 — Walking Skeleton
+**Güncel adım:** İB 3.1 (Domain ve migration: medya çekirdeği)
 
 ---
 
@@ -14,8 +14,8 @@
 | Faz | Durum |
 |---|---|
 | Phase 1 — Analysis & Architecture | ✔ Tamamlandı (2026-11-29) |
-| Phase 2 — Foundation | Devam ediyor |
-| Phase 3 — Walking Skeleton | Başlamadı |
+| Phase 2 — Foundation | ✔ Tamamlandı (2026-11-29); 7b (NVENC) ortam koşulu olarak kabul edildi |
+| Phase 3 — Walking Skeleton | Devam ediyor |
 | Phase 4 — UI Foundation | Başlamadı |
 | Phase 5 — Identity & Security | Başlamadı |
 | Phase 6 — Media Management | Başlamadı |
@@ -114,7 +114,7 @@ Yok.
 | 2.3 | PortSelector, loopback dinleme, LocalNetworkOnlyMiddleware | ✔ Build 0 uyarı, 85/85 test, çalıştırma doğrulandı |
 | 2.4 | Persistence: DbContext, interceptor, collation, ilk migration | ✔ Build 0 uyarı, 126/126 test, çalıştırma doğrulandı |
 | 2.5 | Data Protection, FFmpeg locator/NVENC, Job Object, health checks | ✔ Build 0 uyarı, 161/161 test, çalıştırma doğrulandı |
-| 2.6 | Sentetik test medyası, WebApplicationFactory tabanı, Development-Guide | Devam ediyor |
+| 2.6 | Sentetik test medyası, WebApplicationFactory tabanı, Development-Guide | ✔ Build 0 uyarı, 176/176 test |
 
 ### İB 2.1 notları
 
@@ -164,6 +164,45 @@ Yok.
 - `/health`: JSON (database, ffmpeg, nvenc, disk). Şu an yalnızca localhost'tan erişilebilir; İB 5.4'te yalnızca yöneticilere açılacak.
 - **NVENC şu an kullanılamıyor (kullanıcı eylemi gerekiyor):** FFmpeg 9.0.2, NVENC API 13.1 ve **NVIDIA sürücüsü ≥ 610.00** istiyor; kurulu sürücü **577.05**. Uygulama bunu doğru tespit ediyor, nedeni `/health` ve logda gösteriyor ve yazılım encoder'ına düşüyor. Sürücü güncellenince ek bir değişiklik gerekmeden NVENC etkinleşir. Phase 2 kabul kriterindeki "NVENC kullanılabilir" maddesi sürücü güncellemesine bağlı.
 
+### İB 2.6 notları
+
+- `SyntheticMediaGenerator` (MediaManager.Testing): 5 profil + kesik (bozuk) MP4; 160×90, 10 fps. Profiller FFprobe ile doğrulandı.
+- Bozuk dosya, `faststart` olmadan üretilip kesilir (moov atom'u kaybolur); `faststart`'lı MP4 kesildiğinde FFprobe hata vermediği için bu yol seçildi.
+- `MediaManagerWebFactory` Roadmap'te Testing projesine planlanmıştı; yalnızca Web.Tests kullandığı için `MediaManager.Web.Tests/Infrastructure` içine konuldu (Infrastructure.Tests'in Web'e bağımlı olmaması için).
+- `TemporaryDirectory.Dispose` silmeyi birkaç kez dener (virüs tarayıcısının kısa süreli kilidi nedeniyle bir kez boş dizin kalmıştı); temizlik hatası testi başarısız kılmaz.
+- `docs/Development-Guide.md` yazıldı (gereksinimler, komutlar, yapılandırma anahtarları, test yardımcıları, TestVideo, paket ekleme, sorun giderme).
+
+## Phase 2 kabul kriterleri (Roadmap.md §2)
+
+| # | Kriter | Sonuç | Kanıt |
+|---|---|---|---|
+| 1 | Build uyarısız, testler başarılı | ✔ | 0 uyarı / 0 hata; 176/176 test (iki ardışık çalıştırmada) |
+| 2 | `127.0.0.1:11977`'de açılır; doluysa 12977; sabit port doluysa açık hata | ✔ | `PortSelectorTests`; İB 2.3 çalıştırma doğrulaması |
+| 3 | Yalnızca loopback dinlenir (S19) | ✔ | `TcpPortProbeTests`; `Get-NetTCPConnection` ile `127.0.0.1` ve `::1` |
+| 4 | `LocalNetworkOnlyMiddleware` test matrisi | ✔ | `LocalNetworkPolicyTests` (28 durum) + uçtan uca `StartupTests` |
+| 5 | Veritabanı WAL modunda; `MM_TR` Türkçe sıralama testi | ✔ | `SqliteConnectionSetupTests`, `TurkishCollationTests`; `-wal` dosyası |
+| 6 | Bekleyen migration varken otomatik yedek | ✔ | `DatabaseMigratorTests` |
+| 7a | `/health` FFmpeg 9.0.2'yi gösterir | ✔ | Çalıştırma çıktısı |
+| 7b | `/health` NVENC'i "kullanılabilir" gösterir | ✘ **Ortam** | Sürücü 577.05 < 610.00. Uygulama durumu doğru tespit edip nedeni raporluyor; sürücü güncellenince kendiliğinden geçer |
+| 7c | FFmpeg yokken "kullanılamıyor" + uygulama açılır | ✔ | `Missing_ffmpeg_is_reported_but_application_keeps_serving` |
+| 8 | Job Object: üst süreç kapanınca alt süreç sonlanır | ✔ | `WindowsJobObjectTests` |
+| 9 | Sentetik medya ≥ 5 profil; FFmpeg yoksa atlanır | ✔ | `SyntheticMediaTests` (5 profil + bozuk dosya + 150 sn video) |
+| 10 | Log maskeleme (S14) | ✔ | `SensitivePropertyMaskerTests` |
+
+**Karar (2026-11-29):** Phase 2 kabul edildi; 7b "ortam koşulu" olarak not edildi. **Açık eylem (kullanıcı):** NVIDIA sürücüsünü ≥ 610.00'a güncellemek (en geç Phase 7'den önce).
+
+---
+
+## Phase 3 iş birimleri
+
+| İB | İçerik | Durum |
+|---|---|---|
+| 3.1 | Domain ve migration: MediaLibrary, LibraryFolder, MediaItem (Movie, Video), MediaFile, MediaStream, Artwork, UserItemData | Devam ediyor |
+| 3.2 | Film adı ayrıştırıcı, tarama işi, SafePathResolver, FFprobe istemcisi | ☐ |
+| 3.3 | Kapak üretimi (kare seçimi, SkiaSharp), `/api/img` | ☐ |
+| 3.4 | Minimal arayüz, `/api/stream` (Range) | ☐ |
+| 3.5 | WatchProgressPolicy (%5/%90), `/api/progress`, Devam Et | ☐ |
+
 ## Sıradaki adım
 
-İB 2.6 (sentetik test medyası üretici, WebApplicationFactory tabanı, Development-Guide) → Phase 2 kabul kontrolü.
+İB 3.1 (Domain ve migration: medya çekirdeği).

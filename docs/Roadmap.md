@@ -49,7 +49,7 @@ Phase 1 ✔ ─► 2 Foundation ─► 3 Walking Skeleton ─► 4 UI Foundation
 | 2.3 | `PortSelector` (11977 → 12977 → … 19977, sabitleme), yalnızca loopback dinleme, `LocalNetworkOnlyMiddleware` (IPv4/IPv6, aynı önek kuralı) | O |
 | 2.4 | Persistence: `MediaDbContext`, `IMediaDbContext`, bağlantı interceptor'ı (pragma'lar, `MM_TR` collation), UTC dönüştürücü, GUID v7, `IDbWriteGate`, `IClock`. İlk migration (yalnızca System tabloları: ServerSetting, BackgroundJob, AuditLog). Migration öncesi otomatik yedek | O |
 | 2.5 | Data Protection (anahtar dizini + DPAPI). FFmpeg: `FfmpegLocator`, sürüm okuma, NVENC tespiti, `ProcessRunner` + Windows Job Object. Health checks (veritabanı, FFmpeg, NVENC, disk) ve basit bir `/health` sayfası | O |
-| 2.6 | `MediaManager.Testing`: sentetik medya üretici (FFmpeg lavfi: renk deseni + ton, farklı codec/container/altyazı, siyah kare segmenti), geçici SQLite fixture, `WebApplicationFactory` tabanı. `docs/Third-Party-Licenses.md`, `docs/Development-Guide.md` (ilk sürüm) | O |
+| 2.6 | `MediaManager.Testing`: sentetik medya üretici (FFmpeg lavfi: renk deseni + ton, farklı codec/container/altyazı, siyah kare segmenti), geçici SQLite fixture (İB 2.4'te eklendi). `WebApplicationFactory` tabanı (yalnızca Web.Tests kullandığı için `MediaManager.Web.Tests/Infrastructure` içinde). `docs/Third-Party-Licenses.md`, `docs/Development-Guide.md` (ilk sürüm) | O |
 
 **Kabul kriterleri**
 

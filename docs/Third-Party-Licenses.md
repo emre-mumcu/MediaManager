@@ -32,6 +32,7 @@ Serilog dolaylı bağımlılıkları: `Serilog` 4.4.0, `Serilog.Extensions.Hosti
 | Paket | Sürüm | Lisans | Eklendiği İB | Not |
 |---|---|---|---|---|
 | xunit.v3 | 4.0.3 | Apache-2.0 | 2.1 | Test çatısı; Microsoft.Testing.Platform üzerinde çalışır |
+| Microsoft.AspNetCore.Mvc.Testing | 11.0.0 | MIT | 2.6 | WebApplicationFactory (uçtan uca testler); dolaylı: Microsoft.AspNetCore.TestHost, Microsoft.Extensions.Hosting 11.0.0 (MIT) |
 
 Dolaylı bağımlılıklar (xunit.v3 üzerinden): `xunit.v3.*` (Apache-2.0), `xunit.analyzers` 2.3.0 (Apache-2.0), `Microsoft.Testing.Platform*` 2.5.2 (MIT), `Microsoft.Testing.Extensions.TrxReport.Abstractions` 2.5.2 (MIT), `Microsoft.Win32.Registry` 5.0.0 (MIT), `System.Security.AccessControl` 6.0.1 (MIT), `Microsoft.Bcl.AsyncInterfaces` 6.0.0 (MIT), **`Microsoft.Testing.Extensions.Telemetry` 2.5.2 (MIT)** ve **`Microsoft.ApplicationInsights` 2.23.0 (MIT)**.
 

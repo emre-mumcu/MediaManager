@@ -14,14 +14,25 @@ public sealed class TemporaryDirectory : IDisposable
 
     public string Combine(params string[] parts) => System.IO.Path.Combine([Path, .. parts]);
 
+    private const int DeleteAttempts = 5;
+
     public void Dispose()
     {
         // Havuzdaki SQLite bağlantıları veritabanı dosyalarını kilitli tutar.
         SqliteConnection.ClearAllPools();
 
-        if (Directory.Exists(Path))
+        // Virüs tarayıcısı gibi süreçler dosyaları kısa süre açık tutabilir; birkaç kez denenir.
+        // Temizlik başarısızlığı testi başarısız kılmaz (dizin sistemin geçici klasöründedir).
+        for (var attempt = 1; attempt <= DeleteAttempts && Directory.Exists(Path); attempt++)
         {
-            Directory.Delete(Path, recursive: true);
+            try
+            {
+                Directory.Delete(Path, recursive: true);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                Thread.Sleep(100 * attempt);
+            }
         }
     }
 }

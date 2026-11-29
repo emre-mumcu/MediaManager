@@ -14,5 +14,6 @@
   <ItemGroup Label="Test">
     <!-- xUnit v3, Microsoft.Testing.Platform üzerinde çalışır (global.json "test.runner"). -->
     <PackageVersion Include="xunit.v3" Version="4.0.3" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.0" />
   </ItemGroup>
 </Project>
