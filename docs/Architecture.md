@@ -194,6 +194,7 @@ MediaManager/
 ### 5.2 Cookie ve oturum
 
 - Cookie: `__Host-mm` · `HttpOnly` · `Secure` · `SameSite=Strict` (yerel ağda cross-site ihtiyacı yok).
+- Durum değiştiren JS API çağrıları (ilerleme, favori vb.) ayrıca `X-MM-Request: 1` başlığını ister; başlık yoksa 403 döner (Risks.md S10). Blazor formları antiforgery token kullanır.
 - Varsayılan oturum tarayıcı oturumu kadar sürer; "Beni hatırla" seçilirse 30 gün, kayan süreli (sliding expiration).
 - **Sunucu tarafı oturum kaydı (ADR-0014):** Girişte bir `UserSession` satırı oluşturulur ve oturumun ID'si cookie'ye claim olarak eklenir. `OnValidatePrincipal` olayında bu oturum kontrol edilir (sonuç 60 saniye bellekte tutulur). Oturum iptal edildiyse veya kullanıcı pasifse cookie geçersiz sayılır. Kullanıcı "My Devices / Active Sessions" sayfasından tek bir oturumu veya tüm oturumlarını sonlandırabilir.
 - Security stamp doğrulama aralığı 1 dakikadır. Parola değişimi, 2FA değişimi ve `reset-admin` stamp'i yeniler, böylece diğer oturumlar düşer.
@@ -437,7 +438,7 @@ Ayrıca:
 4. Migration öncesi otomatik backup alınır (bekleyen migration varsa), ardından migration uygulanır.
 5. **PortSelector:** Port yapılandırmada sabitlenmişse yalnızca o port denenir. Sabitlenmemişse 11977, 12977, … 19977 sırasıyla `TcpListener` ile denenir ve ilk boş port seçilir. Kestrel o porta bağlanır. Seçilen port log, konsol ve Server Information sayfasında gösterilir.
 6. **Dinleme adresi:** Phase 2–4'te yalnızca `127.0.0.1` ve `::1`, HTTP. Phase 5'ten sonra `0.0.0.0` ve `::`, HTTPS.
-7. **`LocalNetworkOnlyMiddleware`:** Pipeline'ın ilk adımıdır. `RemoteIpAddress` (IPv4-mapped IPv6 normalize edilerek) loopback veya özel ağ aralığında değilse 403 döner ve olay loglanır. `X-Forwarded-For` başlığı dikkate alınmaz (reverse proxy yok).
+7. **`LocalNetworkOnlyMiddleware`:** Pipeline'ın ilk adımıdır. `RemoteIpAddress` (IPv4-mapped IPv6 normalize edilerek) loopback, özel ağ aralığı veya sunucunun kendi arayüzleriyle aynı IPv6 önekinde değilse 403 döner ve olay loglanır (Risks.md S4). `X-Forwarded-For` başlığı dikkate alınmaz (reverse proxy yok).
 8. FFmpeg bulunur (`FfmpegLocator`: önce yapılandırılmış yol, sonra PATH) ve sürüm ile NVENC kontrol edilir (sonuç health check'e yansır).
 9. Arka plan servisleri başlatılır: kesilen işler kurtarılır, `Transcoding\` temizlenir.
 
@@ -498,7 +499,7 @@ Phase 4 başında bu konseptin görsel bir maketi (mockup) onaya sunulacak.
 | Yayın biçimi | `dotnet publish -c Release -r win-x64 --self-contained`. Tek dosya (single-file) değil, klasör halinde: SkiaSharp ve SQLite native DLL'leri yanında olur |
 | Çalışma modları | (1) Konsol: geliştirme ve deneme. (2) **Windows Service** (`UseWindowsService`): üretim. Tray uygulaması v1 kapsamında değil |
 | Servis hesabı | Sanal hesap `NT SERVICE\MediaManager` (NAS yok, K6). Kurulum script'i, medya klasörlerine bu hesap için okuma izni verir. İleride NAS eklenirse servis kullanıcının hesabıyla çalıştırılabilir (`-ServiceAccount`, test edilmedi olarak belgelenir) |
-| Güvenlik duvarı | **Program bazlı** kural (`MediaManager.exe`), yalnızca Private profil. Port bazlı kural kullanılmaz, çünkü port geri düşmesinde kural bozulur |
+| Güvenlik duvarı | **Program bazlı** gelen kuralı (`MediaManager.exe`), yalnızca Private profil ve RemoteAddress = LocalSubnet. Port bazlı kural kullanılmaz, çünkü port geri düşmesinde kural bozulur. İsteğe bağlı giden bağlantı engelleme kuralı: Risks.md T2 |
 | HTTPS sertifikası | İlk kurulumda .NET `CertificateRequest` ile RSA 3072, 5 yıl geçerli, SAN: makine adı, `localhost`, mevcut yerel IP'ler. `Data\cert\server.pfx` dosyasının parolası DPAPI ile korunur. Admin panelinden yeniden üretilebilir ve yalnızca açık anahtar (`.cer`) indirilebilir. Cihazlarda güvenilir sertifika olarak ekleme adımları belgelenir |
 | install.ps1 | Yönetici yetkisi kontrolü → `C:\Program Files\MediaManager` dizinine kopyalama → ProgramData dizinlerini ve ACL'leri oluşturma → servisi oluşturma (otomatik başlatma, hata durumunda yeniden başlatma) → güvenlik duvarı kuralı → servisi başlatma → health check → adresi ekrana yazma |
 | update.ps1 | Yerel zip veya publish klasöründen çalışır. Servisi durdurur → veritabanını yedekler → mevcut sürümü `Application.prev\` dizinine taşır → yeni sürümü kopyalar → servisi başlatır → health check. Başarısızsa önceki sürüme geri döner |

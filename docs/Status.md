@@ -4,8 +4,8 @@
 > Her iş biriminin, turun ve fazın sonunda güncellenir (bkz. CLAUDE.md §0).
 
 **Son güncelleme:** 2026-11-29
-**Güncel faz:** Phase 1 — Analysis & Architecture
-**Güncel adım:** Tur 2 (Mimari) onaylandı ve commit'lendi → **Tur 3 (Plan)**
+**Güncel faz:** Phase 2 — Foundation
+**Güncel adım:** İB 2.1 (solution iskeleti) — bkz. "Phase 2 iş birimleri"
 
 ---
 
@@ -13,8 +13,8 @@
 
 | Faz | Durum |
 |---|---|
-| Phase 1 — Analysis & Architecture | Devam ediyor (Tur 1 ✔, Tur 2 ✔, Tur 3 ☐) |
-| Phase 2 — Foundation | Başlamadı |
+| Phase 1 — Analysis & Architecture | ✔ Tamamlandı (2026-11-29) |
+| Phase 2 — Foundation | Devam ediyor |
 | Phase 3 — Walking Skeleton | Başlamadı |
 | Phase 4 — UI Foundation | Başlamadı |
 | Phase 5 — Identity & Security | Başlamadı |
@@ -87,12 +87,35 @@ Kaynaklar: [Architecture.md](Architecture.md), [Database-Design.md](Database-Des
 | K6 | NAS yok: servis sanal hesapla çalışır; UNC desteği kodda kalır ama test edilmez | Architecture §9, §11 |
 | — | Diğer bütün Tur 2 kararları: TPH, GUID v7, UTC tarihler, UserItemData, şifreli 2FA, sunucu tarafı oturumlar, merkezi erişim kontrolü, Channels iş kuyruğu, SQLite yazma kapısı, parmak izi, HLS + Job Object, SkiaSharp + MetadataExtractor, Türkçe arama, Bootstrap/Blazor kuralları, self-contained servis, paketler | ADR-0007 … ADR-0026 |
 
+## Alınan kararlar (Tur 3, onaylandı)
+
+Kaynaklar: [Risks.md](Risks.md), [Roadmap.md](Roadmap.md).
+
+| # | Karar | Kayıt |
+|---|---|---|
+| T1 | Yedeğe, yedek parolasıyla şifrelenmiş taşınabilir anahtar kopyası eklenir (başka makinede restore için) | Risks.md S8, Roadmap İB 10.4 |
+| T2 | Giden bağlantı engelleme kuralı isteğe bağlı (`-BlockOutbound`), **varsayılan kapalı**. Asıl güvence uygulamanın dış bağımlılık içermemesi | Risks.md S5 |
+| T3 | Performans hedefleri kabul edildi | Risks.md §2.1 |
+| — | IPv6 aynı önek kuralı; güvenlik duvarı Private + LocalSubnet | ADR-0005 eki, P0 §5 |
+| — | Durum değiştiren JS API'leri için `X-MM-Request` başlığı | Architecture §5.2 |
+
 ## Açık sorular
 
 Yok.
 
 ---
 
+## Phase 2 iş birimleri
+
+| İB | İçerik | Durum |
+|---|---|---|
+| 2.1 | Solution iskeleti, build ayarları, paket yönetimi, projeler | Devam ediyor |
+| 2.2 | Hosting: veri dizinleri, yapılandırma, Serilog | ☐ |
+| 2.3 | PortSelector, loopback dinleme, LocalNetworkOnlyMiddleware | ☐ |
+| 2.4 | Persistence: DbContext, interceptor, collation, ilk migration | ☐ |
+| 2.5 | Data Protection, FFmpeg locator/NVENC, Job Object, health checks | ☐ |
+| 2.6 | MediaManager.Testing, Third-Party-Licenses, Development-Guide | ☐ |
+
 ## Sıradaki adım
 
-**Tur 3 — Plan** (P0 §21, madde 13–16): güvenlik riskleri, performans riskleri, aşamalı yol haritası, faz kabul kriterleri. Çıktı: `docs/Roadmap.md`, `docs/Risks.md`. Kod yazılmaz. Tur 3 onaylanınca Phase 1 kapanır, Phase 2 (Foundation) başlar.
+İB 2.1'in tamamlanması, build/test raporu ve commit onayı.

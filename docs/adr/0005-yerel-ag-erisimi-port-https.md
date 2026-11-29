@@ -9,7 +9,8 @@ Sunucu yalnızca kullanıcının bilgisayarından ve ev içi yerel ağdan kullan
 ## Karar
 **Ağ erişimi**
 - Yalnızca localhost ve yerel ağ. Kaynak IP'si loopback veya özel ağ aralığında olmayan (IPv4: 10/8, 172.16/12, 192.168/16, 169.254/16; IPv6: ::1, fc00::/7, fe80::/10) istekler middleware tarafından reddedilir.
-- Windows Güvenlik Duvarı kuralı yalnızca Private profil için açılır.
+- **Ek (Tur 3, 2026-11-29):** Evdeki cihazlar sunucuya global IPv6 adresiyle de bağlanabilir. Bu nedenle sunucunun kendi ağ arayüzleriyle **aynı IPv6 önekinde** bulunan adresler de yerel kabul edilir (Risks.md S4).
+- Windows Güvenlik Duvarı kuralı program bazlıdır (ADR-0024), yalnızca Private profilde ve **RemoteAddress = LocalSubnet** ile açılır.
 - Phase 3'te (kimlik doğrulama öncesi) uygulama yalnızca localhost'u dinler.
 
 **Port**
