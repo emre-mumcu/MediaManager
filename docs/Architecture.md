@@ -109,11 +109,11 @@ MediaManager/
 ├─ TestVideo/                         # kişisel test medyası (git dışı)
 ├─ src/
 │  ├─ MediaManager.Domain/
-│  │  ├─ Common/                      # DomainException, Guard yardımcıları
+│  │  ├─ Common/                      # DomainException, TextFolding (ADR-0021 katlaması; ad benzersizliği ve arama ortak kullanır)
 │  │  ├─ Libraries/                   # MediaLibrary, LibraryFolder, LibraryKind, SourceStatus
 │  │  ├─ Media/                       # MediaItem (+ Movie, Series, Season, Episode, Video, Photo),
 │  │  │                               # MediaFile, MediaStream, ExternalSubtitle, Chapter, MediaSegment
-│  │  ├─ Artwork/                     # Artwork, ArtworkType, ArtworkSource
+│  │  ├─ Artworks/                    # Artwork, ArtworkType, ArtworkSource (namespace sınıf adıyla çakışmasın diye çoğul)
 │  │  ├─ Metadata/                    # Genre, Tag, Person, MediaPerson, Collection, ContentRating
 │  │  ├─ Photos/                      # PhotoMetadata
 │  │  ├─ Playback/                    # UserItemData, PlaybackSession, WatchProgressPolicy
@@ -405,7 +405,7 @@ Girdi: MediaFile + akışlar, seçili ses/altyazı, ClientProfile, kullanıcı l
 
 ### 6.8 Arama (ADR-0021)
 
-- `TextNormalizer.Fold(string)`: önce küçük harfe çevirme (tr-TR kuralları), ardından katlama: ı/i/İ/I → i, ş → s, ğ → g, ç → c, ö → o, ü → u, ß → ss, ä → a. Aksanlar da kaldırılır (NFD + combining işaretlerinin silinmesi).
+- `TextFolding.Fold(string)` (Domain/Common; kütüphane adı benzersizliği de aynı fonksiyonu kullanır): küçük harfe çevirme ve katlama: ı/i/İ/I → i, ş → s, ğ → g, ç → c, ö → o, ü → u, ß → ss, ä → a. Aksanlar da kaldırılır (NFD + combining işaretlerinin silinmesi).
 - FTS5 sanal tablosu `search_index(item_id UNINDEXED, kind UNINDEXED, library_id UNINDEXED, text)`. `text` alanı katlanmış başlık, orijinal başlık, kişiler, türler, etiketler ve fotoğraf klasör adlarından oluşur. Tokenizer: `unicode61 remove_diacritics 2`.
 - Sorgu da aynı katlamadan geçer; önek araması yapılır (`term*`). Sonuçlar `AccessibleItems` ile kesiştirilir.
 - **Sıralama:** `SortTitle` sütununda özel collation kullanılır. `MM_TR` collation'ı her bağlantı açılışında `SqliteConnection.CreateCollation` ile kaydedilir ve `CompareInfo(tr-TR)` ile `IgnoreCase` karşılaştırma yapar.

@@ -23,6 +23,15 @@
 
 ---
 
+### Uygulama durumu
+
+Tablolar ilgili fazda, yalnızca o fazın kullandığı sütunlarla eklenir (Roadmap §3). Eklenen migration'lar:
+
+| Migration | Tablolar | Not |
+|---|---|---|
+| `P2_4_SystemTables` | ServerSetting, BackgroundJob, AuditLog | Kullanıcı FK'leri İB 5.1'de |
+| `P3_1_MediaCore` | MediaLibrary, LibraryFolder, MediaItem (Movie, Video), MediaFile, MediaStream, Artwork, UserItemData | Aşağıdaki tablolardan şu sütunlar henüz yok: MediaLibrary.DefaultContentRatingId; MediaItem: ParentId, SeriesId, OriginalTitle, Overview, PremiereDate, IndexNumber(End), ContentRatingId, PersonalRating, IsUnmatched, ExtraType, LockedFields, DateTaken, PresentationKey; MediaFile: Fingerprint, VersionLabel, PartNumber; Artwork.SourceRelativePath; UserItemData: favori/izleme listesi/seçimler. `MediaFile.Bitrate` ve `MediaStream.Bitrate` `long` |
+
 ## 2. İlişki diyagramı (özet)
 
 ```mermaid

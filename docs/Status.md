@@ -197,12 +197,22 @@ Yok.
 
 | İB | İçerik | Durum |
 |---|---|---|
-| 3.1 | Domain ve migration: MediaLibrary, LibraryFolder, MediaItem (Movie, Video), MediaFile, MediaStream, Artwork, UserItemData | Devam ediyor |
-| 3.2 | Film adı ayrıştırıcı, tarama işi, SafePathResolver, FFprobe istemcisi | ☐ |
+| 3.1 | Domain ve migration: MediaLibrary, LibraryFolder, MediaItem (Movie, Video), MediaFile, MediaStream, Artwork, UserItemData | ✔ Build 0 uyarı, 251/251 test, gerçek DB'de migration doğrulandı |
+| 3.2 | Film adı ayrıştırıcı, tarama işi, SafePathResolver, FFprobe istemcisi | Devam ediyor |
 | 3.3 | Kapak üretimi (kare seçimi, SkiaSharp), `/api/img` | ☐ |
 | 3.4 | Minimal arayüz, `/api/stream` (Range) | ☐ |
 | 3.5 | WatchProgressPolicy (%5/%90), `/api/progress`, Devam Et | ☐ |
 
+### İB 3.1 notları
+
+- Migration `P3_1_MediaCore`. Yalnızca Phase 3'te kullanılan sütunlar eklendi (Database-Design "Uygulama durumu").
+- Klasör kuralları Domain'de: mutlak yol, normalizasyon (`/`, `..`, sondaki ayraç), büyük/küçük harf duyarsız tekrar ve iç içe klasör yasağı. Veritabanında da `NOCASE` benzersiz index (savunma derinliği).
+- `MediaFile.RelativePath` alan düzeyinde doğrulanır: mutlak yol, sürücü harfi, `..`, `.` ve boş bölüm reddedilir (Risks.md S3, ilk savunma hattı).
+- `SortTitle` sütunu `MM_TR` collation'ında; LINQ `OrderBy` ile Türkçe sıralama testle doğrulandı.
+- `TextFolding` Domain/Common'a eklendi (ADR-0021'deki `TextNormalizer` yerine; ad benzersizliği ve arama ortak kullanır).
+- Domain klasörü `Artwork/` yerine `Artworks/` (sınıf adıyla namespace çakışması).
+- Gerçek geliştirme veritabanında ilk migration öncesi yedek alındı: `Backups\mm-premigration-20261129-143439.db`.
+
 ## Sıradaki adım
 
-İB 3.1 (Domain ve migration: medya çekirdeği).
+İB 3.2 (film adı ayrıştırıcı, tarama işi, SafePathResolver, FFprobe istemcisi).

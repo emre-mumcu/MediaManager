@@ -15,12 +15,331 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129135614_P2_4_SystemTables";
+    public override string LastMigrationId => "20261129143252_P3_1_MediaCore";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder.HasAnnotation("ProductVersion", "11.0.0");
+
+        modelBuilder.Entity("MediaManager.Domain.Artworks.Artwork", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("CachePath")
+                    .IsRequired()
+                    .HasMaxLength(300)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<long?>("FrameTimeTicks")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("Height")
+                    .HasColumnType("INTEGER");
+
+                b.Property<Guid>("MediaItemId")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Source")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("Type")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("Version")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("Width")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("Id");
+
+                b.HasIndex("MediaItemId", "Type")
+                    .IsUnique();
+
+                b.ToTable("Artwork");
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Libraries.LibraryFolder", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("IsNetworkPath")
+                    .HasColumnType("INTEGER");
+
+                b.Property<DateTime?>("LastCheckedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime?>("LastOnlineAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime?>("LastScanAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("LibraryId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Path")
+                    .IsRequired()
+                    .HasMaxLength(1024)
+                    .HasColumnType("TEXT")
+                    .UseCollation("NOCASE");
+
+                b.Property<int>("Status")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("StatusMessage")
+                    .HasMaxLength(500)
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Status");
+
+                b.HasIndex("LibraryId", "Path")
+                    .IsUnique();
+
+                b.ToTable("LibraryFolder");
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Libraries.MediaLibrary", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("IsEnabled")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("Kind")
+                    .HasColumnType("INTEGER");
+
+                b.Property<DateTime?>("LastScanAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("NormalizedName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("ScanIntervalMinutes")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("INTEGER");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("WatchForChanges")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("Id");
+
+                b.HasIndex("NormalizedName")
+                    .IsUnique();
+
+                b.ToTable("MediaLibrary");
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Media.MediaFile", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<long?>("Bitrate")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Container")
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT");
+
+                b.Property<long?>("DurationTicks")
+                    .HasColumnType("INTEGER");
+
+                b.Property<Guid>("LibraryFolderId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("MediaItemId")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime?>("MissingSince")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("ModifiedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ProbeError")
+                    .HasMaxLength(1000)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime?>("ProbedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("RelativePath")
+                    .IsRequired()
+                    .HasMaxLength(1024)
+                    .HasColumnType("TEXT")
+                    .UseCollation("NOCASE");
+
+                b.Property<long>("SizeBytes")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("State")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("Id");
+
+                b.HasIndex("MediaItemId");
+
+                b.HasIndex("State");
+
+                b.HasIndex("LibraryFolderId", "RelativePath")
+                    .IsUnique();
+
+                b.ToTable("MediaFile");
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Media.MediaItem", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("DateAdded")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("DateModified")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Kind")
+                    .HasColumnType("INTEGER");
+
+                b.Property<Guid>("LibraryId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("SortTitle")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("TEXT")
+                    .UseCollation("MM_TR");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("INTEGER");
+
+                b.Property<int?>("Year")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("Id");
+
+                b.HasIndex("LibraryId", "Kind", "DateAdded")
+                    .IsDescending(false, false, true);
+
+                b.HasIndex("LibraryId", "Kind", "SortTitle");
+
+                b.ToTable("MediaItem");
+
+                b.HasDiscriminator<int>("Kind");
+
+                b.UseTphMappingStrategy();
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Media.MediaStream", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<int?>("BitDepth")
+                    .HasColumnType("INTEGER");
+
+                b.Property<long?>("Bitrate")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("ChannelLayout")
+                    .HasMaxLength(50)
+                    .HasColumnType("TEXT");
+
+                b.Property<int?>("Channels")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Codec")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("TEXT");
+
+                b.Property<double?>("FrameRate")
+                    .HasColumnType("REAL");
+
+                b.Property<int>("HdrFormat")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int?>("Height")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("IsAttachedPicture")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("IsDefault")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("IsForced")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("IsImageSubtitle")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Language")
+                    .HasMaxLength(10)
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("MediaFileId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Profile")
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("StreamIndex")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Title")
+                    .HasMaxLength(200)
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Type")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int?>("Width")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("Id");
+
+                b.HasIndex("MediaFileId", "StreamIndex")
+                    .IsUnique();
+
+                b.ToTable("MediaStream");
+            });
 
         modelBuilder.Entity("MediaManager.Domain.Operations.AuditEntry", b =>
             {
@@ -155,12 +474,133 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("ServerSetting");
             });
 
+        modelBuilder.Entity("MediaManager.Domain.Playback.UserItemData", b =>
+            {
+                b.Property<Guid>("UserId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("MediaItemId")
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("IsPlayed")
+                    .HasColumnType("INTEGER");
+
+                b.Property<DateTime?>("LastPlayedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("PlayCount")
+                    .HasColumnType("INTEGER");
+
+                b.Property<long>("PositionTicks")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("UserId", "MediaItemId");
+
+                b.HasIndex("MediaItemId");
+
+                b.HasIndex("UserId", "LastPlayedAt")
+                    .IsDescending(false, true)
+                    .HasDatabaseName("IX_UserItemData_ContinueWatching")
+                    .HasFilter("\"PositionTicks\" > 0 AND \"IsPlayed\" = 0");
+
+                b.ToTable("UserItemData");
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Media.Movie", b =>
+            {
+                b.HasBaseType("MediaManager.Domain.Media.MediaItem");
+
+                b.HasDiscriminator().HasValue(1);
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Media.Video", b =>
+            {
+                b.HasBaseType("MediaManager.Domain.Media.MediaItem");
+
+                b.HasDiscriminator().HasValue(5);
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Artworks.Artwork", b =>
+            {
+                b.HasOne("MediaManager.Domain.Media.MediaItem", null)
+                    .WithMany()
+                    .HasForeignKey("MediaItemId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Libraries.LibraryFolder", b =>
+            {
+                b.HasOne("MediaManager.Domain.Libraries.MediaLibrary", null)
+                    .WithMany("Folders")
+                    .HasForeignKey("LibraryId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Media.MediaFile", b =>
+            {
+                b.HasOne("MediaManager.Domain.Libraries.LibraryFolder", null)
+                    .WithMany()
+                    .HasForeignKey("LibraryFolderId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("MediaManager.Domain.Media.MediaItem", null)
+                    .WithMany("Files")
+                    .HasForeignKey("MediaItemId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Media.MediaItem", b =>
+            {
+                b.HasOne("MediaManager.Domain.Libraries.MediaLibrary", null)
+                    .WithMany()
+                    .HasForeignKey("LibraryId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Media.MediaStream", b =>
+            {
+                b.HasOne("MediaManager.Domain.Media.MediaFile", null)
+                    .WithMany("Streams")
+                    .HasForeignKey("MediaFileId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("MediaManager.Domain.Operations.BackgroundJob", b =>
             {
                 b.HasOne("MediaManager.Domain.Operations.BackgroundJob", null)
                     .WithMany()
                     .HasForeignKey("ParentJobId")
                     .OnDelete(DeleteBehavior.Cascade);
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Playback.UserItemData", b =>
+            {
+                b.HasOne("MediaManager.Domain.Media.MediaItem", null)
+                    .WithMany()
+                    .HasForeignKey("MediaItemId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Libraries.MediaLibrary", b =>
+            {
+                b.Navigation("Folders");
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Media.MediaFile", b =>
+            {
+                b.Navigation("Streams");
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Media.MediaItem", b =>
+            {
+                b.Navigation("Files");
             });
 #pragma warning restore 612, 618
     }

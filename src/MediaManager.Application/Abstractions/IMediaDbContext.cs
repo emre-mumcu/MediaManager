@@ -1,4 +1,8 @@
+using MediaManager.Domain.Artworks;
+using MediaManager.Domain.Libraries;
+using MediaManager.Domain.Media;
 using MediaManager.Domain.Operations;
+using MediaManager.Domain.Playback;
 using Microsoft.EntityFrameworkCore;
 
 namespace MediaManager.Application.Abstractions;
@@ -9,6 +13,18 @@ namespace MediaManager.Application.Abstractions;
 /// </summary>
 public interface IMediaDbContext
 {
+    DbSet<MediaLibrary> MediaLibraries { get; }
+
+    DbSet<LibraryFolder> LibraryFolders { get; }
+
+    DbSet<MediaItem> MediaItems { get; }
+
+    DbSet<MediaFile> MediaFiles { get; }
+
+    DbSet<Artwork> Artworks { get; }
+
+    DbSet<UserItemData> UserItemData { get; }
+
     DbSet<ServerSetting> ServerSettings { get; }
 
     DbSet<BackgroundJob> BackgroundJobs { get; }

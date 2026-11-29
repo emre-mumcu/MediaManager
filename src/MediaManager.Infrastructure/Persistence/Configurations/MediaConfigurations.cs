@@ -1,0 +1,166 @@
+using MediaManager.Domain.Artworks;
+using MediaManager.Domain.Libraries;
+using MediaManager.Domain.Media;
+using MediaManager.Domain.Playback;
+using MediaManager.Infrastructure.Persistence.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace MediaManager.Infrastructure.Persistence.Configurations;
+
+/// <summary>Windows yolları büyük/küçük harf duyarsızdır; yol sütunları SQLite NOCASE ile karşılaştırılır.</summary>
+internal static class PathCollation
+{
+    internal const string Name = "NOCASE";
+}
+
+internal sealed class MediaLibraryConfiguration : IEntityTypeConfiguration<MediaLibrary>
+{
+    public void Configure(EntityTypeBuilder<MediaLibrary> builder)
+    {
+        builder.ToTable("MediaLibrary");
+        builder.HasKey(library => library.Id);
+        builder.Property(library => library.Id).ValueGeneratedNever();
+        builder.Property(library => library.Name).HasMaxLength(MediaLibrary.MaxNameLength);
+        builder.Property(library => library.NormalizedName).HasMaxLength(MediaLibrary.MaxNameLength * 2);
+        builder.Property(library => library.Version).IsConcurrencyToken();
+        builder.HasIndex(library => library.NormalizedName).IsUnique();
+
+        builder.HasMany(library => library.Folders)
+            .WithOne()
+            .HasForeignKey(folder => folder.LibraryId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(library => library.Folders).HasField("_folders").UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        builder.HasMany<MediaItem>()
+            .WithOne()
+            .HasForeignKey(item => item.LibraryId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class LibraryFolderConfiguration : IEntityTypeConfiguration<LibraryFolder>
+{
+    public void Configure(EntityTypeBuilder<LibraryFolder> builder)
+    {
+        builder.ToTable("LibraryFolder");
+        builder.HasKey(folder => folder.Id);
+        builder.Property(folder => folder.Id).ValueGeneratedNever();
+        builder.Property(folder => folder.Path).HasMaxLength(LibraryFolder.MaxPathLength).UseCollation(PathCollation.Name);
+        builder.Property(folder => folder.StatusMessage).HasMaxLength(LibraryFolder.MaxStatusMessageLength);
+
+        builder.HasIndex(folder => new { folder.LibraryId, folder.Path }).IsUnique();
+        builder.HasIndex(folder => folder.Status);
+
+        builder.HasMany<MediaFile>()
+            .WithOne()
+            .HasForeignKey(file => file.LibraryFolderId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class MediaItemConfiguration : IEntityTypeConfiguration<MediaItem>
+{
+    public void Configure(EntityTypeBuilder<MediaItem> builder)
+    {
+        builder.ToTable("MediaItem");
+        builder.HasKey(item => item.Id);
+        builder.Property(item => item.Id).ValueGeneratedNever();
+
+        // ADR-0011: tek tablo, Kind discriminator.
+        builder.HasDiscriminator(item => item.Kind)
+            .HasValue<Movie>(MediaItemKind.Movie)
+            .HasValue<Video>(MediaItemKind.Video);
+
+        builder.Property(item => item.Title).HasMaxLength(MediaItem.MaxTitleLength);
+        builder.Property(item => item.SortTitle).HasMaxLength(MediaItem.MaxTitleLength).UseCollation(TurkishCollation.Name);
+        builder.Property(item => item.Version).IsConcurrencyToken();
+
+        builder.HasIndex(item => new { item.LibraryId, item.Kind, item.SortTitle });
+        builder.HasIndex(item => new { item.LibraryId, item.Kind, item.DateAdded }).IsDescending(false, false, true);
+
+        builder.HasMany(item => item.Files)
+            .WithOne()
+            .HasForeignKey(file => file.MediaItemId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(item => item.Files).HasField("_files").UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        builder.HasMany<Artwork>()
+            .WithOne()
+            .HasForeignKey(artwork => artwork.MediaItemId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasMany<UserItemData>()
+            .WithOne()
+            .HasForeignKey(data => data.MediaItemId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class MediaFileConfiguration : IEntityTypeConfiguration<MediaFile>
+{
+    public void Configure(EntityTypeBuilder<MediaFile> builder)
+    {
+        builder.ToTable("MediaFile");
+        builder.HasKey(file => file.Id);
+        builder.Property(file => file.Id).ValueGeneratedNever();
+        builder.Property(file => file.RelativePath).HasMaxLength(MediaFile.MaxRelativePathLength).UseCollation(PathCollation.Name);
+        builder.Property(file => file.Container).HasMaxLength(100);
+        builder.Property(file => file.ProbeError).HasMaxLength(MediaFile.MaxProbeErrorLength);
+
+        builder.HasIndex(file => new { file.LibraryFolderId, file.RelativePath }).IsUnique();
+        builder.HasIndex(file => file.MediaItemId);
+        builder.HasIndex(file => file.State);
+
+        builder.HasMany(file => file.Streams)
+            .WithOne()
+            .HasForeignKey(stream => stream.MediaFileId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(file => file.Streams).HasField("_streams").UsePropertyAccessMode(PropertyAccessMode.Field);
+    }
+}
+
+internal sealed class MediaStreamConfiguration : IEntityTypeConfiguration<MediaStream>
+{
+    public void Configure(EntityTypeBuilder<MediaStream> builder)
+    {
+        builder.ToTable("MediaStream");
+        builder.HasKey(stream => stream.Id);
+        builder.Property(stream => stream.Id).ValueGeneratedNever();
+        builder.Property(stream => stream.Codec).HasMaxLength(50);
+        builder.Property(stream => stream.Profile).HasMaxLength(100);
+        builder.Property(stream => stream.Language).HasMaxLength(10);
+        builder.Property(stream => stream.Title).HasMaxLength(200);
+        builder.Property(stream => stream.ChannelLayout).HasMaxLength(50);
+        builder.HasIndex(stream => new { stream.MediaFileId, stream.StreamIndex }).IsUnique();
+    }
+}
+
+internal sealed class ArtworkConfiguration : IEntityTypeConfiguration<Artwork>
+{
+    public void Configure(EntityTypeBuilder<Artwork> builder)
+    {
+        builder.ToTable("Artwork");
+        builder.HasKey(artwork => artwork.Id);
+        builder.Property(artwork => artwork.Id).ValueGeneratedNever();
+        builder.Property(artwork => artwork.CachePath).HasMaxLength(Artwork.MaxCachePathLength);
+        builder.HasIndex(artwork => new { artwork.MediaItemId, artwork.Type }).IsUnique();
+    }
+}
+
+internal sealed class UserItemDataConfiguration : IEntityTypeConfiguration<UserItemData>
+{
+    public void Configure(EntityTypeBuilder<UserItemData> builder)
+    {
+        builder.ToTable("UserItemData");
+        builder.HasKey(data => new { data.UserId, data.MediaItemId });
+
+        // "Devam Et" listesi (Database-Design §3.6).
+        builder.HasIndex(data => new { data.UserId, data.LastPlayedAt })
+            .IsDescending(false, true)
+            .HasFilter("\"PositionTicks\" > 0 AND \"IsPlayed\" = 0")
+            .HasDatabaseName("IX_UserItemData_ContinueWatching");
+
+        // UserId → AspNetUsers (Cascade) yabancı anahtarı Identity ile birlikte eklenecek (İB 5.1).
+    }
+}
