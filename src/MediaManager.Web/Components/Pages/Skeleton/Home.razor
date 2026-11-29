@@ -27,7 +27,7 @@
                         <div class="mm-resume-bar w-100 rounded-0" role="progressbar" aria-label="İzlenen" aria-valuenow="@item.ProgressPercent" aria-valuemin="0" aria-valuemax="100" style="--mm-progress: @(item.ProgressPercent)%"></div>
                         <div class="card-body p-2">
                             <div class="small fw-semibold text-truncate">@item.Title</div>
-                            <div class="small text-body-secondary">Kaldığın yer @SkeletonFormat.Duration(item.Position)</div>
+                            <div class="small text-body-secondary">Kaldığın yer @DisplayFormat.Duration(item.Position)</div>
                         </div>
                     </a>
                 </div>

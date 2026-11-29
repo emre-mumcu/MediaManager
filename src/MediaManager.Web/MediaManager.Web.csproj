@@ -3,6 +3,8 @@
   <PropertyGroup>
     <!-- Sass yalnızca derleme zamanında derlenir; çalışma zamanı izleyicisi ve dart ikilileri çıktıya kopyalanmaz. -->
     <SassCompilerEnableWatcher>false</SassCompilerEnableWatcher>
+    <!-- Türkçe nötr kaynak dilidir: Resources/*.resx Türkçe, *.en.resx ve *.de.resx uydu derlemelerdir (ADR-0029). -->
+    <NeutralLanguage>tr</NeutralLanguage>
   </PropertyGroup>
 
   <ItemGroup>

@@ -1,0 +1,37 @@
+@using MediaManager.Web.Endpoints
+@using MediaManager.Web.Localization
+@inject NavigationManager Navigation
+@inject IStringLocalizer<UiText> T
+
+@* Dil seçici (ADR-0029). Bootstrap dropdown'ı (data-bs-*, ADR-0022) içinde düz bir HTML formu: seçilen dil
+   POST /culture ile çereze yazılır ve aynı sayfaya dönülür. JavaScript olmadan da form olarak çalışır. *@
+<div class="dropdown">
+    <button class="btn btn-sm btn-glass dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"
+            aria-label="@T["LanguagePicker.Label"]">
+        <i class="bi bi-translate" aria-hidden="true"></i>
+        <span lang="@_current.TwoLetterISOLanguageName">@AppCultures.NativeName(_current)</span>
+    </button>
+    <form method="post" action="@CultureEndpoints.Route.TrimStart('/')" class="dropdown-menu dropdown-menu-end">
+        <AntiforgeryToken />
+        <input type="hidden" name="returnUrl" value="@_returnUrl" />
+        @foreach (var culture in AppCultures.Supported)
+        {
+            var isCurrent = string.Equals(culture.Name, _current.Name, StringComparison.Ordinal);
+            <button type="submit" name="culture" value="@culture.Name" lang="@culture.TwoLetterISOLanguageName"
+                    class="dropdown-item @(isCurrent ? "active" : null)" aria-current="@(isCurrent ? "true" : null)">
+                @AppCultures.NativeName(culture)
+            </button>
+        }
+    </form>
+</div>
+
+@code {
+    private CultureInfo _current = AppCultures.Default;
+    private string _returnUrl = "/";
+
+    protected override void OnParametersSet()
+    {
+        _current = AppCultures.Find(CultureInfo.CurrentUICulture.Name) ?? AppCultures.Default;
+        _returnUrl = "/" + Navigation.ToBaseRelativePath(Navigation.Uri);
+    }
+}

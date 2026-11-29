@@ -31,7 +31,7 @@
     }
     @if (_state.ResumePosition > TimeSpan.Zero)
     {
-        <span class="ms-2">· Kaldığın yer @SkeletonFormat.Duration(_state.ResumePosition)</span>
+        <span class="ms-2">· Kaldığın yer @DisplayFormat.Duration(_state.ResumePosition)</span>
     }
 </p>
 
@@ -54,8 +54,8 @@
 
         <dl class="row small mb-2">
             <dt class="col-sm-3">Dosya</dt><dd class="col-sm-9 text-break">@file.RelativePath</dd>
-            <dt class="col-sm-3">Boyut</dt><dd class="col-sm-9">@SkeletonFormat.Size(file.SizeBytes)</dd>
-            <dt class="col-sm-3">Süre</dt><dd class="col-sm-9">@SkeletonFormat.Duration(file.Duration)</dd>
+            <dt class="col-sm-3">Boyut</dt><dd class="col-sm-9">@DisplayFormat.Size(file.SizeBytes)</dd>
+            <dt class="col-sm-3">Süre</dt><dd class="col-sm-9">@DisplayFormat.Duration(file.Duration)</dd>
             <dt class="col-sm-3">Biçim</dt><dd class="col-sm-9">@(file.Container ?? (file.IsProbed ? "—" : "Analiz bekleniyor"))</dd>
             @if (file.ProbeError is not null)
             {

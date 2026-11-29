@@ -125,6 +125,14 @@ Depo kökündeki `TestVideo/` klasörü kişisel test videoları içindir:
   Test geçici bir veri dizininde çalışır; `TestVideo/` yalnızca okunur.
 - Elle deneme için uygulamada kütüphane klasörü olarak gösterilebilir (Phase 3'ten itibaren).
 
+### Arayüz metni ve dil ekleme (ADR-0029)
+
+- Kullanıcıya görünen her metin `src\MediaManager.Web\Resources\` altındaki bir `.resx` dosyasından gelir. Anahtar biçimi `Bileşen.Anlam` şeklindedir (ör. `LanguagePicker.Label`). Bileşende `@inject IStringLocalizer<UiText> T` → `@T["LanguagePicker.Label"]`.
+- Yeni anahtar üç dosyaya birden eklenir: `UiText.resx` (Türkçe), `UiText.en.resx`, `UiText.de.resx`. Eksik çeviri veya boş değer `ResourceFilesTests` testini kırar.
+- Yeni özellik kaynağı: `Resources\` altında işaret sınıfı (`public sealed class LibraryText`) ve aynı adla üç `.resx` dosyası.
+- Yeni dil: her `.resx` için `*.{dil}.resx`, `AppCultures.Supported` listesine kültür ve `Directory.Build.props` içindeki `SatelliteResourceLanguages`.
+- Boyut, süre ve tarih gösterimi için `DisplayFormat` kullanılır; `ToString()` çağrılarında kültür açıkça belirtilir.
+
 ---
 
 ## 5. Paket ekleme

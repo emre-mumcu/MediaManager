@@ -86,6 +86,8 @@ Phase 1 ✔ ─► 2 Foundation ─► 3 Walking Skeleton ─► 4 UI Foundation
 
 ### Phase 4 — UI Foundation
 
+> **Uygulama sırası (kullanıcı kararı, 2026-11-29):** 4.0 → 4.1 → **4.4** → 4.2 → 4.3 → 4.5 → 4.6. Kabuk ilk günden çok dilli yazılsın diye yerelleştirme altyapısı öne alındı.
+
 | İB | İçerik | Büyüklük |
 |---|---|:-:|
 | 4.0 | "Gece Seansı" tasarım maketi (statik HTML, `docs/design/`): ana sayfa, detay, oynatıcı, galeri, yönetim. **Onay kapısı** | O |

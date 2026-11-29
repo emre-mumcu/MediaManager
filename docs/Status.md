@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-29
 **Güncel faz:** Phase 4 — UI Foundation
-**Güncel adım:** İB 4.1 tamamlandı (commit onayı bekleniyor) → sıradaki İB 4.2 (kabuk)
+**Güncel adım:** İB 4.2 (kabuk)
 
 ---
 
@@ -242,7 +242,7 @@ Yok.
 ### İB 3.4 notları
 
 - Blazor Web App (yalnızca Static SSR; interaktif bileşen yok). Sayfalar: `/` (kütüphaneler + ekleme formu), `/libraries/{id}` (klasörler, durum, son işler, tara, klasör ekle, içerik ızgarası), `/items/{id}` (`<video>` + teknik bilgiler), `/not-found`.
-- **Açık iş (ADR-0027):** `Components/Pages/Skeleton/` sabit Türkçe metin içerir; İB 4.4/4.6'da kaldırılacak.
+- **Açık iş (ADR-0027):** `Components/Pages/Skeleton/` sabit Türkçe metin içerir; İB 4.6'da kaldırılacak.
 - Application: `LibraryService` (oluştur, klasör ekle, tara; ad benzersizliği TextFolding ile), `MediaQueries`, `StreamableFiles`.
 - `/api/stream/{fileId}`: Range (206), ETag, çevrimdışı kaynak 409, bilinmeyen/silinmiş/reparse point/klasör dışı 404. Mutlak dosya yolu sayfalara yazılmaz.
 - Bootstrap 5.3.9 dist yerel olarak `wwwroot/lib/` altında (kullanıcı onayıyla indirildi, SHA-256 kayıtlı). `MapStaticAssets` ile parmak izli URL.
@@ -283,13 +283,15 @@ Yok.
 
 ## Phase 4 iş birimleri
 
+**Karar (2026-11-29):** Uygulama sırası 4.0 → 4.1 → 4.4 → 4.2 → 4.3 → 4.5 → 4.6. Kabuk metinleri için yeni bir sabit metin istisnası açmak yerine yerelleştirme altyapısı öne alındı (kullanıcı onayı; Roadmap.md'ye işlendi).
+
 | İB | İçerik | Durum |
 |---|---|---|
 | 4.0 | "Gece Seansı" tasarım maketi (docs/design/) — onay kapısı | ✔ Maket onaylandı (D1–D9, ADR-0028) |
-| 4.1 | Sass hattı, Bootstrap 5.3.9 Sass kaynakları, Bootstrap Icons, Inter | ✔ (commit onayı bekleniyor) |
+| 4.1 | Sass hattı, Bootstrap 5.3.9 Sass kaynakları, Bootstrap Icons, Inter | ✔ (cd00140) |
 | 4.2 | Kabuk: sidebar, üst bar, mobil navigasyon | ☐ |
 | 4.3 | Tema: dark/light/sistem, yanıp sönme yok | ☐ |
-| 4.4 | Yerelleştirme altyapısı (tr, en, de) | ☐ |
+| 4.4 | Yerelleştirme altyapısı (tr, en, de) — **4.2'den önce yapıldı** | ✔ (ADR-0029) |
 | 4.5 | Ortak bileşenler, hata sayfaları | ☐ |
 | 4.6 | Phase 3 sayfalarının yeni tasarımla yeniden yazılması (ADR-0027 kapanır) | ☐ |
 
@@ -313,6 +315,27 @@ Yok.
 - Gerçek uygulama: ana sayfa yeni temayla açıldı (Inter, palet, kehribar düğme ve ilerleme çubuğu).
 - Kabuk, sidebar ve ikonlu gezinme İB 4.2'de gelecek.
 
+### İB 4.4 notları
+
+- Altyapı (ADR-0029):
+  - `AddLocalization` ve `RequestLocalizationOptions` kullanılır; kültürler `tr-TR` (varsayılan), `en-US`, `de-DE`.
+  - Tek kültür sağlayıcısı çerezdir. `Accept-Language` bilinçli olarak kullanılmaz: tarayıcı Almanca olsa da arayüz Türkçe açılır (testli).
+  - `Content-Language` başlığı ve `<html lang>` isteğin kültürünü yansıtır.
+- Kaynaklar:
+  - `Resources/UiText` işaret sınıfı; `UiText.resx` (Türkçe nötr), `.en.resx`, `.de.resx`.
+  - Uydu derlemeler `en/` ve `de/` olarak derleme ve yayın çıktısında yer alıyor (Release publish ile doğrulandı).
+- `POST /culture`:
+  - Antiforgery otomatik uygulanıyor; token'sız istek 400.
+  - Desteklenmeyen kültür 400 döner ve çerez yazılmaz.
+  - Çerez bir yıl geçerli, HttpOnly ve SameSite=Lax.
+  - Dış veya protokolsüz dönüş adresleri (`https://…`, `//…`, `/…`, `javascript:`) `/` adresine yönlenir.
+- `LanguagePicker`: üst çubukta Bootstrap dropdown içinde form. Diller kendi adlarıyla görünür (Türkçe, English, Deutsch). İB 4.2'de kabuğa taşınacak.
+- `DisplayFormat` (boyut, süre, tarih) iskelet sayfalardaki `SkeletonFormat` biçimlendirmelerinin yerini aldı. `SkeletonFormat`'ta yalnızca geçici sabit metinler kaldı (ADR-0027, İB 4.6).
+- Test yardımcısı: `HtmlForms.PostAsync` sayfadaki antiforgery token'ı ile başka bir uca form gönderir.
+- Yeni testler (+30): `LocalizationTests` (14), `DisplayFormatTests` (10), `ResourceFilesTests` (6; anahtar eşliği, boş değer, yetim çeviri, derlenmiş kaynakların her dilde okunması).
+- Test sonucu: 445 test; 444 başarılı, 1 atlandı (isteğe bağlı TestVideo testi); 0 uyarı.
+- Gerçek uygulama: varsayılan `Content-Language: tr-TR`; `en-US` çereziyle `<html lang="en">` ve "Choose language".
+
 ## Sıradaki adım
 
-İB 4.2: Uygulama kabuğu (sidebar, üst bar, mobil alt navigasyon; D4). İB 4.1 commit onayı bekleniyor.
+İB 4.2: Uygulama kabuğu (sidebar, üst bar, mobil alt navigasyon, "İçeriğe atla"; D4). Metinler `UiText` kaynaklarından gelir.

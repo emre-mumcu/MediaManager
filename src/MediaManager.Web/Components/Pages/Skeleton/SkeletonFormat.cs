@@ -1,4 +1,3 @@
-using System.Globalization;
 using MediaManager.Domain.Libraries;
 using MediaManager.Domain.Media;
 using MediaManager.Domain.Operations;
@@ -6,25 +5,11 @@ using MediaManager.Domain.Operations;
 namespace MediaManager.Web.Components.Pages.Skeleton;
 
 /// <summary>
-/// Phase 3 iskelet sayfaları için biçimlendirme ve sabit Türkçe metinler (ADR-0027, geçici istisna).
-/// İB 4.4/4.6'da yerelleştirilmiş bileşenlerle değiştirilecek.
+/// Phase 3 iskelet sayfaları için sabit Türkçe metinler (ADR-0027, geçici istisna).
+/// İB 4.6'da yerelleştirilmiş bileşenlerle değiştirilecek.
 /// </summary>
 internal static class SkeletonFormat
 {
-    public static string Size(long bytes) => bytes switch
-    {
-        >= 1L << 30 => (bytes / (double)(1L << 30)).ToString("0.0", CultureInfo.CurrentCulture) + " GB",
-        >= 1L << 20 => (bytes / (double)(1L << 20)).ToString("0.0", CultureInfo.CurrentCulture) + " MB",
-        _ => (bytes / 1024.0).ToString("0", CultureInfo.CurrentCulture) + " KB",
-    };
-
-    public static string Duration(TimeSpan? duration) => duration is { } value
-        ? value.TotalHours >= 1 ? value.ToString(@"h\:mm\:ss", CultureInfo.InvariantCulture) : value.ToString(@"m\:ss", CultureInfo.InvariantCulture)
-        : "—";
-
-    public static string Date(DateTime? utc) =>
-        utc is { } value ? value.ToLocalTime().ToString("g", CultureInfo.CurrentCulture) : "—";
-
     public static string Kind(LibraryKind kind) => kind switch
     {
         LibraryKind.Movies => "Filmler",

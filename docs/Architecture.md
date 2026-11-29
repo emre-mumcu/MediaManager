@@ -74,6 +74,9 @@ Tur 2'de kabul edilenler (her biri `docs/adr/` altında ayrı dosya):
 | 0024 | Dağıtım: self-contained `win-x64`, Windows Service, **program bazlı** güvenlik duvarı kuralı (yalnızca Private profil) | Port geri düşmesinde kural bozulmaz; makinedeki .NET runtime güncellemelerinden etkilenmez |
 | 0025 | HTTPS sertifikası .NET `CertificateRequest` API'siyle uygulama tarafından üretilir (harici araç yok); Phase 2–4'te yalnızca localhost'ta HTTP | Harici araç kurulumu gerekmez; kimlik doğrulama olmayan fazlarda `Secure` cookie ihtiyacı yok |
 | 0026 | Paket seçimi ve Central Package Management (§10) | Sürümler tek yerden yönetilir |
+| 0027 | Phase 3 iskelet sayfalarında geçici sabit Türkçe metin (İB 4.6'da biter) | İskelet sayfalar zaten yeniden yazılacak |
+| 0028 | "Gece Seansı" tasarım dili (§8.1) | Onaylı maket: renk, yazı tipi, kart biçimleri, kabuk |
+| 0029 | Yerelleştirme: Türkçe nötr kaynak dili, özellik bazlı `.resx`, çerez tabanlı kültür seçimi (`Accept-Language` yok), `POST /culture` (§8.4) | Varsayılan dil her zaman Türkçe; dil bir kez seçilip hatırlanır |
 
 ---
 
@@ -156,17 +159,18 @@ MediaManager/
 │     ├─ Logging/                     # LoggingSetup, SensitivePropertyMasker, CorrelationIdMiddleware
 │     ├─ Security/                    # LocalNetworkPolicy, ServerIpv6Prefixes, LocalNetworkOnlyMiddleware, SetupGateMiddleware, ...
 │     ├─ Cli/                         # ResetAdminCommand
-│     ├─ Endpoints/                   # StreamEndpoints, HlsEndpoints, ImageEndpoints, SubtitleEndpoints, ProgressEndpoints
+│     ├─ Endpoints/                   # StreamEndpoints, HlsEndpoints, ImageEndpoints, SubtitleEndpoints, ProgressEndpoints, CultureEndpoints
+│     ├─ Localization/                # AppCultures, LocalizationSetup, DisplayFormat (ADR-0029)
 │     ├─ Components/
 │     │  ├─ App.razor · Routes.razor · _Imports.razor
 │     │  ├─ Pages/Skeleton/           # Phase 3 geçici sayfaları (ADR-0027); İB 4.6'da kaldırılır
-│     │  ├─ Layout/                   # MainLayout, Sidebar, MobileNav, TopBar
+│     │  ├─ Layout/                   # MainLayout, Sidebar, MobileNav, TopBar, LanguagePicker
 │     │  ├─ Shared/                   # PosterCard, Shelf, ProgressBar, EmptyState, OfflineBadge, Toasts
 │     │  ├─ Account/                  # Login, TwoFactor, Register, ForcedPasswordChange, Security, ...
 │     │  ├─ Setup/                    # İlk kurulum sihirbazı
 │     │  ├─ Home/ · Libraries/ · Movies/ · Shows/ · Photos/ · Player/ · Search/ · Me/
 │     │  └─ Admin/                    # Users, Libraries, Sources, Jobs, Transcoding, Logs, Backup, Settings, Server
-│     ├─ Resources/                   # .resx (tr, en, de), özelliklere göre
+│     ├─ Resources/                   # işaret sınıfı + .resx (Türkçe nötr) + .en.resx + .de.resx, özelliklere göre (UiText, ...)
 │     ├─ sasscompiler.json            # Sass derleme ayarı (yalnızca derleme zamanı)
 │     ├─ Styles/                      # Sass tema katmanı (tek çıktı: wwwroot/css/app.css)
 │     │  ├─ app.scss                  # giriş: tokens → Bootstrap ezmeleri → Bootstrap → theme/*
@@ -512,7 +516,7 @@ Bu konseptin görsel maketi İB 4.0'da onaylandı (ADR-0028).
 
 - Her sayfada "İçeriğe atla" bağlantısı, görünür odak halkası (buz mavisi), anlamlı `aria-label`'lar ve oynatıcıda tam klavye desteği (Space, ←/→ 10 sn, ↑/↓ ses, F tam ekran, M sessiz, C altyazı).
 - Kontrast: Vurgu rengi metin olarak yalnızca koyu zeminde kullanılır (AA kontrol edilir).
-- Yerelleştirme: Özellik bazlı `.resx` dosyaları, `IStringLocalizer<T>`. Kültür sırası: kullanıcı tercihi → `.AspNetCore.Culture` çerezi → varsayılan `tr-TR`.
+- Yerelleştirme (ADR-0029): Özellik bazlı `.resx` dosyaları, `IStringLocalizer<T>`; nötr kaynak dili Türkçe. Kültür sırası: kullanıcı tercihi (İB 5.3) → `.AspNetCore.Culture` çerezi → varsayılan `tr-TR`; tarayıcı dili (`Accept-Language`) kullanılmaz. Dil seçimi `POST /culture` (antiforgery, yalnızca yerel dönüş adresi). Boyut, süre ve tarih gösterimi `DisplayFormat` üzerinden.
 
 ---
 

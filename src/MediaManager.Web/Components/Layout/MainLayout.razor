@@ -1,10 +1,13 @@
 @inherits LayoutComponentBase
 @inject IConfiguration Configuration
 
-@* Phase 3 iskelet düzeni; Phase 4'te (İB 4.2) sidebar'lı kabukla değiştirilecek. *@
+@* Phase 3 iskelet düzeni; İB 4.2'de sidebar'lı kabukla değiştirilecek. *@
 <nav class="navbar navbar-expand bg-body-tertiary border-bottom mb-4">
     <div class="container">
         <a class="navbar-brand fw-semibold" href="/">@Configuration["MediaManager:ProductName"]</a>
+        <div class="ms-auto">
+            <LanguagePicker />
+        </div>
     </div>
 </nav>
 

@@ -23,7 +23,7 @@
 
 <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
     <h1 class="h3 mb-0 me-auto">@_details.Library.Name</h1>
-    <span class="text-body-secondary">@SkeletonFormat.Kind(_details.Library.Kind) · @_details.Library.ItemCount öğe · son tarama @SkeletonFormat.Date(_details.Library.LastScanAt)</span>
+    <span class="text-body-secondary">@SkeletonFormat.Kind(_details.Library.Kind) · @_details.Library.ItemCount öğe · son tarama @DisplayFormat.Date(_details.Library.LastScanAt)</span>
     <form method="post" @formname="scan-library" @onsubmit="ScanAsync" data-enhance>
         <AntiforgeryToken />
         <button type="submit" class="btn btn-outline-primary btn-sm">Şimdi tara</button>
@@ -71,7 +71,7 @@
                     <div class="d-flex align-items-center gap-2">
                         <span class="badge @css">@text</span>
                         <span>@SkeletonFormat.Job(job.Kind)</span>
-                        <span class="ms-auto small text-body-secondary">@SkeletonFormat.Date(job.CreatedAt)</span>
+                        <span class="ms-auto small text-body-secondary">@DisplayFormat.Date(job.CreatedAt)</span>
                     </div>
                     @if (job.ProgressText is not null || job.Error is not null)
                     {

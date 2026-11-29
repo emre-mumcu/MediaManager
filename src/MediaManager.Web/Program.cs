@@ -5,6 +5,7 @@ using MediaManager.Web.Components;
 using MediaManager.Web.Endpoints;
 using MediaManager.Web.Health;
 using MediaManager.Web.Hosting;
+using MediaManager.Web.Localization;
 using MediaManager.Web.Logging;
 using MediaManager.Web.Security;
 using System.Text.Encodings.Web;
@@ -26,6 +27,7 @@ try
     builder.Services.AddLocalDevelopmentUser();
     builder.Services.AddMediaManagerApplication();
     builder.Services.AddMediaManagerInfrastructure(paths, builder.Configuration);
+    builder.Services.AddMediaManagerLocalization();
     builder.Services.AddRazorComponents();
 
     // Türkçe/Almanca karakterler sayısal varlığa (&#x131;) çevrilmeden yazılır; HTML'e duyarlı karakterler yine kaçışlanır.
@@ -42,6 +44,7 @@ try
     app.UseMiddleware<CorrelationIdMiddleware>();
     app.UseSerilogRequestLogging();
     app.UseMiddleware<LocalNetworkOnlyMiddleware>();
+    app.UseRequestLocalization();
     app.UseAntiforgery();
 
     app.MapStaticAssets();
@@ -51,6 +54,7 @@ try
     app.MapImageEndpoints();
     app.MapStreamEndpoints();
     app.MapProgressEndpoints();
+    app.MapCultureEndpoints();
     app.MapRazorComponents<App>();
 
     app.Logger.LogInformation("Veri dizini: {DataRoot}", paths.Root);
