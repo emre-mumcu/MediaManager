@@ -45,8 +45,65 @@
   <data name="Login.UserName" xml:space="preserve">
     <value>User name</value>
   </data>
+  <data name="Password.Changed" xml:space="preserve">
+    <value>Your password has been changed. All other sessions have been signed out.</value>
+  </data>
+  <data name="Password.Confirm" xml:space="preserve">
+    <value>Confirm new password</value>
+  </data>
+  <data name="Password.Current" xml:space="preserve">
+    <value>Current password</value>
+  </data>
+  <data name="Password.Help" xml:space="preserve">
+    <value>At least {0} characters. Changing the password signs out your other devices.</value>
+  </data>
+  <data name="Password.New" xml:space="preserve">
+    <value>New password</value>
+  </data>
+  <data name="Password.Required" xml:space="preserve">
+    <value>You need to change your password before you continue.</value>
+  </data>
+  <data name="Password.Submit" xml:space="preserve">
+    <value>Change password</value>
+  </data>
+  <data name="Password.Title" xml:space="preserve">
+    <value>Change password</value>
+  </data>
+  <data name="Sessions.Current" xml:space="preserve">
+    <value>This session</value>
+  </data>
+  <data name="Sessions.Details" xml:space="preserve">
+    <value>IP {0} · started {1} · last active {2}</value>
+  </data>
+  <data name="Sessions.Intro" xml:space="preserve">
+    <value>Browsers where your account is signed in. Sign out any session you do not recognize and change your password.</value>
+  </data>
+  <data name="Sessions.None" xml:space="preserve">
+    <value>There are no other open sessions.</value>
+  </data>
+  <data name="Sessions.OthersRevoked" xml:space="preserve">
+    <value>{0} sessions signed out.</value>
+  </data>
+  <data name="Sessions.Revoke" xml:space="preserve">
+    <value>Sign out</value>
+  </data>
+  <data name="Sessions.RevokeOthers" xml:space="preserve">
+    <value>Sign out all other sessions</value>
+  </data>
+  <data name="Sessions.Revoked" xml:space="preserve">
+    <value>The session has been signed out.</value>
+  </data>
+  <data name="Sessions.Title" xml:space="preserve">
+    <value>Sessions</value>
+  </data>
   <data name="UserMenu.Label" xml:space="preserve">
     <value>Account menu</value>
+  </data>
+  <data name="UserMenu.Password" xml:space="preserve">
+    <value>Change password</value>
+  </data>
+  <data name="UserMenu.Sessions" xml:space="preserve">
+    <value>My sessions</value>
   </data>
   <data name="UserMenu.SignOut" xml:space="preserve">
     <value>Sign out</value>

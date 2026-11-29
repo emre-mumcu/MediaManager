@@ -5,6 +5,7 @@
 @using MediaManager.Application.Abstractions
 @using MediaManager.Application.Users
 @using MediaManager.Web.Endpoints
+@using MediaManager.Web.Security
 @using Microsoft.AspNetCore.Localization
 @inject LoginService Login
 @inject NavigationManager Navigation
@@ -68,17 +69,22 @@
 
     private async Task SignInAsync()
     {
-        var attempt = await Login.LoginAsync(
-            Form.UserName ?? string.Empty,
-            Form.Password ?? string.Empty,
-            Form.Remember,
+        var client = new ClientInfo(
             HttpContext?.Connection.RemoteIpAddress?.ToString(),
-            CancellationToken.None);
+            HttpContext?.Request.Headers.UserAgent.ToString(),
+            Guid.TryParse(HttpContext?.Request.Cookies[AuthenticationSetup.DeviceCookieName], out var deviceId) ? deviceId : null);
+        var result = await Login.LoginAsync(Form.UserName ?? string.Empty, Form.Password ?? string.Empty, Form.Remember, client, CancellationToken.None);
+        var attempt = result.Attempt;
         Form.Password = null;
 
         switch (attempt.Outcome)
         {
             case SignInOutcome.Succeeded:
+                if (HttpContext is not null && result.DeviceId is { } device)
+                {
+                    PreferenceCookies.Write(HttpContext, TimeProvider, AuthenticationSetup.DeviceCookieName, device.ToString("N"));
+                }
+
                 // Kullanıcının dil tercihi bu tarayıcının dil çerezine yazılır (kültür sırası: kullanıcı → çerez → sunucu).
                 if (HttpContext is not null && AppCultures.Find(attempt.PreferredCulture) is { } culture)
                 {

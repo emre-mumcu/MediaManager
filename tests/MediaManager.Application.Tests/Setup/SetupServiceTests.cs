@@ -177,6 +177,9 @@ public sealed class SetupServiceTests
         public Task<Guid?> FirstInRoleAsync(string role, CancellationToken cancellationToken) =>
             Task.FromResult(Created.Count > 0 ? (Guid?)LastId : null);
 
+        public Task<IReadOnlyList<AccountError>> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword, CancellationToken cancellationToken) =>
+            throw new NotSupportedException("Kurulum testlerinde kullanılmaz.");
+
         public async Task<AccountResult> CreateAsync(NewUserAccount account, CancellationToken cancellationToken)
         {
             if (Errors.Count > 0)

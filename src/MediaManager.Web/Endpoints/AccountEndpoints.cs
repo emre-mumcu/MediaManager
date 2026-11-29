@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using MediaManager.Application.Accounts;
+using MediaManager.Application.Users;
 using MediaManager.Web.Security;
 using Microsoft.AspNetCore.Antiforgery;
 
@@ -31,7 +32,8 @@ internal static class AccountEndpoints
 
         if (Guid.TryParse(httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
         {
-            await login.LogoutAsync(userId, httpContext.Connection.RemoteIpAddress?.ToString(), cancellationToken);
+            Guid? sessionId = Guid.TryParse(httpContext.User.FindFirstValue(AppClaimTypes.SessionId), out var parsed) ? parsed : null;
+            await login.LogoutAsync(userId, sessionId, httpContext.Connection.RemoteIpAddress?.ToString(), cancellationToken);
         }
 
         return Results.LocalRedirect(AuthenticationSetup.LoginPath);

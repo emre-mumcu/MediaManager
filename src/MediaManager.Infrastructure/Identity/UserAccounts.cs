@@ -66,6 +66,31 @@ internal sealed class UserAccounts(
     public async Task<Guid?> FirstInRoleAsync(string role, CancellationToken cancellationToken) =>
         (await users.GetUsersInRoleAsync(role)).OrderBy(user => user.CreatedAt).Select(user => (Guid?)user.Id).FirstOrDefault();
 
+    public async Task<IReadOnlyList<AccountError>> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword, CancellationToken cancellationToken)
+    {
+        var user = await users.FindByIdAsync(userId.ToString());
+        if (user is null)
+        {
+            return [AccountError.Invalid];
+        }
+
+        // ChangePasswordAsync security stamp'i yeniler: diğer çerezler en geç 1 dakikada geçersiz olur.
+        var result = await users.ChangePasswordAsync(user, currentPassword, newPassword);
+        if (!result.Succeeded)
+        {
+            return Map(result.Errors);
+        }
+
+        if (user.MustChangePassword)
+        {
+            user.MustChangePassword = false;
+            await users.UpdateAsync(user);
+        }
+
+        logger.LogInformation("Parola değiştirildi: {UserId}", user.Id);
+        return [];
+    }
+
     private List<AccountError> Map(IEnumerable<IdentityError> identityErrors)
     {
         var errors = new List<AccountError>();
@@ -76,6 +101,7 @@ internal sealed class UserAccounts(
                 nameof(IdentityErrorDescriber.InvalidUserName) => AccountError.UserNameInvalid,
                 nameof(IdentityErrorDescriber.DuplicateUserName) => AccountError.UserNameTaken,
                 nameof(IdentityErrorDescriber.PasswordTooShort) => AccountError.PasswordTooShort,
+                nameof(IdentityErrorDescriber.PasswordMismatch) => AccountError.CurrentPasswordIncorrect,
                 _ => AccountError.Invalid,
             };
 

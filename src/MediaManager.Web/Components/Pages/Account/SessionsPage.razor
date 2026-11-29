@@ -1,0 +1,102 @@
+@page "/account/sessions"
+@using System.Security.Claims
+@using MediaManager.Application.Accounts
+@using MediaManager.Application.Users
+@inject SessionService Sessions
+@inject IStringLocalizer<AccountText> T
+
+@* Aktif oturumlar (ADR-0014, Architecture §5.2): kullanıcı tek bir oturumu veya geçerli oturum dışındakilerin hepsini
+   kapatabilir. Kapatılan oturum aynı sunucuda hemen, en geç 60 saniyede düşer. Geçerli oturum burada kapatılamaz
+   (çıkış yapılır). *@
+<PageTitle>@T["Sessions.Title"]</PageTitle>
+
+<h1 class="h2 mb-2">@T["Sessions.Title"]</h1>
+<p class="text-body-secondary mb-4">@T["Sessions.Intro"]</p>
+
+<form method="post" @formname="revoke-session" @onsubmit="RevokeAsync" data-enhance>
+    <AntiforgeryToken />
+    <ul class="list-group mb-4">
+        @foreach (var session in _sessions)
+        {
+            <li class="list-group-item d-flex flex-wrap align-items-center gap-3">
+                <i class="bi bi-laptop fs-4 text-body-secondary" aria-hidden="true"></i>
+                <div class="me-auto">
+                    <div class="fw-semibold">
+                        @session.DeviceName
+                        @if (session.IsCurrent)
+                        {
+                            <span class="badge text-bg-primary ms-2">@T["Sessions.Current"]</span>
+                        }
+                    </div>
+                    <div class="small text-body-secondary">
+                        @T["Sessions.Details", session.IpAddress ?? DisplayFormat.Missing, DisplayFormat.Date(session.CreatedAt), DisplayFormat.Date(session.LastSeenAt)]
+                    </div>
+                </div>
+                @if (!session.IsCurrent)
+                {
+                    <button type="submit" name="SessionId" value="@session.Id" class="btn btn-sm btn-outline-primary">@T["Sessions.Revoke"]</button>
+                }
+            </li>
+        }
+    </ul>
+</form>
+
+@if (_sessions.Count(s => !s.IsCurrent) > 0)
+{
+    <form method="post" @formname="revoke-others" @onsubmit="RevokeOthersAsync" data-enhance>
+        <AntiforgeryToken />
+        <button type="submit" class="btn btn-glass rounded-pill px-3">@T["Sessions.RevokeOthers"]</button>
+    </form>
+}
+else
+{
+    <p class="text-body-secondary">@T["Sessions.None"]</p>
+}
+
+@if (_notice is not null)
+{
+    <Toast Message="@_notice" Variant="ToastVariant.Success" />
+}
+
+@code {
+    private IReadOnlyList<SessionInfo> _sessions = [];
+    private string? _notice;
+    private Guid _userId;
+    private Guid _sessionId;
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromForm(FormName = "revoke-session")]
+    private Guid? SessionId { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _ = Guid.TryParse(HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier), out _userId);
+        _ = Guid.TryParse(HttpContext?.User.FindFirstValue(AppClaimTypes.SessionId), out _sessionId);
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync() =>
+        _sessions = await Sessions.ListAsync(_userId, _sessionId, HttpContext?.RequestAborted ?? CancellationToken.None);
+
+    private async Task RevokeAsync()
+    {
+        // Geçerli oturum bu sayfadan kapatılmaz; kullanıcı kendi oturumu için çıkış yapar.
+        if (SessionId is { } id && id != _sessionId && await Sessions.RevokeAsync(_userId, id, Ip, CancellationToken.None))
+        {
+            _notice = T["Sessions.Revoked"];
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task RevokeOthersAsync()
+    {
+        var count = await Sessions.RevokeOthersAsync(_userId, _sessionId, Ip, CancellationToken.None);
+        _notice = T["Sessions.OthersRevoked", count];
+        await LoadAsync();
+    }
+
+    private string? Ip => HttpContext?.Connection.RemoteIpAddress?.ToString();
+}

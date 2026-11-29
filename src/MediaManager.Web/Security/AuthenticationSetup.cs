@@ -1,6 +1,10 @@
 using System.Security.Claims;
 using System.Threading.RateLimiting;
 using MediaManager.Application.Abstractions;
+using MediaManager.Application.Accounts;
+using MediaManager.Application.Users;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using MediaManager.Web.Resources;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -24,6 +28,11 @@ internal static class AuthenticationSetup
     internal const string CookieName = "__Host-mm";
     internal const string LoginPath = "/account/login";
     internal const string LogoutPath = "/account/logout";
+    internal const string PasswordPath = "/account/password";
+    internal const string SessionsPath = "/account/sessions";
+
+    /// <summary>Kalıcı cihaz çerezi: aynı tarayıcıdan yapılan girişler aynı cihaz kaydına bağlanır.</summary>
+    internal const string DeviceCookieName = "mm.device";
     internal const int LoginPermitsPerMinute = 10;
     internal static readonly TimeSpan PersistentLifetime = TimeSpan.FromDays(30);
     internal static readonly TimeSpan SecurityStampInterval = TimeSpan.FromMinutes(1);
@@ -44,8 +53,25 @@ internal static class AuthenticationSetup
             options.LogoutPath = LogoutPath;
             options.Events.OnRedirectToLogin = context => RedirectOrStatus(context.HttpContext, context.RedirectUri, StatusCodes.Status401Unauthorized);
             options.Events.OnRedirectToAccessDenied = context => RedirectOrStatus(context.HttpContext, null, StatusCodes.Status403Forbidden);
+            options.Events.OnValidatePrincipal = ValidatePrincipalAsync;
         });
-        services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = SecurityStampInterval);
+        services.Configure<SecurityStampValidatorOptions>(options =>
+        {
+            options.ValidationInterval = SecurityStampInterval;
+
+            // Security stamp doğrulaması principal'ı yeniden üretirken özel claim'leri düşürür; oturum kimliği korunmalıdır,
+            // yoksa kullanıcı her dakika oturumdan düşer.
+            options.OnRefreshingPrincipal = context =>
+            {
+                if (context.CurrentPrincipal?.FindFirst(AppClaimTypes.SessionId) is { } session
+                    && context.NewPrincipal?.Identity is ClaimsIdentity identity)
+                {
+                    identity.AddClaim(new Claim(session.Type, session.Value));
+                }
+
+                return Task.CompletedTask;
+            };
+        });
 
         services.AddAuthorization(options =>
             options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
@@ -71,6 +97,30 @@ internal static class AuthenticationSetup
         });
 
         return services;
+    }
+
+    /// <summary>
+    /// Her istekte: önce security stamp (parola değişimi, hesap kapatma), sonra sunucu tarafı oturum (ADR-0014). Oturum
+    /// kimliği olmayan, iptal edilmiş veya süresi dolmuş oturumun çerezi geçersiz sayılır ve silinir.
+    /// </summary>
+    internal static async Task ValidatePrincipalAsync(CookieValidatePrincipalContext context)
+    {
+        await SecurityStampValidator.ValidatePrincipalAsync(context);
+        if (context.Principal is not { } principal)
+        {
+            return;
+        }
+
+        var http = context.HttpContext;
+        var valid = Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)
+            && Guid.TryParse(principal.FindFirstValue(AppClaimTypes.SessionId), out var sessionId)
+            && await http.RequestServices.GetRequiredService<SessionService>()
+                .IsValidAsync(sessionId, userId, http.Connection.RemoteIpAddress?.ToString(), http.RequestAborted);
+        if (!valid)
+        {
+            context.RejectPrincipal();
+            await http.SignOutAsync(IdentityConstants.ApplicationScheme);
+        }
     }
 
     internal static bool IsLoginSubmission(HttpRequest request) =>

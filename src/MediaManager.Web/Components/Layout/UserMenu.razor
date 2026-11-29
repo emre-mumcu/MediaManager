@@ -4,7 +4,7 @@
 @inject IStringLocalizer<AccountText> T
 
 @* Kullanıcı menüsü (üst çubuk): görünen ad ve çıkış. Çıkış, antiforgery korumalı POST formudur (GET ile çıkış yok).
-   Oturumlar ve parola değişimi İB 5.3b'de eklenir. *@
+*@
 @if (_displayName is not null)
 {
     <div class="dropdown">
@@ -18,6 +18,13 @@
                 <div class="fw-semibold text-body">@_displayName</div>
                 <div class="small">@_userName</div>
             </div>
+            <div class="dropdown-divider"></div>
+            <a class="dropdown-item d-flex align-items-center gap-2" href="@AuthenticationSetup.SessionsPath.TrimStart('/')">
+                <i class="bi bi-laptop" aria-hidden="true"></i>@T["UserMenu.Sessions"]
+            </a>
+            <a class="dropdown-item d-flex align-items-center gap-2" href="@AuthenticationSetup.PasswordPath.TrimStart('/')">
+                <i class="bi bi-key" aria-hidden="true"></i>@T["UserMenu.Password"]
+            </a>
             <div class="dropdown-divider"></div>
             <form method="post" action="@AuthenticationSetup.LogoutPath.TrimStart('/')">
                 <AntiforgeryToken />

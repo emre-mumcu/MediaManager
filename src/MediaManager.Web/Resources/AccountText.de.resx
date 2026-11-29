@@ -45,8 +45,65 @@
   <data name="Login.UserName" xml:space="preserve">
     <value>Benutzername</value>
   </data>
+  <data name="Password.Changed" xml:space="preserve">
+    <value>Ihr Passwort wurde geändert. Alle anderen Sitzungen wurden abgemeldet.</value>
+  </data>
+  <data name="Password.Confirm" xml:space="preserve">
+    <value>Neues Passwort bestätigen</value>
+  </data>
+  <data name="Password.Current" xml:space="preserve">
+    <value>Aktuelles Passwort</value>
+  </data>
+  <data name="Password.Help" xml:space="preserve">
+    <value>Mindestens {0} Zeichen. Eine Änderung meldet Ihre anderen Geräte ab.</value>
+  </data>
+  <data name="Password.New" xml:space="preserve">
+    <value>Neues Passwort</value>
+  </data>
+  <data name="Password.Required" xml:space="preserve">
+    <value>Sie müssen Ihr Passwort ändern, bevor Sie fortfahren.</value>
+  </data>
+  <data name="Password.Submit" xml:space="preserve">
+    <value>Passwort ändern</value>
+  </data>
+  <data name="Password.Title" xml:space="preserve">
+    <value>Passwort ändern</value>
+  </data>
+  <data name="Sessions.Current" xml:space="preserve">
+    <value>Diese Sitzung</value>
+  </data>
+  <data name="Sessions.Details" xml:space="preserve">
+    <value>IP {0} · begonnen {1} · zuletzt aktiv {2}</value>
+  </data>
+  <data name="Sessions.Intro" xml:space="preserve">
+    <value>Browser, in denen Ihr Konto angemeldet ist. Melden Sie unbekannte Sitzungen ab und ändern Sie Ihr Passwort.</value>
+  </data>
+  <data name="Sessions.None" xml:space="preserve">
+    <value>Es gibt keine weiteren offenen Sitzungen.</value>
+  </data>
+  <data name="Sessions.OthersRevoked" xml:space="preserve">
+    <value>{0} Sitzungen abgemeldet.</value>
+  </data>
+  <data name="Sessions.Revoke" xml:space="preserve">
+    <value>Abmelden</value>
+  </data>
+  <data name="Sessions.RevokeOthers" xml:space="preserve">
+    <value>Alle anderen Sitzungen abmelden</value>
+  </data>
+  <data name="Sessions.Revoked" xml:space="preserve">
+    <value>Die Sitzung wurde abgemeldet.</value>
+  </data>
+  <data name="Sessions.Title" xml:space="preserve">
+    <value>Sitzungen</value>
+  </data>
   <data name="UserMenu.Label" xml:space="preserve">
     <value>Kontomenü</value>
+  </data>
+  <data name="UserMenu.Password" xml:space="preserve">
+    <value>Passwort ändern</value>
+  </data>
+  <data name="UserMenu.Sessions" xml:space="preserve">
+    <value>Meine Sitzungen</value>
   </data>
   <data name="UserMenu.SignOut" xml:space="preserve">
     <value>Abmelden</value>

@@ -45,8 +45,65 @@
   <data name="Login.UserName" xml:space="preserve">
     <value>Kullanıcı adı</value>
   </data>
+  <data name="Password.Changed" xml:space="preserve">
+    <value>Parolanız değiştirildi. Diğer bütün oturumlar kapatıldı.</value>
+  </data>
+  <data name="Password.Confirm" xml:space="preserve">
+    <value>Yeni parola (tekrar)</value>
+  </data>
+  <data name="Password.Current" xml:space="preserve">
+    <value>Mevcut parola</value>
+  </data>
+  <data name="Password.Help" xml:space="preserve">
+    <value>En az {0} karakter. Parola değişince diğer cihazlardaki oturumlar kapanır.</value>
+  </data>
+  <data name="Password.New" xml:space="preserve">
+    <value>Yeni parola</value>
+  </data>
+  <data name="Password.Required" xml:space="preserve">
+    <value>Devam etmeden önce parolanızı değiştirmeniz gerekiyor.</value>
+  </data>
+  <data name="Password.Submit" xml:space="preserve">
+    <value>Parolayı değiştir</value>
+  </data>
+  <data name="Password.Title" xml:space="preserve">
+    <value>Parolayı değiştir</value>
+  </data>
+  <data name="Sessions.Current" xml:space="preserve">
+    <value>Bu oturum</value>
+  </data>
+  <data name="Sessions.Details" xml:space="preserve">
+    <value>IP {0} · başlangıç {1} · son etkinlik {2}</value>
+  </data>
+  <data name="Sessions.Intro" xml:space="preserve">
+    <value>Hesabınızın açık olduğu tarayıcılar. Tanımadığınız bir oturumu kapatın ve parolanızı değiştirin.</value>
+  </data>
+  <data name="Sessions.None" xml:space="preserve">
+    <value>Başka açık oturum yok.</value>
+  </data>
+  <data name="Sessions.OthersRevoked" xml:space="preserve">
+    <value>{0} oturum kapatıldı.</value>
+  </data>
+  <data name="Sessions.Revoke" xml:space="preserve">
+    <value>Oturumu kapat</value>
+  </data>
+  <data name="Sessions.RevokeOthers" xml:space="preserve">
+    <value>Diğer bütün oturumları kapat</value>
+  </data>
+  <data name="Sessions.Revoked" xml:space="preserve">
+    <value>Oturum kapatıldı.</value>
+  </data>
+  <data name="Sessions.Title" xml:space="preserve">
+    <value>Oturumlar</value>
+  </data>
   <data name="UserMenu.Label" xml:space="preserve">
     <value>Hesap menüsü</value>
+  </data>
+  <data name="UserMenu.Password" xml:space="preserve">
+    <value>Parolayı değiştir</value>
+  </data>
+  <data name="UserMenu.Sessions" xml:space="preserve">
+    <value>Oturumlarım</value>
   </data>
   <data name="UserMenu.SignOut" xml:space="preserve">
     <value>Çıkış yap</value>

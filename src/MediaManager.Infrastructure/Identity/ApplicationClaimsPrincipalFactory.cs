@@ -16,6 +16,11 @@ internal sealed class ApplicationClaimsPrincipalFactory(
     {
         var identity = await base.GenerateClaimsAsync(user);
         identity.AddClaim(new Claim(AppClaimTypes.DisplayName, user.DisplayName));
+        if (user.MustChangePassword)
+        {
+            identity.AddClaim(new Claim(AppClaimTypes.MustChangePassword, "true"));
+        }
+
         return identity;
     }
 }

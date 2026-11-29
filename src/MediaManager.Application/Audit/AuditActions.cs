@@ -7,4 +7,6 @@ public static class AuditActions
     public const string LoginSucceeded = "auth.login.succeeded";
     public const string LoginFailed = "auth.login.failed";
     public const string Logout = "auth.logout";
+    public const string SessionRevoked = "auth.session.revoked";
+    public const string PasswordChanged = "auth.password.changed";
 }

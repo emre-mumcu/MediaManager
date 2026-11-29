@@ -1,3 +1,4 @@
+using MediaManager.Domain.Accounts;
 using MediaManager.Domain.Artworks;
 using MediaManager.Domain.Libraries;
 using MediaManager.Domain.Media;
@@ -30,6 +31,10 @@ public interface IMediaDbContext
     DbSet<BackgroundJob> BackgroundJobs { get; }
 
     DbSet<AuditEntry> AuditLog { get; }
+
+    DbSet<UserSession> UserSessions { get; }
+
+    DbSet<UserDevice> UserDevices { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

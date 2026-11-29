@@ -17,6 +17,12 @@ public enum AccountError
     UserNameTaken,
     DisplayNameInvalid,
     PasswordTooShort,
+
+    /// <summary>Parola değişiminde mevcut parola hatalı.</summary>
+    CurrentPasswordIncorrect,
+
+    /// <summary>Yeni parola ve tekrarı eşleşmiyor.</summary>
+    PasswordMismatch,
 }
 
 /// <summary>Hesap işleminin sonucu.</summary>
@@ -37,4 +43,7 @@ public interface IUserAccounts
 
     /// <summary>Roldeki en eski kullanıcı (ör. ilk SuperAdmin); yoksa <see langword="null"/>.</summary>
     Task<Guid?> FirstInRoleAsync(string role, CancellationToken cancellationToken);
+
+    /// <summary>Parolayı değiştirir (security stamp yenilenir, zorunlu değişiklik bayrağı kalkar); başarılıysa boş liste.</summary>
+    Task<IReadOnlyList<AccountError>> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword, CancellationToken cancellationToken);
 }

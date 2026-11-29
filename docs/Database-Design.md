@@ -103,7 +103,7 @@ Identity'nin standart tabloları (`AspNetUsers`, `AspNetRoles`, `AspNetUserRoles
 | Id | Guid | PK; cookie claim `sid` |
 | UserId | Guid | FK → AspNetUsers (Cascade) |
 | DeviceId | Guid? | FK → UserDevice (SetNull) |
-| CreatedAt / LastSeenAt / ExpiresAt | DateTime | `LastSeenAt` en fazla 5 dakikada bir güncellenir |
+| CreatedAt / LastSeenAt / ExpiresAt | DateTime | `LastSeenAt` en fazla 5 dakikada bir güncellenir; `ExpiresAt` = son etkinlik + 30 gün (kayan) |
 | IpAddress | TEXT(45) | |
 | RevokedAt | DateTime? | |
 

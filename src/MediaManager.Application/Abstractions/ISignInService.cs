@@ -18,16 +18,24 @@ public enum SignInOutcome
     RequiresTwoFactor,
 }
 
-/// <summary>Giriş denemesi: sonuç ve (biliniyorsa) kullanıcı.</summary>
+/// <summary>Parola denetiminin sonucu ve (biliniyorsa) kullanıcı.</summary>
 public sealed record SignInAttempt(SignInOutcome Outcome, Guid? UserId, string? PreferredCulture);
 
 /// <summary>
-/// Oturum açma ve kapatma (Architecture §5.2). Kimlik çerezi Web katmanında yapılandırılır; Application yalnızca bu
+/// Kimlik çerezi işlemleri (Architecture §5.2). Parola denetimi ile çerezin verilmesi ayrıdır: arada sunucu tarafı oturum
+/// oluşturulur ve kimliği çereze eklenir (ADR-0014). Çerez Web katmanında yapılandırılır; Application yalnızca bu
 /// sözleşmeyi görür (ADR-0032).
 /// </summary>
 public interface ISignInService
 {
-    Task<SignInAttempt> PasswordSignInAsync(string userName, string password, bool remember, CancellationToken cancellationToken);
+    /// <summary>Parolayı denetler; hatalı deneme kilitlemeye sayılır. Çerez vermez.</summary>
+    Task<SignInAttempt> CheckPasswordAsync(string userName, string password, CancellationToken cancellationToken);
+
+    /// <summary>Oturum kimliğini taşıyan kimlik çerezini verir.</summary>
+    Task SignInAsync(Guid userId, Guid sessionId, bool remember);
+
+    /// <summary>Çerezi güncel kullanıcı bilgisiyle yeniden verir (ör. parola değişiminden sonra); kalıcılık korunur.</summary>
+    Task RefreshAsync(Guid userId, Guid sessionId);
 
     Task SignOutAsync();
 }

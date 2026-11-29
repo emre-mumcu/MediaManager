@@ -15,12 +15,74 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129225302_P5_3_UserForeignKeys";
+    public override string LastMigrationId => "20261129230949_P5_3_Sessions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder.HasAnnotation("ProductVersion", "11.0.0");
+
+        modelBuilder.Entity("MediaManager.Domain.Accounts.UserDevice", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("FirstSeenAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("LastSeenAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserId");
+
+                b.ToTable("UserDevice");
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Accounts.UserSession", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("DeviceId")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("ExpiresAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("IpAddress")
+                    .HasMaxLength(45)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("LastSeenAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime?>("RevokedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("DeviceId");
+
+                b.HasIndex("UserId", "RevokedAt");
+
+                b.ToTable("UserSession");
+            });
 
         modelBuilder.Entity("MediaManager.Domain.Artworks.Artwork", b =>
             {
@@ -805,6 +867,29 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                 b.HasBaseType("MediaManager.Domain.Media.MediaItem");
 
                 b.HasDiscriminator().HasValue(5);
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Accounts.UserDevice", b =>
+            {
+                b.HasOne("MediaManager.Infrastructure.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Accounts.UserSession", b =>
+            {
+                b.HasOne("MediaManager.Domain.Accounts.UserDevice", null)
+                    .WithMany()
+                    .HasForeignKey("DeviceId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("MediaManager.Infrastructure.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("MediaManager.Domain.Artworks.Artwork", b =>

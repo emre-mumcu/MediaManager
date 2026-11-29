@@ -1,4 +1,5 @@
 using MediaManager.Application.Abstractions;
+using MediaManager.Domain.Accounts;
 using MediaManager.Domain.Artworks;
 using MediaManager.Domain.Libraries;
 using MediaManager.Domain.Media;
@@ -32,6 +33,10 @@ public sealed class MediaDbContext(DbContextOptions<MediaDbContext> options)
     public DbSet<BackgroundJob> BackgroundJobs => Set<BackgroundJob>();
 
     public DbSet<AuditEntry> AuditLog => Set<AuditEntry>();
+
+    public DbSet<UserSession> UserSessions => Set<UserSession>();
+
+    public DbSet<UserDevice> UserDevices => Set<UserDevice>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

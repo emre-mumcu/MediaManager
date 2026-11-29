@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-29
 **Güncel faz:** Phase 5 — Identity & Security
-**Güncel adım:** İB 5.3b (oturumlar, parola değişimi)
+**Güncel adım:** İB 5.4 (yetkilendirme)
 
 ---
 
@@ -475,8 +475,8 @@ Yok.
 |---|---|---|
 | 5.1 | Identity (Guid), `ApplicationUser`, `ProtectedUserStore`, roller ve tohum, migration | ✔ (f6d1b6d, ADR-0032) |
 | 5.2 | İlk kurulum sihirbazı + `SetupGateMiddleware` (yalnızca loopback) | ✔ (5be9a72) |
-| 5.3a | Giriş/çıkış, kimlik çerezi, varsayılan yetkilendirme politikası, kilitleme, giriş hız sınırı; `LocalDevelopmentUser` kaldırıldı ve verisi aktarılıyor; kullanıcı yabancı anahtarları | ✔ |
-| 5.3b | `UserSession` + `UserDevice`, aktif oturumlar sayfası, parola değiştirme ve zorunlu parola değişikliği | ☐ |
+| 5.3a | Giriş/çıkış, kimlik çerezi, varsayılan yetkilendirme politikası, kilitleme, giriş hız sınırı; `LocalDevelopmentUser` kaldırıldı ve verisi aktarılıyor; kullanıcı yabancı anahtarları | ✔ (47b6a50) |
+| 5.3b | `UserSession` + `UserDevice`, aktif oturumlar sayfası, parola değiştirme ve zorunlu parola değişikliği | ✔ |
 | 5.4 | Policy'ler, resource handler'lar, `AccessibleItems`, ebeveyn filtresi, endpoint tarama testi | ☐ |
 | 5.5 | Kullanıcı yönetimi, davet kodları, FamilyAdmin kapsamı, admin tarafından sıfırlama | ☐ |
 | 5.6 | TOTP 2FA (QRCoder SVG), recovery code'lar, güvenilir cihaz, yeni cihaz bildirimi, yeniden kimlik doğrulama | ☐ |
@@ -565,6 +565,29 @@ Yok.
 - Test sonucu: 578 test; 577 başarılı, 1 atlandı; 0 uyarı. 6 ardışık tam çalıştırma yeşil.
 - **Geliştirme veritabanı:** Uygulama açılınca önce kurulum (`/setup`), sonra giriş istenir. Kurulumda oluşturulan SuperAdmin, eski izleme verisini ("Wrecking Ball" ilerlemesi) devralır.
 
+### İB 5.3b notları
+
+- Domain: `UserSession` (5 dk aralıklı etkinlik, 30 gün kayan süre, iptal) ve `UserDevice`. Migration `P5_3_Sessions`.
+- Application:
+  - `SessionService`: başlatma, cihaz eşleme, doğrulama (60 sn `IMemoryCache`), listeleme, tek oturum ve diğer oturumları kapatma, denetim kaydı.
+  - `PasswordService`; `DeviceNames` (User-Agent → "Edge · Windows").
+  - `ISignInService` ikiye ayrıldı: parola denetimi (`CheckPasswordAsync`) ve oturum kimlikli çerez (`SignInAsync`, `RefreshAsync`). Arada sunucu tarafı oturum oluşturuluyor.
+- Infrastructure:
+  - `SignInService` (`SignInWithClaimsAsync`).
+  - `UserAccounts.ChangePasswordAsync` (yanlış mevcut parola `CurrentPasswordIncorrect` olur; zorunlu değişiklik bayrağı kalkar).
+  - Claims factory `MustChangePassword` claim'i ekler.
+- Web:
+  - `OnValidatePrincipal` (stamp + oturum), `OnRefreshingPrincipal` (oturum claim'ini korur), `mm.device` çerezi.
+  - `MustChangePasswordMiddleware`; `/account/sessions`, `/account/password`; kullanıcı menüsüne bağlantılar; AccountText ve EnumText metinleri.
+- **Bulunan ve önlenen hata:** Security stamp yenilemesi özel claim'leri düşürüyordu; düzeltme olmadan kullanıcılar her dakika oturumdan düşerdi. Test, düzeltme kaldırılınca kırıldığı doğrulanarak eklendi.
+- Phase 5 kabul kriteri 7 (tek oturum sonlandırılınca o cihaz en geç 60 sn içinde düşer) karşılanıyor: aynı süreçte hemen, önbellek nedeniyle en geç 60 sn (`SessionTests`, `SessionServiceTests`).
+- Gerçek tarayıcı (headless Edge): giriş → oturumlar sayfası (1 oturum, "Edge · Windows", "Bu oturum") → parola sayfası → çıkış. `mm.device` çerezi HttpOnly.
+- Yeni testler (+24): `UserSessionTests` (4), `SessionServiceTests` (6), `DeviceNamesTests` (8), `SessionTests` (6).
+- Test sonucu: 602 test; 601 başarılı, 1 atlandı; 0 uyarı. 3 ardışık tam çalıştırma yeşil.
+
 ## Sıradaki adım
 
-İB 5.3b: `UserSession` ve `UserDevice` (sunucu tarafı oturum doğrulaması, 60 sn önbellek), aktif oturumlar sayfası ve tek oturum sonlandırma, parola değiştirme sayfası ve `MustChangePassword` zorlaması.
+İB 5.4:
+- Policy'ler (`RequireAdmin`, `ManageLibraries`...) ve resource handler'lar.
+- `AccessibleItems` (kullanıcı ve kütüphane erişimi) ve ebeveyn filtresi.
+- Bütün uçlar için endpoint tarama testi (S1, S2); `/health` yalnızca yöneticilere.

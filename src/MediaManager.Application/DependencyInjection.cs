@@ -25,6 +25,9 @@ public static class DependencyInjection
         services.AddScoped<PlaybackProgressService>();
         services.AddScoped<SetupService>();
         services.AddScoped<LoginService>();
+        services.AddScoped<SessionService>();
+        services.AddScoped<PasswordService>();
+        services.AddMemoryCache();
         services.AddSingleton<SetupState>();
 
         services.AddScoped<IBackgroundJobHandler, LibraryScanJobHandler>();

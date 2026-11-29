@@ -57,6 +57,7 @@ try
     // (örtük UseRouting en başta çalışır ve yeniden yürütmede tekrar çalışmaz).
     app.UseRouting();
     app.UseAuthentication();
+    app.UseMiddleware<MustChangePasswordMiddleware>();
     app.UseAuthorization();
     app.UseAntiforgery();
 

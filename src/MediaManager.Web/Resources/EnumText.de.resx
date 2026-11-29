@@ -12,11 +12,17 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="AccountError.CurrentPasswordIncorrect" xml:space="preserve">
+    <value>Das aktuelle Passwort ist falsch.</value>
+  </data>
   <data name="AccountError.DisplayNameInvalid" xml:space="preserve">
     <value>Der Anzeigename muss 1–{0} Zeichen lang sein.</value>
   </data>
   <data name="AccountError.Invalid" xml:space="preserve">
     <value>Das Konto konnte nicht erstellt werden. Details stehen im Protokoll.</value>
+  </data>
+  <data name="AccountError.PasswordMismatch" xml:space="preserve">
+    <value>Die neuen Passwörter stimmen nicht überein.</value>
   </data>
   <data name="AccountError.PasswordTooShort" xml:space="preserve">
     <value>Das Passwort muss mindestens {0} Zeichen lang sein.</value>

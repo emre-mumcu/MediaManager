@@ -226,6 +226,13 @@ MediaManager/
   - Giriş, hatalı giriş ve çıkış denetim kaydına yazılır; parola yazılmaz.
   - Girişte kullanıcının dil tercihi bu tarayıcının dil çerezine yazılır. Böylece kültür sırası "kullanıcı → çerez → sunucu varsayılanı" olur (ADR-0029).
   - `__Host-` önekli Secure çerez, HTTPS gelene kadar (İB 5.8) `http://localhost` ve `http://127.0.0.1` üzerinde çalışır; tarayıcılar bunları güvenli bağlam sayar (Edge ile doğrulandı). Yerel ağa açılma HTTPS ile birlikte gelir.
+- **Uygulama (İB 5.3b):**
+  - Girişte `UserSession` ve `UserDevice` kaydı oluşturulur; oturum kimliği çerezde `mm:sid` claim'idir. Kalıcı cihaz çerezi `mm.device` (HttpOnly, Lax, 1 yıl) aynı tarayıcının girişlerini aynı cihaza bağlar; başka kullanıcının cihaz kimliği devralınmaz.
+  - Her istekte önce security stamp, sonra oturum doğrulanır (60 sn önbellek). Aynı süreçteki iptal önbelleği hemen temizler.
+  - Security stamp yeniden doğrulaması principal'ı yeniden üretirken `mm:sid` claim'ini düşürüyordu; `OnRefreshingPrincipal` ile korunur, aksi halde kullanıcı her dakika oturumdan düşerdi (testle doğrulandı).
+  - `/account/sessions`: kullanıcı başka bir oturumunu veya geçerli oturum dışındakilerin hepsini kapatır. `/account/password`: parola değişince diğer oturumlar kapanır, bu oturumun çerezi yeniden verilir.
+  - `MustChangePassword`: claim'i olan kullanıcının sayfa istekleri `/account/password`'e yönlenir, API istekleri 403 alır.
+  - Yeni cihaz bildirimi İB 5.6'da (bildirim tablosu ile).
 
 ### 5.3 TOTP 2FA
 
