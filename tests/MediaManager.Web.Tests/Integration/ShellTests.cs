@@ -1,9 +1,6 @@
 using System.Text.RegularExpressions;
-using MediaManager.Application.Libraries;
-using MediaManager.Domain.Libraries;
 using MediaManager.Testing;
 using MediaManager.Web.Tests.Infrastructure;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace MediaManager.Web.Tests.Integration;
 
@@ -130,14 +127,8 @@ public sealed partial class ShellTests
         Assert.Contains("&lt;script&gt;alert(1)&lt;/script&gt;", html, StringComparison.Ordinal);
     }
 
-    private static async Task<Guid> CreateLibraryAsync(MediaManagerWebFactory factory, string name, string folder)
-    {
-        await using var scope = factory.Services.CreateAsyncScope();
-        var result = await scope.ServiceProvider.GetRequiredService<LibraryService>()
-            .CreateAsync(name, LibraryKind.Movies, folder, Ct);
-        Assert.True(result.Succeeded, result.Error?.ToString());
-        return result.Id!.Value;
-    }
+    private static Task<Guid> CreateLibraryAsync(MediaManagerWebFactory factory, string name, string folder) =>
+        factory.CreateLibraryAsync(name, folder);
 
     [GeneratedRegex("<a[^>]*mm-nav-link[^>]*href=\"libraries/[^\"]+\"[^>]*>|<a[^>]*href=\"libraries/[^\"]+\"[^>]*mm-nav-link[^>]*>")]
     private static partial Regex LibraryLink();

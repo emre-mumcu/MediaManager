@@ -123,12 +123,12 @@ MediaManager/
 │  │  ├─ Metadata/                    # Genre, Tag, Person, MediaPerson, Collection, ContentRating
 │  │  ├─ Photos/                      # PhotoMetadata
 │  │  ├─ Playback/                    # UserItemData, PlaybackSession, WatchProgressPolicy
-│  │  ├─ Access/                      # UserLibraryAccess, Invitation, Roles (sabitler)
+│  │  ├─ Accounts/                    # UserSession, UserDevice, UserLibraryAccess, Invitation
 │  │  └─ Operations/                  # BackgroundJob, ScanIssue, AuditEntry, Notification, BackupRecord, ServerSetting
 │  │                                  # ("System" adı .NET'in System namespace'ini gölgeleyeceği için kullanılmadı)
 │  ├─ MediaManager.Application/
 │  │  ├─ Abstractions/                # AppPaths, IMediaDbContext, ICurrentUser, IJobQueue, ... (zaman: .NET TimeProvider)
-│  │  ├─ Access/                      # AccessibleItems, LibraryAccessService, ParentalFilter
+│  │  ├─ Security/                    # MediaAccess (AccessibleItems + ebeveyn filtresi), UserAccessContext
 │  │  ├─ Libraries/                   # LibraryService, MediaSourceService
 │  │  ├─ Scanning/                    # LibraryScanner, MediaProbeService, iş yürütücüleri, Naming/ (MovieNameParser, EpisodeNameParser, ...)
 │  │  ├─ Jobs/                        # IBackgroundJobHandler, IJobProgress
@@ -217,7 +217,8 @@ MediaManager/
 - **Sunucu tarafı oturum kaydı (ADR-0014):** Girişte bir `UserSession` satırı oluşturulur ve oturumun ID'si cookie'ye claim olarak eklenir. `OnValidatePrincipal` olayında bu oturum kontrol edilir (sonuç 60 saniye bellekte tutulur). Oturum iptal edildiyse veya kullanıcı pasifse cookie geçersiz sayılır. Kullanıcı "My Devices / Active Sessions" sayfasından tek bir oturumu veya tüm oturumlarını sonlandırabilir.
 - Security stamp doğrulama aralığı 1 dakikadır. Parola değişimi, 2FA değişimi ve `reset-admin` stamp'i yeniler, böylece diğer oturumlar düşer.
 - **Uygulama (İB 5.3a):**
-  - Varsayılan yetkilendirme politikası oturum ister. Açık olanlar: giriş, kurulum ve hata sayfaları, statik dosyalar, dil/tema tercihi; `/health` İB 5.4'e kadar açık.
+  - Varsayılan yetkilendirme politikası oturum ister. Açık olanlar: giriş, kurulum ve hata sayfaları, statik dosyalar, dil/tema tercihi.
+  - `/health` yalnızca `Administrator` policy'siyle (SuperAdmin, Admin) açılır (İB 5.4).
   - Oturumsuz sayfa isteği `/account/login?ReturnUrl=` adresine, API isteği 401'e gider.
   - Giriş formu gönderimi IP başına dakikada 10 ile sınırlıdır (429).
   - Hata mesajı kullanıcı adının var olup olmadığını belli etmez; bilinmeyen kullanıcıda da parola hash doğrulaması yapılır (zamanlama eşitliği).
@@ -363,9 +364,20 @@ IQueryable<MediaItem> AccessibleItems(UserAccessContext user)
 //        .Where(ParentalFilter(user.MaxRatingAge, user.HideUnrated))
 ```
 
+Uygulama (İB 5.4): `Security/MediaAccess` — `ItemsAsync` (AccessibleItems), `LibrariesAsync`, `GetContextAsync`.
+
+- SuperAdmin ve Admin bütün kütüphaneleri görür ve yönetir: oluşturma, klasör ekleme, tarama, iş geçmişi ve klasör yolları. Ebeveyn filtresi onlara uygulanmaz.
+- Diğer roller yalnızca `UserLibraryAccess` ile verilen kütüphaneleri görür. Klasör yolları ve iş geçmişi onlara gönderilmez.
+- Ebeveyn filtresi: öğenin `ContentRatingId`'si yoksa kütüphanenin `DefaultContentRatingId`'si kullanılır. İkisi de yoksa öğe derecelendirilmemiş sayılır ve `HideUnratedContent` açıksa gizlenir.
+- Erişilemeyen öğe, dosya veya görsel 404 döner; varlığı sızdırılmaz.
+
 - Bütün listeleme, arama, detay, görsel, altyazı, streaming ve HLS sorguları buradan başlar.
 - `UserAccessContext` (kütüphane ID'leri ve ebeveyn ayarları) istek başına bir kez yüklenir ve 60 saniye bellekte tutulur.
-- **Testlerle zorlanır:** Web.Tests her endpoint'i "erişimi olmayan kullanıcı" ve "Child + yaş sınırı" senaryolarıyla çağırır. Yeni bir endpoint eklenip bu teste dahil edilmezse test başarısız olur (endpoint listesi `EndpointDataSource`'tan okunur).
+- **Testlerle zorlanır** (`AccessControlTests`; endpoint listesi `EndpointDataSource`'tan okunur):
+  - Anonim rotalar sabit bir listeyle karşılaştırılır.
+  - Korumalı her rota oturumsuz çağrılınca reddedilir.
+  - Kimlik alan her rota "erişimi olmayan kullanıcı" ve "Child + yaş sınırı" senaryolarıyla çağrılır.
+  - Yeni bir açık veya kimlikli rota bu listelere eklenmezse test başarısız olur.
 - **Dosya yolu güvenliği:** `LibraryFolder.ResolveFullPath(relativePath)` (Domain; Architecture'daki "SafePathResolver") önce göreli yolu doğrular (mutlak yol, sürücü harfi, `..`, `.` reddedilir), sonra `Path.GetFullPath(Path.Join(folder.Path, relativePath))` sonucunun klasör kökünün altında olduğunu kontrol eder. Yalnızca veritabanından gelen yollar kullanılır. Ek olarak dosya listeleme junction/symlink'leri izlemez (`LocalMediaFileSystem`).
 
 ### 6.5 Kapak ve backdrop üretimi (video)

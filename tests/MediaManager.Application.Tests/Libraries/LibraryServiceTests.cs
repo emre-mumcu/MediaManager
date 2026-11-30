@@ -81,7 +81,7 @@ public sealed class LibraryServiceTests
         var queue = new RecordingJobQueue();
 
         await using var context = database.CreateContext();
-        var service = new LibraryService(context, fileSystem, queue, new FixedTimeProvider(Now));
+        var service = new LibraryService(context, fileSystem, queue, new FixedTimeProvider(Now), TestAccess.Administrator(context));
         var nested = await service.AddFolderAsync(libraryId, @"D:\Filmler\Yeni", Ct);
         var sibling = await service.AddFolderAsync(libraryId, @"E:\Filmler2", Ct);
         var details = await service.GetAsync(libraryId, Ct);
@@ -102,7 +102,7 @@ public sealed class LibraryServiceTests
         await CreateAsync(database, fileSystem, new RecordingJobQueue(), "Çizgi Filmler", LibraryKind.Movies, @"D:\C");
 
         await using var context = database.CreateContext();
-        var links = await new LibraryService(context, fileSystem, new RecordingJobQueue(), new FixedTimeProvider(Now)).ListLinksAsync(Ct);
+        var links = await new LibraryService(context, fileSystem, new RecordingJobQueue(), new FixedTimeProvider(Now), TestAccess.Administrator(context)).ListLinksAsync(Ct);
 
         Assert.Equal(["Çizgi Filmler", "İzlenecekler", "Videolar"], links.Select(l => l.Name));
         Assert.Equal(LibraryKind.Videos, links[^1].Kind);
@@ -116,7 +116,7 @@ public sealed class LibraryServiceTests
         var libraryId = (await CreateAsync(database, fileSystem, new RecordingJobQueue(), "Filmler", LibraryKind.Movies, @"D:\Filmler")).Id!.Value;
 
         await using var context = database.CreateContext();
-        var service = new LibraryService(context, fileSystem, new RecordingJobQueue(), new FixedTimeProvider(Now));
+        var service = new LibraryService(context, fileSystem, new RecordingJobQueue(), new FixedTimeProvider(Now), TestAccess.Administrator(context));
 
         Assert.Equal(LibraryError.FolderAlreadyInLibrary, (await service.AddFolderAsync(libraryId, @"d:\filmler\", Ct)).Error);
         Assert.Equal(LibraryError.LibraryNotFound, (await service.AddFolderAsync(Guid.CreateVersion7(), @"E:\X", Ct)).Error);
@@ -127,6 +127,6 @@ public sealed class LibraryServiceTests
         TestDatabase database, FakeMediaFileSystem fileSystem, RecordingJobQueue queue, string name, LibraryKind kind, string folder)
     {
         await using var context = database.CreateContext();
-        return await new LibraryService(context, fileSystem, queue, new FixedTimeProvider(Now)).CreateAsync(name, kind, folder, Ct);
+        return await new LibraryService(context, fileSystem, queue, new FixedTimeProvider(Now), TestAccess.Administrator(context)).CreateAsync(name, kind, folder, Ct);
     }
 }

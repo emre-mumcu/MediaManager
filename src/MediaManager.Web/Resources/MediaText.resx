@@ -129,6 +129,12 @@
   <data name="Libraries.ItemCount" xml:space="preserve">
     <value>{0} öğe</value>
   </data>
+  <data name="Libraries.None.Title" xml:space="preserve">
+    <value>Henüz erişebildiğiniz kütüphane yok</value>
+  </data>
+  <data name="Libraries.None.Text" xml:space="preserve">
+    <value>Bir yönetici size kütüphane erişimi verdiğinde burada görünür.</value>
+  </data>
   <data name="Libraries.Title" xml:space="preserve">
     <value>Kütüphaneler</value>
   </data>

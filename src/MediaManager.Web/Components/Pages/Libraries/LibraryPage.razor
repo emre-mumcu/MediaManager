@@ -33,12 +33,15 @@
             <span>@(_details.Library.LastScanAt is { } scanned ? T["Library.LastScan", DisplayFormat.Date(scanned)] : T["Library.NeverScanned"])</span>
         </div>
     </div>
-    <form method="post" @formname="scan-library" @onsubmit="ScanAsync" data-enhance>
-        <AntiforgeryToken />
-        <button type="submit" class="btn btn-mm rounded-pill px-3 d-inline-flex align-items-center gap-2">
-            <i class="bi bi-arrow-repeat" aria-hidden="true"></i>@T["Library.Scan"]
-        </button>
-    </form>
+    @if (_details.CanManage)
+    {
+        <form method="post" @formname="scan-library" @onsubmit="ScanAsync" data-enhance>
+            <AntiforgeryToken />
+            <button type="submit" class="btn btn-mm rounded-pill px-3 d-inline-flex align-items-center gap-2">
+                <i class="bi bi-arrow-repeat" aria-hidden="true"></i>@T["Library.Scan"]
+            </button>
+        </form>
+    }
     <a class="btn btn-glass rounded-pill px-3 d-inline-flex align-items-center gap-2" href="@($"libraries/{Id}")">
         <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>@T["Library.Refresh"]
     </a>
@@ -63,68 +66,71 @@
     }
 </section>
 
-<section aria-labelledby="manage-heading">
-    <h2 id="manage-heading" class="h5 mb-3">@T["Library.Manage"]</h2>
-    <div class="row g-4">
-        <div class="col-lg-6">
-            <h3 class="h6 text-uppercase text-body-secondary">@T["Library.Folders"]</h3>
-            <ul class="list-group mb-3">
-                @foreach (var folder in _details.Library.Folders)
-                {
-                    <li class="list-group-item d-flex align-items-center gap-2">
-                        <span class="text-nowrap"><span class="mm-status-dot @StatusStyles.Dot(folder.Status)" aria-hidden="true"></span>@E.Display(folder.Status)</span>
-                        <span class="text-truncate text-body-secondary" title="@folder.Path">@folder.Path</span>
-                    </li>
-                }
-            </ul>
-            <EditForm Model="FolderForm" FormName="add-folder" OnSubmit="AddFolderAsync" method="post" Enhance>
-                <div class="input-group">
-                    <InputText class="form-control" aria-label="@T["Library.FolderPath"]" placeholder="@T["Library.FolderPath"]" @bind-Value="FolderForm.Path" />
-                    <button type="submit" class="btn btn-outline-primary">@T["Library.AddFolder"]</button>
-                </div>
-            </EditForm>
-            @if (_error is { } error)
-            {
-                <div class="alert alert-danger mt-3" role="alert">@E.Display(error)</div>
-            }
-        </div>
-        <div class="col-lg-6">
-            <h3 class="h6 text-uppercase text-body-secondary">@T["Library.Jobs"]</h3>
-            @if (_details.RecentJobs.Count == 0)
-            {
-                <p class="text-body-secondary">@T["Library.NoJobs"]</p>
-            }
-            else
-            {
-                <ul class="list-group">
-                    @foreach (var job in _details.RecentJobs)
+@if (_details.CanManage)
+{
+    <section aria-labelledby="manage-heading">
+        <h2 id="manage-heading" class="h5 mb-3">@T["Library.Manage"]</h2>
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <h3 class="h6 text-uppercase text-body-secondary">@T["Library.Folders"]</h3>
+                <ul class="list-group mb-3">
+                    @foreach (var folder in _details.Library.Folders)
                     {
-                        <li class="list-group-item">
-                            <div class="d-flex align-items-center gap-2">
-                                <span class="badge @StatusStyles.Badge(job.Status)">@E.Display(job.Status)</span>
-                                <span>@E.Display(job.Kind)</span>
-                                <span class="ms-auto small text-body-secondary">@DisplayFormat.Date(job.CreatedAt)</span>
-                            </div>
-                            @if (job.Status == JobStatus.Running)
-                            {
-                                <ProgressBar Percent="job.Progress * 100" Variant="ProgressBarVariant.Inline" Label="@E.Display(job.Kind)" Class="w-100 mt-2" />
-                            }
-                            @if (job.Message is { } message)
-                            {
-                                <div class="small text-body-secondary mt-1">@E.Display(message)</div>
-                            }
-                            @if (job.Error is { } jobError)
-                            {
-                                @* Teknik hata özeti olduğu gibi gösterilir (kullanıcı kararı, ADR-0031). *@
-                                <div class="small text-danger mt-1 text-break">@jobError</div>
-                            }
+                        <li class="list-group-item d-flex align-items-center gap-2">
+                            <span class="text-nowrap"><span class="mm-status-dot @StatusStyles.Dot(folder.Status)" aria-hidden="true"></span>@E.Display(folder.Status)</span>
+                            <span class="text-truncate text-body-secondary" title="@folder.Path">@folder.Path</span>
                         </li>
                     }
                 </ul>
-            }
+                <EditForm Model="FolderForm" FormName="add-folder" OnSubmit="AddFolderAsync" method="post" Enhance>
+                    <div class="input-group">
+                        <InputText class="form-control" aria-label="@T["Library.FolderPath"]" placeholder="@T["Library.FolderPath"]" @bind-Value="FolderForm.Path" />
+                        <button type="submit" class="btn btn-outline-primary">@T["Library.AddFolder"]</button>
+                    </div>
+                </EditForm>
+                @if (_error is { } error)
+                {
+                    <div class="alert alert-danger mt-3" role="alert">@E.Display(error)</div>
+                }
+            </div>
+            <div class="col-lg-6">
+                <h3 class="h6 text-uppercase text-body-secondary">@T["Library.Jobs"]</h3>
+                @if (_details.RecentJobs.Count == 0)
+                {
+                    <p class="text-body-secondary">@T["Library.NoJobs"]</p>
+                }
+                else
+                {
+                    <ul class="list-group">
+                        @foreach (var job in _details.RecentJobs)
+                        {
+                            <li class="list-group-item">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="badge @StatusStyles.Badge(job.Status)">@E.Display(job.Status)</span>
+                                    <span>@E.Display(job.Kind)</span>
+                                    <span class="ms-auto small text-body-secondary">@DisplayFormat.Date(job.CreatedAt)</span>
+                                </div>
+                                @if (job.Status == JobStatus.Running)
+                                {
+                                    <ProgressBar Percent="job.Progress * 100" Variant="ProgressBarVariant.Inline" Label="@E.Display(job.Kind)" Class="w-100 mt-2" />
+                                }
+                                @if (job.Message is { } message)
+                                {
+                                    <div class="small text-body-secondary mt-1">@E.Display(message)</div>
+                                }
+                                @if (job.Error is { } jobError)
+                                {
+                                    @* Teknik hata özeti olduğu gibi gösterilir (kullanıcı kararı, ADR-0031). *@
+                                    <div class="small text-danger mt-1 text-break">@jobError</div>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
         </div>
-    </div>
-</section>
+    </section>
+}
 
 @if (_notice is { } notice)
 {
@@ -165,8 +171,8 @@
 
     private async Task ScanAsync()
     {
-        await Libraries.StartScanAsync(Id, CancellationToken.None);
-        _notice = "Library.ScanQueued";
+        var result = await Libraries.ScanAsync(Id, CancellationToken.None);
+        (_notice, _error) = result.Succeeded ? ("Library.ScanQueued", (LibraryError?)null) : ((string?)null, result.Error);
         await LoadAsync();
     }
 

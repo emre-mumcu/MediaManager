@@ -63,8 +63,8 @@ try
 
     app.MapStaticAssets().AllowAnonymous();
 
-    // İB 5.4: yalnızca yöneticilere açılacak (FFmpeg yolu gibi sunucu bilgisi içerir).
-    app.MapHealthChecks("/health", new HealthCheckOptions { ResponseWriter = HealthReportWriter.WriteAsync }).AllowAnonymous();
+    // Yalnızca yöneticilere: FFmpeg yolu gibi sunucu bilgisi içerir.
+    app.MapHealthChecks("/health", new HealthCheckOptions { ResponseWriter = HealthReportWriter.WriteAsync }).RequireAuthorization(AuthenticationSetup.AdministratorPolicy);
     app.MapImageEndpoints();
     app.MapStreamEndpoints();
     app.MapProgressEndpoints();

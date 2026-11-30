@@ -1,4 +1,5 @@
 using MediaManager.Application.Abstractions;
+using MediaManager.Application.Security;
 using MediaManager.Domain.Artworks;
 using MediaManager.Domain.Libraries;
 using MediaManager.Domain.Media;
@@ -24,21 +25,23 @@ public sealed record PlaybackState(TimeSpan ResumePosition, bool IsPlayed, int P
 
 /// <summary>
 /// İzleme ilerlemesi (P0 §7, ADR-0012). Süre her zaman analiz sonucundan (veritabanı) alınır; istemcinin bildirdiği
-/// süreye güvenilmez. Erişim kontrolü İB 5.4'te eklenir.
+/// süreye güvenilmez. Yalnızca kullanıcıya görünen öğeler (ADR-0015) raporlanabilir ve "Devam Et" şeridinde listelenir.
 /// </summary>
 public sealed class PlaybackProgressService(
     IMediaDbContext db,
     ICurrentUser currentUser,
     IOptions<PlaybackOptions> options,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    MediaAccess access)
 {
     internal const int ContinueWatchingLimit = 20;
 
     /// <returns>Dosya bulunamazsa <c>null</c>; aksi halde sonuç.</returns>
     public async Task<ProgressOutcome?> ReportAsync(Guid fileId, TimeSpan position, CancellationToken cancellationToken)
     {
+        var items = await access.ItemsAsync(cancellationToken);
         var file = await db.MediaFiles.AsNoTracking()
-            .Where(f => f.Id == fileId)
+            .Where(f => f.Id == fileId && items.Any(item => item.Id == f.MediaItemId))
             .Select(f => new { f.MediaItemId, f.DurationTicks })
             .SingleOrDefaultAsync(cancellationToken);
         if (file is null)
@@ -79,10 +82,11 @@ public sealed class PlaybackProgressService(
     public async Task<IReadOnlyList<ContinueWatchingItem>> GetContinueWatchingAsync(CancellationToken cancellationToken)
     {
         var userId = currentUser.UserId;
+        var items = await access.ItemsAsync(cancellationToken);
         var rows = await (
                 from data in db.UserItemData.AsNoTracking()
                 where data.UserId == userId && data.PositionTicks > 0 && !data.IsPlayed
-                join item in db.MediaItems.AsNoTracking() on data.MediaItemId equals item.Id
+                join item in items on data.MediaItemId equals item.Id
                 orderby data.LastPlayedAt descending
                 select new
                 {

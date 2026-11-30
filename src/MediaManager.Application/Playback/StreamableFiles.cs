@@ -1,4 +1,5 @@
 using MediaManager.Application.Abstractions;
+using MediaManager.Application.Security;
 using MediaManager.Domain.Common;
 using MediaManager.Domain.Libraries;
 using MediaManager.Domain.Media;
@@ -21,9 +22,9 @@ public sealed record StreamableFile(string FullPath, string ContentType, long Le
 /// <summary>
 /// Direct Play için dosyayı çözümler (Architecture §6.7). Yol yalnızca veritabanından gelir, klasör dışına çıkmadığı
 /// doğrulanır; dosya artık bir reparse point ise sunulmaz (Risks.md S3). Oynatma kararı servisi Phase 7'de gelir.
-/// Erişim kontrolü Phase 5'te (İB 5.4) eklenir.
+/// Dosyanın öğesi kullanıcıya görünmüyorsa (kütüphane erişimi, ebeveyn kontrolü; ADR-0015) dosya "yok" sayılır.
 /// </summary>
-public sealed class StreamableFiles(IMediaDbContext db, IMediaFileSystem fileSystem)
+public sealed class StreamableFiles(IMediaDbContext db, IMediaFileSystem fileSystem, MediaAccess access)
 {
     private static readonly Dictionary<string, string> ContentTypes = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -40,9 +41,11 @@ public sealed class StreamableFiles(IMediaDbContext db, IMediaFileSystem fileSys
 
     public async Task<(StreamLookupStatus Status, StreamableFile? File)> ResolveAsync(Guid fileId, CancellationToken cancellationToken)
     {
+        var items = await access.ItemsAsync(cancellationToken);
         var row = await (
                 from file in db.MediaFiles.AsNoTracking()
                 join folder in db.LibraryFolders.AsNoTracking() on file.LibraryFolderId equals folder.Id
+                join item in items on file.MediaItemId equals item.Id
                 where file.Id == fileId
                 select new { file.RelativePath, file.State, FolderPath = folder.Path, folder.Status })
             .SingleOrDefaultAsync(cancellationToken);

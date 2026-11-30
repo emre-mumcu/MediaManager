@@ -36,5 +36,9 @@ public interface IMediaDbContext
 
     DbSet<UserDevice> UserDevices { get; }
 
+    DbSet<UserLibraryAccess> UserLibraryAccess { get; }
+
+    DbSet<ContentRating> ContentRatings { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

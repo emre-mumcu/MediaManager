@@ -80,21 +80,21 @@ public sealed class PlaybackProgressServiceTests
         TestDatabase database, Guid user, Guid fileId, TimeSpan position, PlaybackOptions? options = null, DateTimeOffset? at = null)
     {
         await using var context = database.CreateContext();
-        var service = new PlaybackProgressService(context, new FixedCurrentUser(user), Options.Create(options ?? new PlaybackOptions()), new FixedTimeProvider(at ?? Now));
+        var service = new PlaybackProgressService(context, new FixedCurrentUser(user), Options.Create(options ?? new PlaybackOptions()), new FixedTimeProvider(at ?? Now), TestAccess.Administrator(context, user));
         return await service.ReportAsync(fileId, position, Ct);
     }
 
     private static async Task<PlaybackState> StateAsync(TestDatabase database, Guid user, Guid itemId)
     {
         await using var context = database.CreateContext();
-        return await new PlaybackProgressService(context, new FixedCurrentUser(user), Options.Create(new PlaybackOptions()), new FixedTimeProvider(Now))
+        return await new PlaybackProgressService(context, new FixedCurrentUser(user), Options.Create(new PlaybackOptions()), new FixedTimeProvider(Now), TestAccess.Administrator(context, user))
             .GetStateAsync(itemId, Ct);
     }
 
     private static async Task<IReadOnlyList<ContinueWatchingItem>> ContinueAsync(TestDatabase database, Guid user)
     {
         await using var context = database.CreateContext();
-        return await new PlaybackProgressService(context, new FixedCurrentUser(user), Options.Create(new PlaybackOptions()), new FixedTimeProvider(Now))
+        return await new PlaybackProgressService(context, new FixedCurrentUser(user), Options.Create(new PlaybackOptions()), new FixedTimeProvider(Now), TestAccess.Administrator(context, user))
             .GetContinueWatchingAsync(Ct);
     }
 

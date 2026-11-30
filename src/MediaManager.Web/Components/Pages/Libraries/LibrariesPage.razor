@@ -6,7 +6,7 @@
 @inject IStringLocalizer<MediaText> T
 @inject IStringLocalizer<EnumText> E
 
-@* Kütüphaneler: liste ve yeni kütüphane ekleme. Yetkilendirme (yalnızca yöneticiler) İB 5.4'te eklenir. *@
+@* Kütüphaneler: kullanıcının erişebildiği liste; yeni kütüphane ekleme ve klasör yolları yalnızca yöneticilere (İB 5.4). *@
 <PageTitle>@T["Libraries.Title"]</PageTitle>
 
 <h1 class="h2 mb-4">@T["Libraries.Title"]</h1>
@@ -37,43 +37,51 @@
         }
     </div>
 }
+else if (!_canManage)
+{
+    <EmptyState Icon="bi-collection-play" Title="@T["Libraries.None.Title"]" Description="@T["Libraries.None.Text"]" />
+}
 
-<section class="card" aria-labelledby="add-library-heading">
-    <div class="card-body">
-        <h2 id="add-library-heading" class="h5 card-title mb-3">@T["Libraries.Add.Title"]</h2>
-        <EditForm Model="Form" FormName="create-library" OnSubmit="CreateAsync" method="post" Enhance>
-            <div class="row g-3">
-                <div class="col-md-4">
-                    <label class="form-label" for="library-name">@T["Libraries.Add.Name"]</label>
-                    <InputText id="library-name" class="form-control" @bind-Value="Form.Name" maxlength="@MediaLibrary.MaxNameLength" />
+@if (_canManage)
+{
+    <section class="card" aria-labelledby="add-library-heading">
+        <div class="card-body">
+            <h2 id="add-library-heading" class="h5 card-title mb-3">@T["Libraries.Add.Title"]</h2>
+            <EditForm Model="Form" FormName="create-library" OnSubmit="CreateAsync" method="post" Enhance>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label" for="library-name">@T["Libraries.Add.Name"]</label>
+                        <InputText id="library-name" class="form-control" @bind-Value="Form.Name" maxlength="@MediaLibrary.MaxNameLength" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="library-kind">@T["Libraries.Add.Kind"]</label>
+                        <InputSelect id="library-kind" class="form-select" @bind-Value="Form.Kind">
+                            @foreach (var kind in LibraryService.SupportedKinds)
+                            {
+                                <option value="@kind">@E.Display(kind)</option>
+                            }
+                        </InputSelect>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label" for="library-folder">@T["Libraries.Add.Folder"]</label>
+                        <InputText id="library-folder" class="form-control" @bind-Value="Form.FolderPath" aria-describedby="library-folder-hint" />
+                        <div id="library-folder-hint" class="form-text">@T["Libraries.Add.FolderHint"]</div>
+                    </div>
                 </div>
-                <div class="col-md-3">
-                    <label class="form-label" for="library-kind">@T["Libraries.Add.Kind"]</label>
-                    <InputSelect id="library-kind" class="form-select" @bind-Value="Form.Kind">
-                        @foreach (var kind in LibraryService.SupportedKinds)
-                        {
-                            <option value="@kind">@E.Display(kind)</option>
-                        }
-                    </InputSelect>
-                </div>
-                <div class="col-md-5">
-                    <label class="form-label" for="library-folder">@T["Libraries.Add.Folder"]</label>
-                    <InputText id="library-folder" class="form-control" @bind-Value="Form.FolderPath" aria-describedby="library-folder-hint" />
-                    <div id="library-folder-hint" class="form-text">@T["Libraries.Add.FolderHint"]</div>
-                </div>
-            </div>
-            @if (_error is { } error)
-            {
-                <div class="alert alert-danger mt-3 mb-0" role="alert">@E.Display(error)</div>
-            }
-            <button type="submit" class="btn btn-mm rounded-pill px-4 mt-3">@T["Libraries.Add.Submit"]</button>
-        </EditForm>
-    </div>
-</section>
+                @if (_error is { } error)
+                {
+                    <div class="alert alert-danger mt-3 mb-0" role="alert">@E.Display(error)</div>
+                }
+                <button type="submit" class="btn btn-mm rounded-pill px-4 mt-3">@T["Libraries.Add.Submit"]</button>
+            </EditForm>
+        </div>
+    </section>
+}
 
 @code {
     private IReadOnlyList<LibrarySummary> _libraries = [];
     private LibraryError? _error;
+    private bool _canManage;
 
     [CascadingParameter]
     private HttpContext? HttpContext { get; set; }
@@ -84,7 +92,9 @@
     protected override async Task OnInitializedAsync()
     {
         Form ??= new CreateLibraryForm();
-        _libraries = await Libraries.ListAsync(HttpContext?.RequestAborted ?? CancellationToken.None);
+        var cancellationToken = HttpContext?.RequestAborted ?? CancellationToken.None;
+        _canManage = await Libraries.CanManageAsync(cancellationToken);
+        _libraries = await Libraries.ListAsync(cancellationToken);
     }
 
     private async Task CreateAsync()

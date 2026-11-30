@@ -44,6 +44,9 @@ public interface IUserAccounts
     /// <summary>Roldeki en eski kullanıcı (ör. ilk SuperAdmin); yoksa <see langword="null"/>.</summary>
     Task<Guid?> FirstInRoleAsync(string role, CancellationToken cancellationToken);
 
+    /// <summary>Erişim kontrolü için roller ve ebeveyn ayarları; kullanıcı yoksa veya pasifse <see langword="null"/>.</summary>
+    Task<Security.AccessProfile?> GetAccessProfileAsync(Guid userId, CancellationToken cancellationToken);
+
     /// <summary>Parolayı değiştirir (security stamp yenilenir, zorunlu değişiklik bayrağı kalkar); başarılıysa boş liste.</summary>
     Task<IReadOnlyList<AccountError>> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword, CancellationToken cancellationToken);
 }

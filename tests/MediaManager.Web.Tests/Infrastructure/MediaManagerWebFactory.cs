@@ -3,6 +3,8 @@ using System.Security.Claims;
 using System.Text.Encodings.Web;
 using MediaManager.Application.Setup;
 using MediaManager.Application.Users;
+using MediaManager.Domain.Accounts;
+using MediaManager.Domain.Libraries;
 using MediaManager.Domain.Operations;
 using MediaManager.Infrastructure.Identity;
 using MediaManager.Infrastructure.Persistence;
@@ -40,6 +42,9 @@ public sealed class MediaManagerWebFactory : WebApplicationFactory<Program>
 
     /// <summary>Bu başlık varsa test şeması isteği oturumsuz sayar.</summary>
     public const string AnonymousHeader = "X-Test-Anonymous";
+
+    /// <summary>Bu başlık bir kullanıcı kimliği taşıyorsa test şeması isteği o kullanıcı ve rolleri adına doğrular.</summary>
+    public const string UserHeader = "X-Test-User";
 
     public const string TestUserName = "tester";
     public const string TestPassword = "test-parolasi-123";
@@ -95,6 +100,46 @@ public sealed class MediaManagerWebFactory : WebApplicationFactory<Program>
     {
         _realAuthentication = true;
         return this;
+    }
+
+    /// <summary>
+    /// Ek bir kullanıcı oluşturur ve verilen kütüphanelere erişim tanır (İB 5.4 erişim testleri). İstekler <see cref="UserHeader"/>
+    /// başlığıyla bu kullanıcı adına yapılır.
+    /// </summary>
+    public async Task<Guid> CreateUserAsync(string userName, string role, int? maxRatingAge = null, bool hideUnrated = false, params Guid[] libraryIds)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = new ApplicationUser
+        {
+            UserName = userName,
+            DisplayName = userName,
+            CreatedAt = DateTime.UtcNow,
+            MaxContentRatingAge = maxRatingAge,
+            HideUnratedContent = hideUnrated,
+        };
+        if (!(await users.CreateAsync(user, TestPassword)).Succeeded || !(await users.AddToRoleAsync(user, role)).Succeeded)
+        {
+            throw new InvalidOperationException("Kullanıcı oluşturulamadı.");
+        }
+
+        var db = scope.ServiceProvider.GetRequiredService<MediaDbContext>();
+        db.UserLibraryAccess.AddRange(libraryIds.Select(libraryId => new UserLibraryAccess(user.Id, libraryId, DateTime.UtcNow)));
+        await db.SaveChangesAsync();
+        return user.Id;
+    }
+
+    /// <summary>Kütüphaneyi doğrudan veritabanına yazar (tarama kuyruğa alınmaz; servis yetki denetimini atlar).</summary>
+    public async Task<Guid> CreateLibraryAsync(string name, string folder, LibraryKind kind = LibraryKind.Movies, Guid? defaultContentRatingId = null)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<MediaDbContext>();
+        var library = MediaLibrary.Create(name, kind, DateTime.UtcNow);
+        library.AddFolder(folder, DateTime.UtcNow);
+        library.SetDefaultContentRating(defaultContentRatingId);
+        db.MediaLibraries.Add(library);
+        await db.SaveChangesAsync();
+        return library.Id;
     }
 
     protected override IHost CreateHost(IHostBuilder builder)
@@ -196,7 +241,10 @@ public sealed class MediaManagerWebFactory : WebApplicationFactory<Program>
         public Guid Id { get; set; }
     }
 
-    /// <summary>İsteği test kullanıcısı (SuperAdmin) adına doğrular; kullanıcı yoksa veya anonim başlığı varsa doğrulamaz.</summary>
+    /// <summary>
+    /// İsteği test kullanıcısı (SuperAdmin) veya <see cref="UserHeader"/> ile seçilen kullanıcı adına, veritabanındaki rolleriyle
+    /// doğrular; kullanıcı yoksa veya anonim başlığı varsa doğrulamaz.
+    /// </summary>
     internal sealed class TestAuthenticationHandler(
         IOptionsMonitor<AuthenticationSchemeOptions> options,
         ILoggerFactory logger,
@@ -205,22 +253,29 @@ public sealed class MediaManagerWebFactory : WebApplicationFactory<Program>
     {
         public const string SchemeName = "Test";
 
-        protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+        protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
         {
             if (user.Id == Guid.Empty || Request.Headers.ContainsKey(AnonymousHeader))
             {
-                return Task.FromResult(AuthenticateResult.NoResult());
+                return AuthenticateResult.NoResult();
+            }
+
+            var userId = Request.Headers.TryGetValue(UserHeader, out var header) && Guid.TryParse(header, out var selected) ? selected : user.Id;
+            var users = Context.RequestServices.GetRequiredService<UserManager<ApplicationUser>>();
+            if (await users.FindByIdAsync(userId.ToString()) is not { } account)
+            {
+                return AuthenticateResult.NoResult();
             }
 
             var identity = new ClaimsIdentity(
                 [
-                    new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                    new Claim(ClaimTypes.Name, TestUserName),
-                    new Claim(ClaimTypes.Role, AppRoles.SuperAdmin),
-                    new Claim(AppClaimTypes.DisplayName, "Test Kullanıcısı"),
+                    new Claim(ClaimTypes.NameIdentifier, account.Id.ToString()),
+                    new Claim(ClaimTypes.Name, account.UserName!),
+                    new Claim(AppClaimTypes.DisplayName, account.DisplayName),
+                    .. (await users.GetRolesAsync(account)).Select(role => new Claim(ClaimTypes.Role, role)),
                 ],
                 SchemeName);
-            return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName)));
+            return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName));
         }
     }
 }

@@ -44,6 +44,11 @@ public sealed class MediaLibrary
 
     public int SortOrder { get; private set; }
 
+    /// <summary>Öğelerin kendi yaş sınırı yoksa geçerli olan varsayılan (ebeveyn kontrolü).</summary>
+    public Guid? DefaultContentRatingId { get; private set; }
+
+    public void SetDefaultContentRating(Guid? contentRatingId) => DefaultContentRatingId = contentRatingId;
+
     public bool IsEnabled { get; private set; }
 
     public DateTime CreatedAt { get; private set; }

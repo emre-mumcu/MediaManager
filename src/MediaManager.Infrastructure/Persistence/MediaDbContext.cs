@@ -38,6 +38,10 @@ public sealed class MediaDbContext(DbContextOptions<MediaDbContext> options)
 
     public DbSet<UserDevice> UserDevices => Set<UserDevice>();
 
+    public DbSet<UserLibraryAccess> UserLibraryAccess => Set<UserLibraryAccess>();
+
+    public DbSet<ContentRating> ContentRatings => Set<ContentRating>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

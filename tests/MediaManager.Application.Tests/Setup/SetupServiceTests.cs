@@ -180,6 +180,9 @@ public sealed class SetupServiceTests
         public Task<IReadOnlyList<AccountError>> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword, CancellationToken cancellationToken) =>
             throw new NotSupportedException("Kurulum testlerinde kullanılmaz.");
 
+        public Task<MediaManager.Application.Security.AccessProfile?> GetAccessProfileAsync(Guid userId, CancellationToken cancellationToken) =>
+            throw new NotSupportedException("Kurulum testlerinde kullanılmaz.");
+
         public async Task<AccountResult> CreateAsync(NewUserAccount account, CancellationToken cancellationToken)
         {
             if (Errors.Count > 0)

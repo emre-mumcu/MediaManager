@@ -31,6 +31,7 @@ Tablolar ilgili fazda, yalnızca o fazın kullandığı sütunlarla eklenir (Roa
 |---|---|---|
 | `P2_4_SystemTables` | ServerSetting, BackgroundJob, AuditLog | Kullanıcı FK'leri İB 5.1'de |
 | `P3_1_MediaCore` | MediaLibrary, LibraryFolder, MediaItem (Movie, Video), MediaFile, MediaStream, Artwork, UserItemData | Aşağıdaki tablolardan şu sütunlar henüz yok: MediaLibrary.DefaultContentRatingId; MediaItem: ParentId, SeriesId, OriginalTitle, Overview, PremiereDate, IndexNumber(End), ContentRatingId, PersonalRating, IsUnmatched, ExtraType, LockedFields, DateTaken, PresentationKey; MediaFile: Fingerprint, VersionLabel, PartNumber; Artwork.SourceRelativePath; UserItemData: favori/izleme listesi/seçimler. `MediaFile.Bitrate` ve `MediaStream.Bitrate` `long` |
+| `P5_4_Access` | ContentRating (seed), UserLibraryAccess; MediaItem.ContentRatingId, MediaLibrary.DefaultContentRatingId | SQLite tablo yeniden oluşturma uyarısı (FK eklemek için) beklenen bir durumdur |
 
 ## 2. İlişki diyagramı (özet)
 
@@ -351,7 +352,7 @@ Kullanıcının yüklediği orijinal görseller `Uploads\artwork\{id}.{ext}` alt
 | **MediaPerson** | Id, MediaItemId, PersonId, Role (Actor=1, Director=2, Writer=3, Producer=4, Other=9), CharacterName?, SortOrder | FK'ler Cascade; IX (PersonId); UX (MediaItemId, PersonId, Role, CharacterName) |
 | **Collection** | Id, Name, NormalizedName, Overview?, CreatedAt | UX (NormalizedName) |
 | **CollectionItem** | CollectionId, MediaItemId, SortOrder | PK (ikisi); Cascade |
-| **ContentRating** | Id, Code (ör. "7+"), Name, MinAge, SortOrder | UX (Code). İlk seed: Genel İzleyici (0), 7+, 13+, 16+, 18+ |
+| **ContentRating** | Id, Code (ör. "7+"), MinAge, SortOrder | UX (Code). Ayrı bir ad sütunu yoktur; kod evrenseldir ve arayüzde doğrudan gösterilir. Seed (`P5_4_Access`, sabit kimlikler): 0+, 7+, 13+, 16+, 18+ |
 
 Hiçbir öğeye bağlı olmayan Person, Genre ve Tag kayıtları bakım işi tarafından temizlenir.
 

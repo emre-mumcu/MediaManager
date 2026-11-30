@@ -114,6 +114,9 @@
   <data name="LibraryError.LibraryNotFound" xml:space="preserve">
     <value>Bibliothek nicht gefunden.</value>
   </data>
+  <data name="LibraryError.Forbidden" xml:space="preserve">
+    <value>Nur Administratoren dürfen das.</value>
+  </data>
   <data name="LibraryError.NameInvalid" xml:space="preserve">
     <value>Der Bibliotheksname muss 1–{0} Zeichen lang sein.</value>
   </data>

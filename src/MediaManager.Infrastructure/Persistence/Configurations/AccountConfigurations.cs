@@ -35,3 +35,17 @@ internal sealed class UserDeviceConfiguration : IEntityTypeConfiguration<UserDev
         builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(device => device.UserId).OnDelete(DeleteBehavior.Cascade);
     }
 }
+
+/// <summary>Kullanıcının erişebildiği kütüphaneler (Database-Design §3.1, ADR-0015).</summary>
+internal sealed class UserLibraryAccessConfiguration : IEntityTypeConfiguration<UserLibraryAccess>
+{
+    public void Configure(EntityTypeBuilder<UserLibraryAccess> builder)
+    {
+        builder.ToTable("UserLibraryAccess");
+        builder.HasKey(access => new { access.UserId, access.LibraryId });
+        builder.HasIndex(access => access.LibraryId);
+
+        builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(access => access.UserId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Domain.Libraries.MediaLibrary>().WithMany().HasForeignKey(access => access.LibraryId).OnDelete(DeleteBehavior.Cascade);
+    }
+}

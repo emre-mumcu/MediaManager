@@ -114,6 +114,9 @@
   <data name="LibraryError.LibraryNotFound" xml:space="preserve">
     <value>Library not found.</value>
   </data>
+  <data name="LibraryError.Forbidden" xml:space="preserve">
+    <value>Only administrators can do this.</value>
+  </data>
   <data name="LibraryError.NameInvalid" xml:space="preserve">
     <value>The library name must be 1–{0} characters long.</value>
   </data>

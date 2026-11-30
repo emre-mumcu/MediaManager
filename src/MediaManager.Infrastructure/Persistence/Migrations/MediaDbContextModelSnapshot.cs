@@ -15,7 +15,7 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129230949_P5_3_Sessions";
+    public override string LastMigrationId => "20261129232349_P5_4_Access";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -46,6 +46,24 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("UserId");
 
                 b.ToTable("UserDevice");
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Accounts.UserLibraryAccess", b =>
+            {
+                b.Property<Guid>("UserId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("LibraryId")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("GrantedAt")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("UserId", "LibraryId");
+
+                b.HasIndex("LibraryId");
+
+                b.ToTable("UserLibraryAccess");
             });
 
         modelBuilder.Entity("MediaManager.Domain.Accounts.UserSession", b =>
@@ -177,6 +195,9 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("TEXT");
 
+                b.Property<Guid?>("DefaultContentRatingId")
+                    .HasColumnType("TEXT");
+
                 b.Property<bool>("IsEnabled")
                     .HasColumnType("INTEGER");
 
@@ -215,10 +236,73 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
+                b.HasIndex("DefaultContentRatingId");
+
                 b.HasIndex("NormalizedName")
                     .IsUnique();
 
                 b.ToTable("MediaLibrary");
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Media.ContentRating", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Code")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("MinAge")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Code")
+                    .IsUnique();
+
+                b.ToTable("ContentRating");
+
+                b.HasData(
+                    new
+                    {
+                        Id = new Guid("019a0000-0000-7000-8000-0000000000b0"),
+                        Code = "0+",
+                        MinAge = 0,
+                        SortOrder = 0
+                    },
+                    new
+                    {
+                        Id = new Guid("019a0000-0000-7000-8000-0000000000b7"),
+                        Code = "7+",
+                        MinAge = 7,
+                        SortOrder = 1
+                    },
+                    new
+                    {
+                        Id = new Guid("019a0000-0000-7000-8000-0000000000bd"),
+                        Code = "13+",
+                        MinAge = 13,
+                        SortOrder = 2
+                    },
+                    new
+                    {
+                        Id = new Guid("019a0000-0000-7000-8000-0000000000c0"),
+                        Code = "16+",
+                        MinAge = 16,
+                        SortOrder = 3
+                    },
+                    new
+                    {
+                        Id = new Guid("019a0000-0000-7000-8000-0000000000c2"),
+                        Code = "18+",
+                        MinAge = 18,
+                        SortOrder = 4
+                    });
             });
 
         modelBuilder.Entity("MediaManager.Domain.Media.MediaFile", b =>
@@ -284,6 +368,9 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .HasColumnType("TEXT");
 
+                b.Property<Guid?>("ContentRatingId")
+                    .HasColumnType("TEXT");
+
                 b.Property<DateTime>("DateAdded")
                     .HasColumnType("TEXT");
 
@@ -315,6 +402,8 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("INTEGER");
 
                 b.HasKey("Id");
+
+                b.HasIndex("ContentRatingId");
 
                 b.HasIndex("LibraryId", "Kind", "DateAdded")
                     .IsDescending(false, false, true);
@@ -878,6 +967,21 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("MediaManager.Domain.Accounts.UserLibraryAccess", b =>
+            {
+                b.HasOne("MediaManager.Domain.Libraries.MediaLibrary", null)
+                    .WithMany()
+                    .HasForeignKey("LibraryId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("MediaManager.Infrastructure.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("MediaManager.Domain.Accounts.UserSession", b =>
             {
                 b.HasOne("MediaManager.Domain.Accounts.UserDevice", null)
@@ -910,6 +1014,14 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("MediaManager.Domain.Libraries.MediaLibrary", b =>
+            {
+                b.HasOne("MediaManager.Domain.Media.ContentRating", null)
+                    .WithMany()
+                    .HasForeignKey("DefaultContentRatingId")
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
         modelBuilder.Entity("MediaManager.Domain.Media.MediaFile", b =>
             {
                 b.HasOne("MediaManager.Domain.Libraries.LibraryFolder", null)
@@ -927,6 +1039,11 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("MediaManager.Domain.Media.MediaItem", b =>
             {
+                b.HasOne("MediaManager.Domain.Media.ContentRating", null)
+                    .WithMany()
+                    .HasForeignKey("ContentRatingId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
                 b.HasOne("MediaManager.Domain.Libraries.MediaLibrary", null)
                     .WithMany()
                     .HasForeignKey("LibraryId")

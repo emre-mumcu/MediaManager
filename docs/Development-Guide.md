@@ -39,7 +39,7 @@ Bütün komutlar depo kökünden çalıştırılır.
 | Tek test projesi | `dotnet test --project tests\MediaManager.Infrastructure.Tests` |
 | Testi ada göre süzme | `dotnet test --project tests\MediaManager.Web.Tests -- --filter-method "*Health*"` |
 | Uygulamayı çalıştırma | `dotnet run --project src\MediaManager.Web` → `http://127.0.0.1:11977` |
-| Sağlık durumu | `http://127.0.0.1:11977/health` (JSON) |
+| Sağlık durumu | `http://127.0.0.1:11977/health` (JSON; İB 5.4'ten beri yönetici girişi gerekir) |
 | Yeni migration | `dotnet ef migrations add P<faz>_<İB>_<Ad> --project src\MediaManager.Infrastructure --startup-project src\MediaManager.Infrastructure --output-dir Persistence\Migrations` |
 
 Notlar:

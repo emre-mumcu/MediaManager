@@ -70,7 +70,7 @@ public sealed class StreamableFilesTests
     private static async Task<(StreamLookupStatus Status, StreamableFile? File)> ResolveAsync(TestDatabase database, FakeMediaFileSystem fileSystem, Guid fileId)
     {
         await using var context = database.CreateContext();
-        return await new StreamableFiles(context, fileSystem).ResolveAsync(fileId, Ct);
+        return await new StreamableFiles(context, fileSystem, TestAccess.Administrator(context)).ResolveAsync(fileId, Ct);
     }
 
     private static async Task<Guid> SeedAsync(TestDatabase database, string folderPath, string fileName, SourceStatus status)

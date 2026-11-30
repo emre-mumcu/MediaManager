@@ -1,4 +1,5 @@
 using MediaManager.Application.Abstractions;
+using MediaManager.Application.Security;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -61,6 +62,14 @@ internal sealed class UserAccounts(
 
         logger.LogInformation("Kullanıcı oluşturuldu: {UserId} ({Role})", user.Id, account.Role);
         return new AccountResult(user.Id, []);
+    }
+
+    public async Task<AccessProfile?> GetAccessProfileAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var user = await users.FindByIdAsync(userId.ToString());
+        return user is { IsActive: true }
+            ? new AccessProfile((await users.GetRolesAsync(user)).ToList(), user.MaxContentRatingAge, user.HideUnratedContent)
+            : null;
     }
 
     public async Task<Guid?> FirstInRoleAsync(string role, CancellationToken cancellationToken) =>

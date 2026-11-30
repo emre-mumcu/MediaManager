@@ -1,0 +1,124 @@
+using MediaManager.Application.Abstractions;
+using MediaManager.Application.Users;
+using MediaManager.Domain.Libraries;
+using MediaManager.Domain.Media;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+
+namespace MediaManager.Application.Security;
+
+/// <summary>Kullanıcının rolleri ve ebeveyn kontrolü ayarları (Identity'den).</summary>
+public sealed record AccessProfile(IReadOnlyList<string> Roles, int? MaxContentRatingAge, bool HideUnratedContent);
+
+/// <summary>
+/// Bir kullanıcının erişim bağlamı (Architecture §6.4, ADR-0015): erişebildiği kütüphaneler ve ebeveyn kontrolü.
+/// SuperAdmin ve Admin bütün kütüphanelere erişir ve kütüphaneleri yönetir; ebeveyn filtresi onlara uygulanmaz.
+/// </summary>
+public sealed record UserAccessContext(
+    Guid UserId,
+    bool AllLibraries,
+    bool CanManageLibraries,
+    IReadOnlyList<Guid> LibraryIds,
+    int? MaxRatingAge,
+    bool HideUnrated)
+{
+    /// <summary>Hesap bulunamadı veya pasif: hiçbir içeriğe erişim yok.</summary>
+    public static UserAccessContext None(Guid userId) => new(userId, false, false, [], null, false);
+}
+
+/// <summary>
+/// Erişim kontrolünün tek giriş noktası (ADR-0015). Bütün listeleme, detay, görsel, akış ve ilerleme sorguları
+/// <see cref="ItemsAsync"/> veya <see cref="LibrariesAsync"/> ile başlar; erişilemeyen öğe "yok" sayılır (404).
+/// Bağlam kullanıcı başına <see cref="CacheDuration"/> boyunca bellekte tutulur.
+/// </summary>
+public sealed class MediaAccess(IMediaDbContext db, ICurrentUser currentUser, IUserAccounts accounts, IMemoryCache cache)
+{
+    public static readonly TimeSpan CacheDuration = TimeSpan.FromSeconds(60);
+
+    private static readonly string[] AdministratorRoles = [AppRoles.SuperAdmin, AppRoles.Admin];
+
+    private UserAccessContext? _context;
+
+    public async Task<UserAccessContext> GetContextAsync(CancellationToken cancellationToken)
+    {
+        if (_context is not null)
+        {
+            return _context;
+        }
+
+        var userId = currentUser.UserId;
+        _context = await cache.GetOrCreateAsync(CacheKey(userId), async entry =>
+        {
+            entry.AbsoluteExpirationRelativeToNow = CacheDuration;
+            return await LoadAsync(userId, cancellationToken);
+        }) ?? UserAccessContext.None(userId);
+        return _context;
+    }
+
+    /// <summary>Kullanıcının görebileceği öğeler (kütüphane erişimi + ebeveyn filtresi).</summary>
+    public async Task<IQueryable<MediaItem>> ItemsAsync(CancellationToken cancellationToken) =>
+        Filter(db.MediaItems.AsNoTracking(), db, await GetContextAsync(cancellationToken));
+
+    /// <summary>Kullanıcının görebileceği kütüphaneler.</summary>
+    public async Task<IQueryable<MediaLibrary>> LibrariesAsync(CancellationToken cancellationToken)
+    {
+        var context = await GetContextAsync(cancellationToken);
+        var libraries = db.MediaLibraries.AsNoTracking();
+        return context.AllLibraries ? libraries : libraries.Where(library => context.LibraryIds.Contains(library.Id));
+    }
+
+    public async Task<bool> CanSeeItemAsync(Guid itemId, CancellationToken cancellationToken) =>
+        await (await ItemsAsync(cancellationToken)).AnyAsync(item => item.Id == itemId, cancellationToken);
+
+    /// <summary>
+    /// Erişim filtresi: kütüphane erişimi ve ebeveyn kontrolü. Öğenin yaş sınırı yoksa kütüphanenin varsayılanı geçerlidir;
+    /// ikisi de yoksa öğe "derecelendirilmemiş" sayılır ve <see cref="UserAccessContext.HideUnrated"/> ise gizlenir.
+    /// </summary>
+    public static IQueryable<MediaItem> Filter(IQueryable<MediaItem> items, IMediaDbContext db, UserAccessContext context)
+    {
+        if (!context.AllLibraries)
+        {
+            var libraryIds = context.LibraryIds;
+            items = items.Where(item => libraryIds.Contains(item.LibraryId));
+        }
+
+        if (context.AllLibraries || (context.MaxRatingAge is null && !context.HideUnrated))
+        {
+            return items;
+        }
+
+        var maxAge = context.MaxRatingAge ?? int.MaxValue;
+        var hideUnrated = context.HideUnrated;
+        return items.Where(item =>
+            ((db.ContentRatings.Where(r => r.Id == item.ContentRatingId).Select(r => (int?)r.MinAge).FirstOrDefault()
+              ?? db.MediaLibraries.Where(l => l.Id == item.LibraryId)
+                  .SelectMany(l => db.ContentRatings.Where(r => r.Id == l.DefaultContentRatingId))
+                  .Select(r => (int?)r.MinAge).FirstOrDefault()) == null
+                && !hideUnrated)
+            || (db.ContentRatings.Where(r => r.Id == item.ContentRatingId).Select(r => (int?)r.MinAge).FirstOrDefault()
+                ?? db.MediaLibraries.Where(l => l.Id == item.LibraryId)
+                    .SelectMany(l => db.ContentRatings.Where(r => r.Id == l.DefaultContentRatingId))
+                    .Select(r => (int?)r.MinAge).FirstOrDefault()) <= maxAge);
+    }
+
+    private async Task<UserAccessContext?> LoadAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        if (await accounts.GetAccessProfileAsync(userId, cancellationToken) is not { } profile)
+        {
+            return null;
+        }
+
+        if (profile.Roles.Any(role => AdministratorRoles.Contains(role, StringComparer.Ordinal)))
+        {
+            return new UserAccessContext(userId, AllLibraries: true, CanManageLibraries: true, [], null, false);
+        }
+
+        var libraryIds = await db.UserLibraryAccess.AsNoTracking()
+            .Where(access => access.UserId == userId)
+            .Select(access => access.LibraryId)
+            .ToListAsync(cancellationToken);
+        return new UserAccessContext(userId, false, false, libraryIds, profile.MaxContentRatingAge, profile.HideUnratedContent);
+    }
+
+    private static string CacheKey(Guid userId) => $"mm:access:{userId:N}";
+}

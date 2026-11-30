@@ -18,6 +18,7 @@ namespace MediaManager.Web.Security;
 /// <item>Çerez <c>__Host-mm</c>: HttpOnly, Secure, SameSite=Strict. "Beni hatırla" yoksa tarayıcı oturumu, varsa 30 gün kayan.</item>
 /// <item>Varsayılan politika: oturum açılmış olmalı. Açık sayfalar (<c>[AllowAnonymous]</c>): giriş, kurulum, hata sayfaları,
 /// statik dosyalar, dil/tema tercihi.</item>
+/// <item><c>Administrator</c> politikası: yalnızca SuperAdmin ve Admin (ör. <c>/health</c>).</item>
 /// <item>Oturumsuz sayfa isteği giriş sayfasına, API isteği 401'e gider.</item>
 /// <item>Security stamp 1 dakikada bir doğrulanır: parola değişimi ve hesap kapatma diğer oturumları düşürür.</item>
 /// <item>Giriş formu gönderimi IP başına dakikada 10 ile sınırlıdır (429).</item>
@@ -33,6 +34,9 @@ internal static class AuthenticationSetup
 
     /// <summary>Kalıcı cihaz çerezi: aynı tarayıcıdan yapılan girişler aynı cihaz kaydına bağlanır.</summary>
     internal const string DeviceCookieName = "mm.device";
+
+    /// <summary>Yalnızca SuperAdmin ve Admin (sunucu bilgisi, yönetim uçları).</summary>
+    internal const string AdministratorPolicy = "Administrator";
     internal const int LoginPermitsPerMinute = 10;
     internal static readonly TimeSpan PersistentLifetime = TimeSpan.FromDays(30);
     internal static readonly TimeSpan SecurityStampInterval = TimeSpan.FromMinutes(1);
@@ -74,7 +78,10 @@ internal static class AuthenticationSetup
         });
 
         services.AddAuthorization(options =>
-            options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+        {
+            options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
+            options.AddPolicy(AdministratorPolicy, policy => policy.RequireRole(AppRoles.SuperAdmin, AppRoles.Admin));
+        });
         services.AddCascadingAuthenticationState();
 
         services.AddHttpContextAccessor();

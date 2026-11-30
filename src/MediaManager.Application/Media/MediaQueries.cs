@@ -1,4 +1,5 @@
 using MediaManager.Application.Abstractions;
+using MediaManager.Application.Security;
 using MediaManager.Domain.Artworks;
 using MediaManager.Domain.Libraries;
 using MediaManager.Domain.Media;
@@ -54,21 +55,21 @@ public sealed record MediaDetails(
     IReadOnlyList<FileDetails> Files);
 
 /// <summary>
-/// Medya listeleme ve detay sorguları. Erişim kontrolü (AccessibleItems, ADR-0015) Phase 5'te bu sorgulara eklenir;
-/// keyset sayfalama Phase 4/6'da büyük kütüphanelerle birlikte gelir.
+/// Medya listeleme ve detay sorguları. Bütün sorgular <see cref="MediaAccess.ItemsAsync"/> ile başlar (ADR-0015):
+/// erişilemeyen öğe "yok" sayılır. Keyset sayfalama Phase 4/6'da büyük kütüphanelerle birlikte gelir.
 /// </summary>
-public sealed class MediaQueries(IMediaDbContext db)
+public sealed class MediaQueries(IMediaDbContext db, MediaAccess access)
 {
     /// <summary>Kütüphanenin bütün öğeleri; sıralama veritabanında MM_TR collation ile yapılır (Türk alfabesi).</summary>
     public async Task<IReadOnlyList<MediaCard>> GetLibraryItemsAsync(Guid libraryId, CancellationToken cancellationToken) =>
-        await ToCards(db.MediaItems.AsNoTracking()
+        await ToCards((await access.ItemsAsync(cancellationToken))
                 .Where(item => item.LibraryId == libraryId)
                 .OrderBy(item => item.SortTitle))
             .ToListAsync(cancellationToken);
 
     /// <summary>Kütüphaneye en son eklenen öğeler (ana sayfa şeritleri).</summary>
     public async Task<IReadOnlyList<MediaCard>> GetRecentlyAddedAsync(Guid libraryId, int take, CancellationToken cancellationToken) =>
-        await ToCards(db.MediaItems.AsNoTracking()
+        await ToCards((await access.ItemsAsync(cancellationToken))
                 .Where(item => item.LibraryId == libraryId)
                 .OrderByDescending(item => item.DateAdded)
                 .ThenBy(item => item.SortTitle)
@@ -89,7 +90,7 @@ public sealed class MediaQueries(IMediaDbContext db)
 
     public async Task<MediaDetails?> GetItemAsync(Guid itemId, CancellationToken cancellationToken)
     {
-        var item = await db.MediaItems.AsNoTracking()
+        var item = await (await access.ItemsAsync(cancellationToken))
             .Include(i => i.Files).ThenInclude(f => f.Streams)
             .SingleOrDefaultAsync(i => i.Id == itemId, cancellationToken);
         if (item is null)

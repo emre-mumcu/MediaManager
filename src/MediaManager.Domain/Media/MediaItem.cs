@@ -60,10 +60,20 @@ public abstract class MediaItem
 
     public DateTime DateModified { get; private set; }
 
+    /// <summary>Yaş sınırı (ebeveyn kontrolü); <see langword="null"/> ise kütüphanenin varsayılanı geçerlidir (Database-Design §3.3).</summary>
+    public Guid? ContentRatingId { get; private set; }
+
     /// <summary>Optimistic concurrency token.</summary>
     public int Version { get; private set; }
 
     public IReadOnlyCollection<MediaFile> Files => _files;
+
+    /// <summary>Öğenin yaş sınırını belirler; <see langword="null"/> kütüphane varsayılanına döner.</summary>
+    public void SetContentRating(Guid? contentRatingId, DateTime nowUtc)
+    {
+        ContentRatingId = contentRatingId;
+        DateModified = nowUtc;
+    }
 
     public MediaFile AddFile(Guid libraryFolderId, string relativePath, long sizeBytes, DateTime modifiedAtUtc)
     {

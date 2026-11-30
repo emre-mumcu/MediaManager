@@ -114,6 +114,9 @@
   <data name="LibraryError.LibraryNotFound" xml:space="preserve">
     <value>Kütüphane bulunamadı.</value>
   </data>
+  <data name="LibraryError.Forbidden" xml:space="preserve">
+    <value>Bu işlem yalnızca yöneticilere açık.</value>
+  </data>
   <data name="LibraryError.NameInvalid" xml:space="preserve">
     <value>Kütüphane adı 1–{0} karakter olmalıdır.</value>
   </data>

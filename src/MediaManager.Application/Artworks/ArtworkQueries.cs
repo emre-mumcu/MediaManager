@@ -1,4 +1,5 @@
 using MediaManager.Application.Abstractions;
+using MediaManager.Application.Security;
 using MediaManager.Domain.Artworks;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,15 +13,16 @@ public sealed record ArtworkFile(string FullPath, int Version, DateTime LastModi
 
 /// <summary>
 /// Görsel dosyasını bulur (Architecture §6.5). Cache yolu veritabanından gelir; yine de cache kökü dışına
-/// çıkmadığı doğrulanır. Erişim kontrolü (AccessibleItems) Phase 5'te (İB 5.4) bu sorguya eklenir.
+/// çıkmadığı doğrulanır. Öğe kullanıcıya görünmüyorsa (ADR-0015) görsel "yok" sayılır.
 /// </summary>
-public sealed class ArtworkQueries(IMediaDbContext db, AppPaths paths)
+public sealed class ArtworkQueries(IMediaDbContext db, AppPaths paths, MediaAccess access)
 {
     public async Task<ArtworkFile?> FindAsync(Guid mediaItemId, ArtworkType type, CancellationToken cancellationToken)
     {
+        var items = await access.ItemsAsync(cancellationToken);
         var artwork = await db.Artworks
             .AsNoTracking()
-            .Where(a => a.MediaItemId == mediaItemId && a.Type == type)
+            .Where(a => a.MediaItemId == mediaItemId && a.Type == type && items.Any(item => item.Id == a.MediaItemId))
             .Select(a => new { a.CachePath, a.Version, a.CreatedAt })
             .SingleOrDefaultAsync(cancellationToken);
         if (artwork is null)

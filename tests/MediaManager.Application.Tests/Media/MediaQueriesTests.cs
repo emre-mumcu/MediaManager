@@ -39,7 +39,7 @@ public sealed class MediaQueriesTests
     private static async Task<IReadOnlyList<MediaCard>> QueryAsync(TestDatabase database, Guid libraryId)
     {
         await using var context = database.CreateContext();
-        return await new MediaQueries(context).GetLibraryItemsAsync(libraryId, Ct);
+        return await new MediaQueries(context, TestAccess.Administrator(context)).GetLibraryItemsAsync(libraryId, Ct);
     }
 
     /// <summary>Her klasör durumu için ayrı bir klasör ve aynı öğeye ait birer dosya oluşturur.</summary>

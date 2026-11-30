@@ -3,9 +3,9 @@
 > Bu dosya projenin kalıcı hafızasıdır. Oturum kaybolursa çalışma buradan devam eder.
 > Her iş biriminin, turun ve fazın sonunda güncellenir (bkz. CLAUDE.md §0).
 
-**Son güncelleme:** 2026-11-29
+**Son güncelleme:** 2026-11-30
 **Güncel faz:** Phase 5 — Identity & Security
-**Güncel adım:** İB 5.4 (yetkilendirme)
+**Güncel adım:** İB 5.4 tamamlandı (commit onayı bekleniyor); sıradaki İB 5.5
 
 ---
 
@@ -161,8 +161,8 @@ Yok.
 - Data Protection: `{Data}\keys`, makine kapsamlı DPAPI. Anahtarın şifreli yazıldığı ve yeniden başlatmada korunduğu testle doğrulandı.
 - `ProcessRunner`: `ArgumentList` (enjeksiyon yok), 64 KB çıktı sınırı, zaman aşımı/iptalde süreç ağacı sonlandırılır, her süreç Job Object'e atanır. Job kapanınca sürecin sonlandığı testle doğrulandı.
 - Yapılandırma anahtarı: `MediaManager:FFmpeg:Directory` (boş = PATH). En düşük sürüm 7.0.
-- `/health`: JSON (database, ffmpeg, nvenc, disk). Şu an yalnızca localhost'tan erişilebilir; İB 5.4'te yalnızca yöneticilere açılacak.
-- **NVENC şu an kullanılamıyor (kullanıcı eylemi gerekiyor):** FFmpeg 9.0.2, NVENC API 13.1 ve **NVIDIA sürücüsü ≥ 610.00** istiyor; kurulu sürücü **577.05**. Uygulama bunu doğru tespit ediyor, nedeni `/health` ve logda gösteriyor ve yazılım encoder'ına düşüyor. Sürücü güncellenince ek bir değişiklik gerekmeden NVENC etkinleşir. Phase 2 kabul kriterindeki "NVENC kullanılabilir" maddesi sürücü güncellemesine bağlı.
+- `/health`: JSON (database, ffmpeg, nvenc, disk). İB 5.4'ten beri yalnızca yöneticilere açık (`Administrator` policy'si).
+- **NVENC (2026-11-30 itibarıyla kullanılabilir; sürücü güncellendi, `/health` Healthy):** Önceki durum: FFmpeg 9.0.2, NVENC API 13.1 ve **NVIDIA sürücüsü ≥ 610.00** istiyor; kurulu sürücü **577.05**. Uygulama bunu doğru tespit ediyor, nedeni `/health` ve logda gösteriyor ve yazılım encoder'ına düşüyor. Sürücü güncellenince ek bir değişiklik gerekmeden NVENC etkinleşir. Phase 2 kabul kriterindeki "NVENC kullanılabilir" maddesi sürücü güncellemesine bağlı.
 
 ### İB 2.6 notları
 
@@ -183,7 +183,7 @@ Yok.
 | 5 | Veritabanı WAL modunda; `MM_TR` Türkçe sıralama testi | ✔ | `SqliteConnectionSetupTests`, `TurkishCollationTests`; `-wal` dosyası |
 | 6 | Bekleyen migration varken otomatik yedek | ✔ | `DatabaseMigratorTests` |
 | 7a | `/health` FFmpeg 9.0.2'yi gösterir | ✔ | Çalıştırma çıktısı |
-| 7b | `/health` NVENC'i "kullanılabilir" gösterir | ✘ **Ortam** | Sürücü 577.05 < 610.00. Uygulama durumu doğru tespit edip nedeni raporluyor; sürücü güncellenince kendiliğinden geçer |
+| 7b | `/health` NVENC'i "kullanılabilir" gösterir | ✔ | 2026-11-30: sürücü güncellendi; log "NVENC kullanılabilir", `/health` Healthy (İB 5.4 tarayıcı kontrolü) |
 | 7c | FFmpeg yokken "kullanılamıyor" + uygulama açılır | ✔ | `Missing_ffmpeg_is_reported_but_application_keeps_serving` |
 | 8 | Job Object: üst süreç kapanınca alt süreç sonlanır | ✔ | `WindowsJobObjectTests` |
 | 9 | Sentetik medya ≥ 5 profil; FFmpeg yoksa atlanır | ✔ | `SyntheticMediaTests` (5 profil + bozuk dosya + 150 sn video) |
@@ -237,7 +237,7 @@ Yok.
 - **Gerçek video doğrulaması:** `TestVideo/` (10 klip) → 10 sn'de tarandı, analiz edildi, 10 kapak üretildi; hiçbiri siyah/geçiş karesi değil. İsteğe bağlı test: `MM_RUN_TESTVIDEO=1`.
 - **Phase 4 tasarım notu:** 2:3 merkez kırpma müzik kliplerinde fazla yakın kadraj üretebiliyor (ağız, yüz). Kişisel video/klip kütüphanelerinde yatay (16:9, thumb/backdrop) kartlar önerilecek; filmlerde 2:3 poster kalır.
 - Kapsam dışı (İB 6.6): HDR kare tone mapping (HDR videoların kapağı soluk görünebilir), yerel görsel/gömülü kapak önceliği, elle kare seçimi ve görsel yükleme.
-- Erişim kontrolü `/api/img`'ye İB 5.4'te eklenecek.
+- Erişim kontrolü `/api/img`'ye İB 5.4'te eklendi.
 
 ### İB 3.4 notları
 
@@ -476,8 +476,8 @@ Yok.
 | 5.1 | Identity (Guid), `ApplicationUser`, `ProtectedUserStore`, roller ve tohum, migration | ✔ (f6d1b6d, ADR-0032) |
 | 5.2 | İlk kurulum sihirbazı + `SetupGateMiddleware` (yalnızca loopback) | ✔ (5be9a72) |
 | 5.3a | Giriş/çıkış, kimlik çerezi, varsayılan yetkilendirme politikası, kilitleme, giriş hız sınırı; `LocalDevelopmentUser` kaldırıldı ve verisi aktarılıyor; kullanıcı yabancı anahtarları | ✔ (47b6a50) |
-| 5.3b | `UserSession` + `UserDevice`, aktif oturumlar sayfası, parola değiştirme ve zorunlu parola değişikliği | ✔ |
-| 5.4 | Policy'ler, resource handler'lar, `AccessibleItems`, ebeveyn filtresi, endpoint tarama testi | ☐ |
+| 5.3b | `UserSession` + `UserDevice`, aktif oturumlar sayfası, parola değiştirme ve zorunlu parola değişikliği | ✔ (25c56c8) |
+| 5.4 | `MediaAccess` (AccessibleItems), kütüphane erişimi, ebeveyn filtresi, `Administrator` policy'si, endpoint tarama testi | ✔ |
 | 5.5 | Kullanıcı yönetimi, davet kodları, FamilyAdmin kapsamı, admin tarafından sıfırlama | ☐ |
 | 5.6 | TOTP 2FA (QRCoder SVG), recovery code'lar, güvenilir cihaz, yeni cihaz bildirimi, yeniden kimlik doğrulama | ☐ |
 | 5.7 | `reset-admin` CLI | ☐ |
@@ -545,7 +545,7 @@ Yok.
 - Web:
   - `AuthenticationSetup`: `__Host-mm` çerezi, varsayılan politika, 401/yönlendirme, security stamp 1 dk, giriş hız sınırı.
   - `HttpContextCurrentUser`; `/account/login` (`MinimalLayout`, `AccountText` tr/en/de); `POST /account/logout`; `UserMenu`.
-  - `[AllowAnonymous]`: giriş, kurulum ve hata sayfaları, statik dosyalar, `/culture`, `/theme`, `/health` (İB 5.4'e kadar).
+  - `[AllowAnonymous]`: giriş, kurulum ve hata sayfaları, statik dosyalar, `/culture`, `/theme`. (`/health` İB 5.4'te yöneticilere kapatıldı.)
   - Oturumsuz ziyaretçi kabukta kütüphane adlarını görmez.
 - **Bulunan ve düzeltilen hata:** Çıkış uç noktası form bağlamadığı için Minimal API antiforgery doğrulamasını uygulamıyordu; token'sız POST ile çıkış yapılabiliyordu. `IAntiforgery` ile açıkça doğrulanıyor (testle bulundu).
 - **Henüz yok:**
@@ -585,9 +585,40 @@ Yok.
 - Yeni testler (+24): `UserSessionTests` (4), `SessionServiceTests` (6), `DeviceNamesTests` (8), `SessionTests` (6).
 - Test sonucu: 602 test; 601 başarılı, 1 atlandı; 0 uyarı. 3 ardışık tam çalıştırma yeşil.
 
+### İB 5.4 notları
+
+- Domain:
+  - `ContentRating` (Code, MinAge, SortOrder; ayrı ad sütunu yok, kod doğrudan gösterilir) ve `UserLibraryAccess`.
+  - `MediaItem.ContentRatingId`, `MediaLibrary.DefaultContentRatingId`.
+  - Migration `P5_4_Access`: 0+, 7+, 13+, 16+, 18+ sabit kimliklerle tohumlanır. Migration elle düzenlenmedi.
+- Application:
+  - `Security/MediaAccess`: `ItemsAsync` (AccessibleItems), `LibrariesAsync`, `GetContextAsync`. Bağlam kullanıcı başına 60 sn önbellekte; hesap yok veya pasifse hiçbir içerik görünmez.
+  - `IUserAccounts.GetAccessProfileAsync`.
+  - `LibraryService`, `MediaQueries`, `StreamableFiles`, `ArtworkQueries` ve `PlaybackProgressService` (ilerleme bildirimi ve "Devam Et") erişim filtresinden geçer.
+  - Kütüphane oluşturma, klasör ekleme ve tarama yalnızca yöneticilere açık (`LibraryError.Forbidden`). `StartScanAsync` yerine `ScanAsync` (`OperationResult`).
+  - Klasör yolları ve iş geçmişi yönetici olmayanlara gönderilmez (`LibraryDetails.CanManage`).
+- Web:
+  - `Administrator` policy'si (SuperAdmin, Admin); `/health` yalnızca bununla açılır.
+  - Kütüphane sayfaları: yönetim bölümü, tarama düğmesi ve oluşturma formu yalnızca yöneticilere görünür. Erişimi olmayan kullanıcıya boş durum gösterilir.
+  - Yeni metinler (tr/en/de): `LibraryError.Forbidden`, `Libraries.None.*`.
+- **Karar (gerekçeli):**
+  - Rol tabanlı tek policy `Administrator`'dır. İçerik erişimi sorgu düzeyinde uygulandığı için resource handler gerekmedi.
+  - `ManageLibraries` gibi ek policy'ler, yönetim sayfaları geldiğinde (İB 5.5, Phase 10) eklenecek.
+  - ADR-0015'e "Uygulama" bölümü eklendi.
+- Test altyapısı:
+  - `TestAccess` (Testing): servis testleri için `MediaAccess`.
+  - Fabrika: `CreateUserAsync` (rol, yaş sınırı, kütüphane erişimi), `CreateLibraryAsync` ve `X-Test-User` başlığı. Test şeması rolleri veritabanından okur.
+- Phase 5 kabul kriteri 4 (endpoint tarama testi) karşılanıyor. `AccessControlTests`:
+  - Anonim rotalar sabit listeyle karşılaştırılır; korumalı her rota oturumsuz çağrılınca reddedilir.
+  - Kimlikli her rota içerik rotaları listesinde olmalıdır. Bunlar erişimsiz kullanıcı (404) ve 13 yaş sınırlı Child (7+, 13+ açılır; 16+, 18+ 404) ile çağrılır.
+  - Mutasyon kontrolü: kütüphane filtresi devre dışı bırakılınca test kırılıyor.
+- Yeni testler (+20): `MediaAccessTests` (11), `AccessControlTests` (10 olgu); 1 eski test yeni fabrika yardımcısına taşındı.
+- Gerçek tarayıcı (headless Edge, `dotnet publish` çıktısı):
+  - Kurulum → giriş → kütüphane oluşturma → yönetim bölümü ve tarama → `/health` (yönetici: Healthy; oturumsuz: giriş sayfasına yönlendirme).
+  - Yönetici olmayan görünüm henüz tarayıcıda denenemedi: kullanıcı oluşturma arayüzü İB 5.5'te. Bu görünüm, sunulan HTML üzerinden `AccessControlTests` ile doğrulanıyor.
+- **Not (geliştirme):** Derleme çıktısı `--no-launch-profile` ile (Production) çalıştırılırsa CSS boş gelir ve `blazor.web.js` 500 döner. Sıkıştırılmış ve framework varlıkları yalnızca publish çıktısında bulunur. Yayımlanmış uygulamada sorun yoktur (doğrulandı); bu bir hata değildir.
+- Test sonucu: 622 test; 621 başarılı, 1 atlandı; 0 uyarı. 2 ardışık tam çalıştırma yeşil.
+
 ## Sıradaki adım
 
-İB 5.4:
-- Policy'ler (`RequireAdmin`, `ManageLibraries`...) ve resource handler'lar.
-- `AccessibleItems` (kullanıcı ve kütüphane erişimi) ve ebeveyn filtresi.
-- Bütün uçlar için endpoint tarama testi (S1, S2); `/health` yalnızca yöneticilere.
+İB 5.5: kullanıcı yönetimi (oluşturma, düzenleme, pasifleştirme, rol ve kütüphane erişimi, yaş sınırı), davet kodları, FamilyAdmin kapsamı (Architecture §5.5 yetki tablosu ve testleri), admin tarafından parola ve 2FA sıfırlama.

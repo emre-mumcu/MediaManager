@@ -5,6 +5,7 @@ using MediaManager.Application.Libraries;
 using MediaManager.Application.Media;
 using MediaManager.Application.Playback;
 using MediaManager.Application.Scanning;
+using MediaManager.Application.Security;
 using MediaManager.Application.Setup;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -26,6 +27,7 @@ public static class DependencyInjection
         services.AddScoped<SetupService>();
         services.AddScoped<LoginService>();
         services.AddScoped<SessionService>();
+        services.AddScoped<MediaAccess>();
         services.AddScoped<PasswordService>();
         services.AddMemoryCache();
         services.AddSingleton<SetupState>();

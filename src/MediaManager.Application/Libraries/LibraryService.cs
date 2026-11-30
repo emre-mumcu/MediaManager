@@ -1,5 +1,6 @@
 using MediaManager.Application.Abstractions;
 using MediaManager.Application.Jobs;
+using MediaManager.Application.Security;
 using MediaManager.Domain.Common;
 using MediaManager.Domain.Libraries;
 using MediaManager.Domain.Operations;
@@ -20,6 +21,9 @@ public enum LibraryError
     FolderAlreadyInLibrary,
     FoldersNested,
     LibraryNotFound,
+
+    /// <summary>Bu işlem yalnızca yöneticilere açık.</summary>
+    Forbidden,
 }
 
 /// <summary>Bir işlemin sonucu; başarısızsa hata kodu.</summary>
@@ -54,49 +58,52 @@ public sealed record LibrarySummary(
     DateTime? LastScanAt,
     IReadOnlyList<FolderSummary> Folders);
 
-public sealed record LibraryDetails(LibrarySummary Library, IReadOnlyList<JobSummary> RecentJobs);
+/// <summary>Kütüphane ayrıntısı. <c>CanManage</c> yanlışsa klasörler ve işler boş gelir (sunucu yolları yalnızca yöneticilere).</summary>
+public sealed record LibraryDetails(LibrarySummary Library, IReadOnlyList<JobSummary> RecentJobs, bool CanManage);
 
 /// <summary>Gezinme menüsündeki kütüphane bağlantısı (ad ve türe göre ikon).</summary>
 public sealed record LibraryLink(Guid Id, string Name, LibraryKind Kind);
 
 /// <summary>
 /// Kütüphane yönetimi kullanım senaryoları (P0 §6). Phase 3'te yalnızca Movies ve Videos türleri taranabilir.
-/// Klasör eklenince tarama otomatik kuyruğa alınır. Yetkilendirme Phase 5'te eklenir.
+/// Klasör eklenince tarama otomatik kuyruğa alınır. Kullanıcı yalnızca erişebildiği kütüphaneleri görür; oluşturma, klasör ekleme, tarama ve iş geçmişi yalnızca yöneticilere açıktır (ADR-0015).
 /// </summary>
-public sealed class LibraryService(IMediaDbContext db, IMediaFileSystem fileSystem, IJobQueue jobQueue, TimeProvider timeProvider)
+public sealed class LibraryService(IMediaDbContext db, IMediaFileSystem fileSystem, IJobQueue jobQueue, TimeProvider timeProvider, MediaAccess access)
 {
     public static readonly IReadOnlyList<LibraryKind> SupportedKinds = [LibraryKind.Movies, LibraryKind.Videos];
 
     /// <summary>Kabuktaki menü için kütüphaneler; her sayfada çağrıldığı için klasör ve sayım yüklemez.</summary>
     public async Task<IReadOnlyList<LibraryLink>> ListLinksAsync(CancellationToken cancellationToken) =>
-        await db.MediaLibraries.AsNoTracking()
+        await (await access.LibrariesAsync(cancellationToken))
             .OrderBy(l => l.SortOrder).ThenBy(l => l.Name)
             .Select(l => new LibraryLink(l.Id, l.Name, l.Kind))
             .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<LibrarySummary>> ListAsync(CancellationToken cancellationToken)
     {
-        var libraries = await db.MediaLibraries.AsNoTracking().Include(l => l.Folders)
+        var canManage = await CanManageAsync(cancellationToken);
+        var libraries = await (await access.LibrariesAsync(cancellationToken)).Include(l => l.Folders)
             .OrderBy(l => l.SortOrder).ThenBy(l => l.Name)
             .ToListAsync(cancellationToken);
-        var counts = await db.MediaItems.GroupBy(i => i.LibraryId)
+        var counts = await (await access.ItemsAsync(cancellationToken)).GroupBy(i => i.LibraryId)
             .Select(g => new { LibraryId = g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.LibraryId, x => x.Count, cancellationToken);
 
-        return libraries.Select(l => ToSummary(l, counts.GetValueOrDefault(l.Id))).ToList();
+        return libraries.Select(l => ToSummary(l, counts.GetValueOrDefault(l.Id), canManage)).ToList();
     }
 
     public async Task<LibraryDetails?> GetAsync(Guid libraryId, CancellationToken cancellationToken)
     {
-        var library = await db.MediaLibraries.AsNoTracking().Include(l => l.Folders)
+        var library = await (await access.LibrariesAsync(cancellationToken)).Include(l => l.Folders)
             .SingleOrDefaultAsync(l => l.Id == libraryId, cancellationToken);
         if (library is null)
         {
             return null;
         }
 
-        var count = await db.MediaItems.CountAsync(i => i.LibraryId == libraryId, cancellationToken);
-        var jobs = await db.BackgroundJobs.AsNoTracking()
+        var count = await (await access.ItemsAsync(cancellationToken)).CountAsync(i => i.LibraryId == libraryId, cancellationToken);
+        var canManage = await CanManageAsync(cancellationToken);
+        var jobs = !canManage ? [] : await db.BackgroundJobs.AsNoTracking()
             .Where(j => j.TargetId == libraryId)
             .OrderByDescending(j => j.CreatedAt)
             .Take(5)
@@ -104,12 +111,18 @@ public sealed class LibraryService(IMediaDbContext db, IMediaFileSystem fileSyst
             .ToListAsync(cancellationToken);
 
         return new LibraryDetails(
-            ToSummary(library, count),
-            jobs.Select(j => new JobSummary(j.Kind, j.Status, j.Progress, JobMessage.Parse(j.ProgressText), j.Error, j.CreatedAt)).ToList());
+            ToSummary(library, count, canManage),
+            jobs.Select(j => new JobSummary(j.Kind, j.Status, j.Progress, JobMessage.Parse(j.ProgressText), j.Error, j.CreatedAt)).ToList(),
+            canManage);
     }
 
     public async Task<OperationResult> CreateAsync(string name, LibraryKind kind, string folderPath, CancellationToken cancellationToken)
     {
+        if (!await CanManageAsync(cancellationToken))
+        {
+            return OperationResult.Fail(LibraryError.Forbidden);
+        }
+
         if (!SupportedKinds.Contains(kind))
         {
             return OperationResult.Fail(LibraryError.UnsupportedKind);
@@ -141,6 +154,11 @@ public sealed class LibraryService(IMediaDbContext db, IMediaFileSystem fileSyst
 
     public async Task<OperationResult> AddFolderAsync(Guid libraryId, string folderPath, CancellationToken cancellationToken)
     {
+        if (!await CanManageAsync(cancellationToken))
+        {
+            return OperationResult.Fail(LibraryError.Forbidden);
+        }
+
         var library = await db.MediaLibraries.Include(l => l.Folders).SingleOrDefaultAsync(l => l.Id == libraryId, cancellationToken);
         if (library is null)
         {
@@ -162,7 +180,28 @@ public sealed class LibraryService(IMediaDbContext db, IMediaFileSystem fileSyst
         return OperationResult.Ok(libraryId);
     }
 
-    public Task<Guid> StartScanAsync(Guid libraryId, CancellationToken cancellationToken) =>
+    /// <summary>Kütüphaneyi yeniden tarar (yalnızca yöneticiler).</summary>
+    public async Task<OperationResult> ScanAsync(Guid libraryId, CancellationToken cancellationToken)
+    {
+        if (!await CanManageAsync(cancellationToken))
+        {
+            return OperationResult.Fail(LibraryError.Forbidden);
+        }
+
+        if (!await db.MediaLibraries.AnyAsync(l => l.Id == libraryId, cancellationToken))
+        {
+            return OperationResult.Fail(LibraryError.LibraryNotFound);
+        }
+
+        await StartScanAsync(libraryId, cancellationToken);
+        return OperationResult.Ok(libraryId);
+    }
+
+    /// <summary>Geçerli kullanıcı kütüphaneleri yönetebilir mi (SuperAdmin, Admin).</summary>
+    public async Task<bool> CanManageAsync(CancellationToken cancellationToken) =>
+        (await access.GetContextAsync(cancellationToken)).CanManageLibraries;
+
+    private Task<Guid> StartScanAsync(Guid libraryId, CancellationToken cancellationToken) =>
         jobQueue.EnqueueAsync(JobKind.LibraryScan, JobPriority.High, libraryId, requestedByUserId: null, cancellationToken);
 
     private void UpdateFolderStatus(LibraryFolder folder, DateTime now) =>
@@ -171,14 +210,14 @@ public sealed class LibraryService(IMediaDbContext db, IMediaFileSystem fileSyst
             now,
             fileSystem.DirectoryExists(folder.Path) ? null : "Klasöre şu anda erişilemiyor.");
 
-    private static LibrarySummary ToSummary(MediaLibrary library, int itemCount) =>
+    private static LibrarySummary ToSummary(MediaLibrary library, int itemCount, bool includeFolders) =>
         new(
             library.Id,
             library.Name,
             library.Kind,
             itemCount,
             library.LastScanAt,
-            library.Folders.OrderBy(f => f.Path, StringComparer.OrdinalIgnoreCase)
+            !includeFolders ? [] : library.Folders.OrderBy(f => f.Path, StringComparer.OrdinalIgnoreCase)
                 .Select(f => new FolderSummary(f.Id, f.Path, f.Status, f.LastScanAt))
                 .ToList());
 }
