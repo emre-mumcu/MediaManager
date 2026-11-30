@@ -1,0 +1,184 @@
+@page "/account/two-factor"
+@using System.Security.Claims
+@using MediaManager.Application.Accounts
+@using MediaManager.Application.Abstractions
+@using MediaManager.Application.Security
+@using MediaManager.Application.Users
+@using MediaManager.Web.Security
+@inject TwoFactorService TwoFactor
+@inject SecuritySettings Settings
+@inject NavigationManager Navigation
+@inject TimeProvider TimeProvider
+@inject IConfiguration Configuration
+@inject IStringLocalizer<AccountText> T
+
+@* İki adımlı doğrulama ayarları (P0 §5, Architecture §5.3). Yeniden kimlik doğrulama ister (§5.4): kurulum anahtarı da
+   hassastır. QR kodu sunucuda SVG olarak üretilir; anahtar ve kurtarma kodları yalnızca bu yanıtta görünür. *@
+@if (_status is null)
+{
+    return;
+}
+
+<PageTitle>@T["TwoFactor.Title"]</PageTitle>
+
+<div class="mm-auth">
+    <h1 class="h2 mb-2">@T["TwoFactor.Title"]</h1>
+    <p class="text-body-secondary">@T["TwoFactor.Intro"]</p>
+    @if (_required && !_status.Enabled)
+    {
+        <div class="alert alert-warning" role="status">@T["TwoFactor.Required"]</div>
+    }
+    <p class="mb-4">
+        @T["TwoFactor.Status", _status.Enabled ? T["TwoFactor.On"] : T["TwoFactor.Off"]]
+        @if (_status.Enabled)
+        {
+            <span class="text-body-secondary"> · @T["TwoFactor.RecoveryCodes.Left", _status.RecoveryCodesLeft]</span>
+        }
+    </p>
+
+    @if (_recoveryCodes is { Count: > 0 } codes)
+    {
+        <section class="alert alert-warning" role="status" aria-labelledby="recovery-heading">
+            <h2 id="recovery-heading" class="h6">@T["TwoFactor.RecoveryCodes.Title"]</h2>
+            <p class="small">@T["TwoFactor.RecoveryCodes.Text"]</p>
+            <ul class="mm-recovery-codes list-unstyled font-monospace mb-0" data-mm-recovery-codes>
+                @foreach (var recoveryCode in codes)
+                {
+                    <li>@recoveryCode</li>
+                }
+            </ul>
+        </section>
+    }
+
+    @if (!_status.Enabled && _setup is { } setup)
+    {
+        <section class="card" aria-labelledby="setup-heading">
+            <div class="card-body">
+                <h2 id="setup-heading" class="visually-hidden">@T["TwoFactor.Setup.Submit"]</h2>
+                <p>@T["TwoFactor.Setup.Scan"]</p>
+                <div class="mm-qr mb-3" role="img" aria-label="@T["TwoFactor.Setup.QrLabel"]">@((MarkupString)setup.QrSvg)</div>
+                <p class="mb-1 small text-body-secondary">@T["TwoFactor.Setup.Key"]</p>
+                <p class="font-monospace user-select-all" data-mm-authenticator-key>@setup.ManualKey</p>
+                <EditForm Model="Form" FormName="enable-2fa" OnSubmit="EnableAsync" method="post" Enhance>
+                    @if (_setupFailed)
+                    {
+                        <div class="alert alert-danger" role="alert">@T["TwoFactor.Setup.Failed"]</div>
+                    }
+                    <label class="form-label" for="two-factor-code">@T["TwoFactor.Setup.Code"]</label>
+                    <div class="input-group">
+                        <InputText id="two-factor-code" class="form-control font-monospace" @bind-Value="Form.Code" autocomplete="one-time-code"
+                                   inputmode="numeric" required />
+                        <button type="submit" class="btn btn-mm">@T["TwoFactor.Setup.Submit"]</button>
+                    </div>
+                </EditForm>
+            </div>
+        </section>
+    }
+
+    @if (_status.Enabled)
+    {
+        <div class="d-grid gap-4">
+            <form method="post" @formname="regenerate-codes" @onsubmit="RegenerateAsync" data-enhance>
+                <AntiforgeryToken />
+                <button type="submit" class="btn btn-glass rounded-pill px-3">@T["TwoFactor.RecoveryCodes.Regenerate"]</button>
+                <div class="form-text">@T["TwoFactor.RecoveryCodes.RegenerateHelp"]</div>
+            </form>
+            <form method="post" @formname="forget-devices" @onsubmit="ForgetDevicesAsync" data-enhance>
+                <AntiforgeryToken />
+                <button type="submit" class="btn btn-glass rounded-pill px-3">@T["TwoFactor.ForgetDevices"]</button>
+                <div class="form-text">@T["TwoFactor.ForgetDevicesHelp"]</div>
+            </form>
+            <form method="post" @formname="disable-2fa" @onsubmit="DisableAsync" data-enhance>
+                <AntiforgeryToken />
+                <button type="submit" class="btn btn-outline-danger rounded-pill px-3">@T["TwoFactor.Disable"]</button>
+                <div class="form-text">@T["TwoFactor.DisableHelp"]</div>
+            </form>
+        </div>
+    }
+</div>
+
+@if (_notice is not null)
+{
+    <Toast Message="@_notice" Variant="ToastVariant.Success" />
+}
+
+@code {
+    private TwoFactorStatus? _status;
+    private TwoFactorSetup? _setup;
+    private IReadOnlyList<string>? _recoveryCodes;
+    private bool _setupFailed;
+    private bool _required;
+    private string? _notice;
+    private Guid _userId;
+    private Guid _sessionId;
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromForm(FormName = "enable-2fa")]
+    private CodeForm Form { get; set; } = null!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Form ??= new CodeForm();
+        if (!Reauthentication.Require(HttpContext, Navigation, TimeProvider))
+        {
+            return;
+        }
+
+        var user = HttpContext!.User;
+        _ = Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out _userId);
+        _ = Guid.TryParse(user.FindFirstValue(AppClaimTypes.SessionId), out _sessionId);
+        _required = (user.IsInRole(AppRoles.SuperAdmin) || user.IsInRole(AppRoles.Admin))
+            && await Settings.RequireAdminTwoFactorAsync(HttpContext.RequestAborted);
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var cancellationToken = HttpContext?.RequestAborted ?? CancellationToken.None;
+        _status = await TwoFactor.GetStatusAsync(_userId, cancellationToken);
+        _setup = _status.Enabled
+            ? null
+            : await TwoFactor.BeginSetupAsync(_userId, HttpContext!.User.Identity?.Name ?? string.Empty, Issuer, cancellationToken);
+    }
+
+    private async Task EnableAsync()
+    {
+        _recoveryCodes = await TwoFactor.EnableAsync(_userId, _sessionId, Form.Code ?? string.Empty, Ip, CancellationToken.None);
+        _setupFailed = _recoveryCodes is null;
+        _notice = _setupFailed ? null : T["TwoFactor.Enabled"].Value;
+        Form = new CodeForm();
+        await LoadAsync();
+    }
+
+    private async Task RegenerateAsync()
+    {
+        _recoveryCodes = await TwoFactor.RegenerateRecoveryCodesAsync(_userId, Ip, CancellationToken.None);
+        await LoadAsync();
+    }
+
+    private async Task ForgetDevicesAsync()
+    {
+        await TwoFactor.ForgetTrustedDevicesAsync(_userId, _sessionId, Ip, CancellationToken.None);
+        _notice = T["TwoFactor.DevicesForgotten"];
+        await LoadAsync();
+    }
+
+    private async Task DisableAsync()
+    {
+        await TwoFactor.DisableAsync(_userId, _sessionId, Ip, CancellationToken.None);
+        _notice = T["TwoFactor.Disabled"];
+        await LoadAsync();
+    }
+
+    /// <summary>Authenticator uygulamasında görünen ad: yapılandırmadaki ürün adı (Architecture §5.3).</summary>
+    private string Issuer => Configuration["MediaManager:ProductName"] ?? string.Empty;
+
+    private string? Ip => HttpContext?.Connection.RemoteIpAddress?.ToString();
+
+    private sealed class CodeForm
+    {
+        public string? Code { get; set; }
+    }
+}

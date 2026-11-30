@@ -273,6 +273,9 @@ public sealed class MediaManagerWebFactory : WebApplicationFactory<Program>
                     new Claim(ClaimTypes.Name, account.UserName!),
                     new Claim(AppClaimTypes.DisplayName, account.DisplayName),
                     .. (await users.GetRolesAsync(account)).Select(role => new Claim(ClaimTypes.Role, role)),
+                    // Test isteği yeni giriş yapmış kullanıcı gibidir: yeniden kimlik doğrulama istenmez.
+                    new Claim(AppClaimTypes.AuthenticatedAt, DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                    .. account.TwoFactorEnabled ? [new Claim(AppClaimTypes.TwoFactorEnabled, "true")] : Array.Empty<Claim>(),
                 ],
                 SchemeName);
             return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName));

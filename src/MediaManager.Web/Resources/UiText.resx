@@ -96,4 +96,7 @@
   <data name="Error.ForbiddenText" xml:space="preserve">
     <value>Hesabınızın bu sayfayı açma yetkisi yok. Yetki gerekiyorsa yöneticinize başvurun.</value>
   </data>
+  <data name="Notification.NewDeviceSignIn" xml:space="preserve">
+    <value>Hesabınıza yeni bir cihazdan giriş yapıldı: {0} ({1}).</value>
+  </data>
 </root>

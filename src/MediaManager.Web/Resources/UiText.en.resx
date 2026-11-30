@@ -96,4 +96,7 @@
   <data name="Error.ForbiddenText" xml:space="preserve">
     <value>Your account is not allowed to open this page. Ask your administrator if you need access.</value>
   </data>
+  <data name="Notification.NewDeviceSignIn" xml:space="preserve">
+    <value>Your account was signed in from a new device: {0} ({1}).</value>
+  </data>
 </root>

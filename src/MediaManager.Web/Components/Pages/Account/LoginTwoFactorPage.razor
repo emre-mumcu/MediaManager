@@ -1,0 +1,107 @@
+@page "/account/login/2fa"
+@layout MinimalLayout
+@attribute [AllowAnonymous]
+@using MediaManager.Application.Accounts
+@using MediaManager.Application.Abstractions
+@using MediaManager.Application.Users
+@using MediaManager.Web.Endpoints
+@using MediaManager.Web.Security
+@inject LoginService Login
+@inject ISignInService SignIn
+@inject NavigationManager Navigation
+@inject TimeProvider TimeProvider
+@inject IStringLocalizer<AccountText> T
+
+@* Girişin ikinci adımı (Architecture §5.3): authenticator kodu veya tek kullanımlık kurtarma kodu. Parolası doğrulanmış
+   bekleyen giriş 5 dakikalık bir çerezdedir; yoksa giriş sayfasına dönülür. Hatalı kodlar kilitlemeye sayılır ve form
+   gönderimi IP başına dakikada 10 ile sınırlıdır. "Bu cihazı hatırla" 30 gün boyunca bu tarayıcıda kodu sormaz. *@
+<PageTitle>@T["Login.TwoFactor.Title"]</PageTitle>
+
+<div class="mm-auth mx-auto">
+    <h1 class="h2 mb-2">@T["Login.TwoFactor.Title"]</h1>
+    <p class="text-body-secondary mb-4">@T["Login.TwoFactor.Intro"]</p>
+
+    <EditForm Model="Form" FormName="login-2fa" OnSubmit="VerifyAsync" method="post" Enhance>
+        @if (_error is { } error)
+        {
+            <div class="alert alert-danger" role="alert">@error</div>
+        }
+        <div class="mb-3">
+            <label class="form-label" for="login-2fa-code">@T["Login.TwoFactor.Code"]</label>
+            <InputText id="login-2fa-code" class="form-control font-monospace" @bind-Value="Form.Code" autocomplete="one-time-code"
+                       inputmode="text" spellcheck="false" autofocus required />
+        </div>
+        <div class="form-check mb-2">
+            <InputCheckbox id="login-2fa-recovery" class="form-check-input" @bind-Value="Form.IsRecoveryCode" />
+            <label class="form-check-label" for="login-2fa-recovery">@T["Login.TwoFactor.UseRecovery"]</label>
+        </div>
+        <div class="form-check mb-4">
+            <InputCheckbox id="login-2fa-remember" class="form-check-input" @bind-Value="Form.RememberDevice" />
+            <label class="form-check-label" for="login-2fa-remember">@T["Login.TwoFactor.RememberDevice"]</label>
+        </div>
+        <button type="submit" class="btn btn-mm rounded-pill px-4 w-100">@T["Login.TwoFactor.Submit"]</button>
+    </EditForm>
+    <p class="small mt-4 mb-0"><a href="@AuthenticationSetup.LoginPath.TrimStart('/')">@T["Login.TwoFactor.Back"]</a></p>
+</div>
+
+@code {
+    private string? _error;
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromQuery(Name = "ReturnUrl")]
+    private string? ReturnUrl { get; set; }
+
+    [SupplyParameterFromForm(FormName = "login-2fa")]
+    private TwoFactorForm Form { get; set; } = null!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Form ??= new TwoFactorForm();
+        if (HttpContext is not null && !HttpMethods.IsPost(HttpContext.Request.Method) && await SignIn.GetPendingTwoFactorAsync() is null)
+        {
+            Navigation.NavigateTo(AuthenticationSetup.LoginPath.TrimStart('/'));
+        }
+    }
+
+    private async Task VerifyAsync()
+    {
+        var client = new ClientInfo(
+            HttpContext?.Connection.RemoteIpAddress?.ToString(),
+            HttpContext?.Request.Headers.UserAgent.ToString(),
+            Guid.TryParse(HttpContext?.Request.Cookies[AuthenticationSetup.DeviceCookieName], out var deviceId) ? deviceId : null);
+        var result = await Login.CompleteTwoFactorAsync(Form.Code ?? string.Empty, Form.IsRecoveryCode, Form.RememberDevice, client, CancellationToken.None);
+        Form.Code = null;
+
+        switch (result.Attempt.Outcome)
+        {
+            case SignInOutcome.Succeeded:
+                if (HttpContext is not null && result.DeviceId is { } device)
+                {
+                    PreferenceCookies.Write(HttpContext, TimeProvider, AuthenticationSetup.DeviceCookieName, device.ToString("N"));
+                }
+
+                Navigation.NavigateTo(Reauthentication.SafeReturnUrl(ReturnUrl));
+                return;
+            case SignInOutcome.LockedOut:
+                _error = T["Login.LockedOut", AccountLimits.LockoutMinutes];
+                break;
+            case SignInOutcome.NotAllowed:
+                _error = T["Login.TwoFactor.Expired"];
+                break;
+            default:
+                _error = T["Login.TwoFactor.Failed"];
+                break;
+        }
+    }
+
+    private sealed class TwoFactorForm
+    {
+        public string? Code { get; set; }
+
+        public bool IsRecoveryCode { get; set; }
+
+        public bool RememberDevice { get; set; }
+    }
+}

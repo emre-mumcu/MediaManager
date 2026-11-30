@@ -5,7 +5,7 @@ using Microsoft.Extensions.Options;
 
 namespace MediaManager.Infrastructure.Identity;
 
-/// <summary>Kimlik çerezine görünen adı ekler; roller Identity tarafından eklenir.</summary>
+/// <summary>Kimlik çerezine görünen adı, zorunlu parola değişikliği ve 2FA durumunu ekler; roller Identity tarafından eklenir.</summary>
 internal sealed class ApplicationClaimsPrincipalFactory(
     UserManager<ApplicationUser> userManager,
     RoleManager<IdentityRole<Guid>> roleManager,
@@ -19,6 +19,11 @@ internal sealed class ApplicationClaimsPrincipalFactory(
         if (user.MustChangePassword)
         {
             identity.AddClaim(new Claim(AppClaimTypes.MustChangePassword, "true"));
+        }
+
+        if (user.TwoFactorEnabled)
+        {
+            identity.AddClaim(new Claim(AppClaimTypes.TwoFactorEnabled, "true"));
         }
 
         return identity;

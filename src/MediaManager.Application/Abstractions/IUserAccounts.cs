@@ -31,7 +31,8 @@ public sealed record UserAccountInfo(
     int? MaxContentRatingAge,
     bool HideUnratedContent,
     DateTime CreatedAt,
-    DateTime? LastLoginAt);
+    DateTime? LastLoginAt,
+    bool TwoFactorEnabled = false);
 
 /// <summary>Yöneticinin değiştirebildiği hesap alanları.</summary>
 public sealed record UserAccountUpdate(

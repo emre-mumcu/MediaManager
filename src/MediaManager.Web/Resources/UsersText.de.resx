@@ -198,4 +198,64 @@
   <data name="Invitations.Revoked" xml:space="preserve">
     <value>Einladung widerrufen.</value>
   </data>
+  <data name="Users.Column.TwoFactor" xml:space="preserve">
+    <value>2FA</value>
+  </data>
+  <data name="Users.TwoFactor.On" xml:space="preserve">
+    <value>Ein</value>
+  </data>
+  <data name="Users.TwoFactor.Off" xml:space="preserve">
+    <value>Aus</value>
+  </data>
+  <data name="Security.Title" xml:space="preserve">
+    <value>Sicherheit</value>
+  </data>
+  <data name="Security.RequireAdminTwoFactor" xml:space="preserve">
+    <value>Zweistufige Bestätigung für Administratoren verlangen</value>
+  </data>
+  <data name="Security.RequireAdminTwoFactorHelp" xml:space="preserve">
+    <value>Wenn aktiviert, werden Superadministratoren und Administratoren ohne zweistufige Bestätigung nach der Anmeldung zur Einrichtung geleitet.</value>
+  </data>
+  <data name="Security.Save" xml:space="preserve">
+    <value>Speichern</value>
+  </data>
+  <data name="Security.Saved" xml:space="preserve">
+    <value>Sicherheitseinstellung gespeichert.</value>
+  </data>
+  <data name="Edit.TwoFactor.Title" xml:space="preserve">
+    <value>Zweistufige Bestätigung</value>
+  </data>
+  <data name="Edit.TwoFactor.On" xml:space="preserve">
+    <value>Ein: Der Benutzer gibt bei der Anmeldung einen Authenticator-Code ein.</value>
+  </data>
+  <data name="Edit.TwoFactor.Off" xml:space="preserve">
+    <value>Aus.</value>
+  </data>
+  <data name="Edit.TwoFactor.Reset" xml:space="preserve">
+    <value>2FA zurücksetzen</value>
+  </data>
+  <data name="Edit.TwoFactor.ResetHelp" xml:space="preserve">
+    <value>Für Benutzer, die ihr Telefon verloren haben: Schlüssel und Wiederherstellungscodes werden gelöscht, Sitzungen beendet.</value>
+  </data>
+  <data name="Edit.TwoFactor.Done" xml:space="preserve">
+    <value>Die zweistufige Bestätigung wurde zurückgesetzt.</value>
+  </data>
+  <data name="Edit.Delete.Title" xml:space="preserve">
+    <value>Konto löschen</value>
+  </data>
+  <data name="Edit.Delete.Text" xml:space="preserve">
+    <value>Das Konto, seine Sitzungen, der Wiedergabeverlauf und die Bibliothekszugriffe werden dauerhaft gelöscht. Mediendateien bleiben unberührt. Dies kann nicht rückgängig gemacht werden.</value>
+  </data>
+  <data name="Edit.Delete.Confirm" xml:space="preserve">
+    <value>Ich möchte dieses Konto dauerhaft löschen</value>
+  </data>
+  <data name="Edit.Delete.Submit" xml:space="preserve">
+    <value>Konto löschen</value>
+  </data>
+  <data name="Edit.Delete.NotConfirmed" xml:space="preserve">
+    <value>Bestätigen Sie das Löschen mit dem Kontrollkästchen.</value>
+  </data>
+  <data name="Users.Deleted" xml:space="preserve">
+    <value>Das Konto wurde gelöscht.</value>
+  </data>
 </root>

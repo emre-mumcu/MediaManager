@@ -21,7 +21,8 @@ namespace MediaManager.Web.Security;
 /// <item><c>Administrator</c> politikası: yalnızca SuperAdmin ve Admin (ör. <c>/health</c>).</item>
 /// <item>Oturumsuz sayfa isteği giriş sayfasına, API isteği 401'e gider.</item>
 /// <item>Security stamp 1 dakikada bir doğrulanır: parola değişimi ve hesap kapatma diğer oturumları düşürür.</item>
-/// <item>Giriş ve davetle kayıt formu gönderimi IP başına dakikada 10 ile sınırlıdır (429).</item>
+/// <item>Giriş, 2FA, yeniden kimlik doğrulama ve davetle kayıt formu gönderimi IP başına dakikada 10 ile sınırlıdır (429).</item>
+/// <item>2FA bekleyen giriş ve güvenilir cihaz çerezleri de <c>__Host-</c>, HttpOnly, Secure, SameSite=Strict.</item>
 /// <item><c>ManageUsers</c> politikası: SuperAdmin, Admin ve FamilyAdmin (kullanıcı yönetimi ekranları).</item>
 /// </list>
 /// </summary>
@@ -33,6 +34,13 @@ internal static class AuthenticationSetup
     internal const string PasswordPath = "/account/password";
     internal const string SessionsPath = "/account/sessions";
     internal const string RegisterPath = "/account/register";
+    internal const string TwoFactorLoginPath = "/account/login/2fa";
+    internal const string ReauthenticatePath = "/account/reauth";
+    internal const string TwoFactorPath = "/account/two-factor";
+
+    /// <summary>İkinci adımı bekleyen giriş (5 dk) ve güvenilir cihaz (30 gün) çerezleri.</summary>
+    internal const string TwoFactorPendingCookieName = "__Host-mm.2fa";
+    internal const string TrustedDeviceCookieName = "__Host-mm.trusted";
 
     /// <summary>Kalıcı cihaz çerezi: aynı tarayıcıdan yapılan girişler aynı cihaz kaydına bağlanır.</summary>
     internal const string DeviceCookieName = "mm.device";
@@ -45,6 +53,8 @@ internal static class AuthenticationSetup
     internal const int LoginPermitsPerMinute = 10;
     internal static readonly TimeSpan PersistentLifetime = TimeSpan.FromDays(30);
     internal static readonly TimeSpan SecurityStampInterval = TimeSpan.FromMinutes(1);
+
+    private static readonly string[] PreservedClaimTypes = [AppClaimTypes.SessionId, AppClaimTypes.AuthenticatedAt];
 
     public static IServiceCollection AddMediaManagerAuthentication(this IServiceCollection services)
     {
@@ -64,18 +74,29 @@ internal static class AuthenticationSetup
             options.Events.OnRedirectToAccessDenied = context => RedirectOrStatus(context.HttpContext, null, StatusCodes.Status403Forbidden);
             options.Events.OnValidatePrincipal = ValidatePrincipalAsync;
         });
+        services.Configure<CookieAuthenticationOptions>(IdentityConstants.TwoFactorUserIdScheme, options => Harden(options, TwoFactorPendingCookieName));
+        services.Configure<CookieAuthenticationOptions>(IdentityConstants.TwoFactorRememberMeScheme, options =>
+        {
+            Harden(options, TrustedDeviceCookieName);
+            options.ExpireTimeSpan = PersistentLifetime;
+        });
         services.Configure<SecurityStampValidatorOptions>(options =>
         {
             options.ValidationInterval = SecurityStampInterval;
 
-            // Security stamp doğrulaması principal'ı yeniden üretirken özel claim'leri düşürür; oturum kimliği korunmalıdır,
-            // yoksa kullanıcı her dakika oturumdan düşer.
+            // Security stamp doğrulaması principal'ı yeniden üretirken özel claim'leri düşürür; oturum kimliği ve kimlik doğrulama
+            // zamanı korunmalıdır, yoksa kullanıcı her dakika oturumdan düşer ve yeniden kimlik doğrulama sıfırlanır.
             options.OnRefreshingPrincipal = context =>
             {
-                if (context.CurrentPrincipal?.FindFirst(AppClaimTypes.SessionId) is { } session
-                    && context.NewPrincipal?.Identity is ClaimsIdentity identity)
+                if (context.NewPrincipal?.Identity is ClaimsIdentity identity && context.CurrentPrincipal is { } current)
                 {
-                    identity.AddClaim(new Claim(session.Type, session.Value));
+                    foreach (var type in PreservedClaimTypes)
+                    {
+                        if (current.FindFirst(type) is { } claim)
+                        {
+                            identity.AddClaim(new Claim(claim.Type, claim.Value, claim.ValueType));
+                        }
+                    }
                 }
 
                 return Task.CompletedTask;
@@ -136,10 +157,21 @@ internal static class AuthenticationSetup
         }
     }
 
-    /// <summary>Giriş ve davetle kayıt formu gönderimleri (parola ve kod deneme saldırılarına karşı).</summary>
+    /// <summary>Giriş, 2FA, yeniden kimlik doğrulama ve davetle kayıt formu gönderimleri (parola ve kod deneme saldırılarına karşı).</summary>
     internal static bool IsThrottledSubmission(HttpRequest request) =>
-        HttpMethods.IsPost(request.Method)
-        && (request.Path.Equals(LoginPath, StringComparison.OrdinalIgnoreCase) || request.Path.Equals(RegisterPath, StringComparison.OrdinalIgnoreCase));
+        HttpMethods.IsPost(request.Method) && ThrottledPaths.Any(path => request.Path.Equals(path, StringComparison.OrdinalIgnoreCase));
+
+    private static readonly string[] ThrottledPaths = [LoginPath, TwoFactorLoginPath, ReauthenticatePath, RegisterPath];
+
+    /// <summary>Ek Identity çerezleri de kimlik çereziyle aynı kurallara uyar: HttpOnly, Secure, SameSite=Strict, <c>__Host-</c>.</summary>
+    private static void Harden(CookieAuthenticationOptions options, string name)
+    {
+        options.Cookie.Name = name;
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        options.Cookie.SameSite = SameSiteMode.Strict;
+        options.Cookie.Path = "/";
+    }
 
     private static Task RedirectOrStatus(HttpContext context, string? redirectUri, int apiStatus)
     {

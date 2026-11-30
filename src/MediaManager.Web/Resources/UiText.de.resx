@@ -96,4 +96,7 @@
   <data name="Error.ForbiddenText" xml:space="preserve">
     <value>Ihr Konto darf diese Seite nicht öffnen. Wenden Sie sich an Ihren Administrator, wenn Sie Zugriff benötigen.</value>
   </data>
+  <data name="Notification.NewDeviceSignIn" xml:space="preserve">
+    <value>Bei Ihrem Konto wurde eine Anmeldung von einem neuen Gerät erkannt: {0} ({1}).</value>
+  </data>
 </root>

@@ -32,6 +32,8 @@ public static class DependencyInjection
         services.AddScoped<PasswordService>();
         services.AddScoped<UserManagementService>();
         services.AddScoped<InvitationService>();
+        services.AddScoped<TwoFactorService>();
+        services.AddScoped<SecuritySettings>();
         services.AddMemoryCache();
         services.AddSingleton<SetupState>();
 

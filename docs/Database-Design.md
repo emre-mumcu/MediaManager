@@ -33,6 +33,7 @@ Tablolar ilgili fazda, yalnızca o fazın kullandığı sütunlarla eklenir (Roa
 | `P3_1_MediaCore` | MediaLibrary, LibraryFolder, MediaItem (Movie, Video), MediaFile, MediaStream, Artwork, UserItemData | Aşağıdaki tablolardan şu sütunlar henüz yok: MediaLibrary.DefaultContentRatingId; MediaItem: ParentId, SeriesId, OriginalTitle, Overview, PremiereDate, IndexNumber(End), ContentRatingId, PersonalRating, IsUnmatched, ExtraType, LockedFields, DateTaken, PresentationKey; MediaFile: Fingerprint, VersionLabel, PartNumber; Artwork.SourceRelativePath; UserItemData: favori/izleme listesi/seçimler. `MediaFile.Bitrate` ve `MediaStream.Bitrate` `long` |
 | `P5_4_Access` | ContentRating (seed), UserLibraryAccess; MediaItem.ContentRatingId, MediaLibrary.DefaultContentRatingId | SQLite tablo yeniden oluşturma uyarısı (FK eklemek için) beklenen bir durumdur |
 | `P5_5_Invitations` | Invitation | Kod değil, SHA-256 özeti saklanır |
+| `P5_6_Notifications` | Notification | İB 5.6'dan itibaren yeni cihaz girişlerinde yazılır; zil İB 9.3'te |
 
 ## 2. İlişki diyagramı (özet)
 

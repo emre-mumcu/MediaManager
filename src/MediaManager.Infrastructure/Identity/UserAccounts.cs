@@ -221,7 +221,8 @@ internal sealed class UserAccounts(
             user.MaxContentRatingAge,
             user.HideUnratedContent,
             user.CreatedAt,
-            user.LastLoginAt);
+            user.LastLoginAt,
+            user.TwoFactorEnabled);
 
     private List<AccountError> Map(IEnumerable<IdentityError> identityErrors)
     {

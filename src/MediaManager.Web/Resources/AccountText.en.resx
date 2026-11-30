@@ -15,9 +15,6 @@
   <data name="Login.Failed" xml:space="preserve">
     <value>The user name or password is incorrect.</value>
   </data>
-  <data name="Login.Incomplete" xml:space="preserve">
-    <value>Sign-in could not be completed. Contact your administrator.</value>
-  </data>
   <data name="Login.LockedOut" xml:space="preserve">
     <value>Too many failed attempts. The account is locked for {0} minutes.</value>
   </data>
@@ -137,5 +134,128 @@
   </data>
   <data name="Register.SignIn" xml:space="preserve">
     <value>Sign in</value>
+  </data>
+  <data name="Login.TwoFactor.Title" xml:space="preserve">
+    <value>Two-step verification</value>
+  </data>
+  <data name="Login.TwoFactor.Intro" xml:space="preserve">
+    <value>Enter the 6-digit code from your authenticator app.</value>
+  </data>
+  <data name="Login.TwoFactor.Code" xml:space="preserve">
+    <value>Verification code</value>
+  </data>
+  <data name="Login.TwoFactor.UseRecovery" xml:space="preserve">
+    <value>This is a recovery code</value>
+  </data>
+  <data name="Login.TwoFactor.RememberDevice" xml:space="preserve">
+    <value>Remember this device for 30 days</value>
+  </data>
+  <data name="Login.TwoFactor.Submit" xml:space="preserve">
+    <value>Verify</value>
+  </data>
+  <data name="Login.TwoFactor.Failed" xml:space="preserve">
+    <value>The code is incorrect. Try again.</value>
+  </data>
+  <data name="Login.TwoFactor.Expired" xml:space="preserve">
+    <value>The sign-in has expired. Sign in again with your user name and password.</value>
+  </data>
+  <data name="Login.TwoFactor.Back" xml:space="preserve">
+    <value>Back to sign-in</value>
+  </data>
+  <data name="Reauth.Title" xml:space="preserve">
+    <value>Confirm your identity</value>
+  </data>
+  <data name="Reauth.Intro" xml:space="preserve">
+    <value>This action requires you to enter your password again.</value>
+  </data>
+  <data name="Reauth.Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Reauth.Code" xml:space="preserve">
+    <value>Verification code (authenticator)</value>
+  </data>
+  <data name="Reauth.Submit" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="Reauth.Failed" xml:space="preserve">
+    <value>The password or code is incorrect.</value>
+  </data>
+  <data name="TwoFactor.Title" xml:space="preserve">
+    <value>Two-step verification</value>
+  </data>
+  <data name="TwoFactor.Intro" xml:space="preserve">
+    <value>At sign-in you enter a code from your authenticator app in addition to your password. Codes are generated on your phone without an internet connection.</value>
+  </data>
+  <data name="TwoFactor.Required" xml:space="preserve">
+    <value>Two-step verification is required for administrator accounts. Set it up to continue.</value>
+  </data>
+  <data name="TwoFactor.Status" xml:space="preserve">
+    <value>Status: {0}</value>
+  </data>
+  <data name="TwoFactor.On" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="TwoFactor.Off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="TwoFactor.Setup.Scan" xml:space="preserve">
+    <value>Scan the QR code with an authenticator app (for example Google or Microsoft Authenticator), or enter the key manually.</value>
+  </data>
+  <data name="TwoFactor.Setup.QrLabel" xml:space="preserve">
+    <value>QR code for the authenticator</value>
+  </data>
+  <data name="TwoFactor.Setup.Key" xml:space="preserve">
+    <value>Key</value>
+  </data>
+  <data name="TwoFactor.Setup.Code" xml:space="preserve">
+    <value>The 6-digit code shown by the app</value>
+  </data>
+  <data name="TwoFactor.Setup.Submit" xml:space="preserve">
+    <value>Turn on</value>
+  </data>
+  <data name="TwoFactor.Setup.Failed" xml:space="preserve">
+    <value>The code could not be verified. Make sure your phone’s clock is correct and try again.</value>
+  </data>
+  <data name="TwoFactor.Enabled" xml:space="preserve">
+    <value>Two-step verification is on.</value>
+  </data>
+  <data name="TwoFactor.RecoveryCodes.Title" xml:space="preserve">
+    <value>Recovery codes</value>
+  </data>
+  <data name="TwoFactor.RecoveryCodes.Text" xml:space="preserve">
+    <value>Write these codes down somewhere safe. Each can be used once and they are shown only now. If you lose your phone, you can sign in with these codes.</value>
+  </data>
+  <data name="TwoFactor.RecoveryCodes.Left" xml:space="preserve">
+    <value>Recovery codes left: {0}</value>
+  </data>
+  <data name="TwoFactor.RecoveryCodes.Regenerate" xml:space="preserve">
+    <value>Generate new recovery codes</value>
+  </data>
+  <data name="TwoFactor.RecoveryCodes.RegenerateHelp" xml:space="preserve">
+    <value>The old codes stop working.</value>
+  </data>
+  <data name="TwoFactor.ForgetDevices" xml:space="preserve">
+    <value>Forget trusted devices</value>
+  </data>
+  <data name="TwoFactor.ForgetDevicesHelp" xml:space="preserve">
+    <value>All devices will ask for a code at the next sign-in; your other sessions are ended.</value>
+  </data>
+  <data name="TwoFactor.DevicesForgotten" xml:space="preserve">
+    <value>Trusted devices forgotten.</value>
+  </data>
+  <data name="TwoFactor.Disable" xml:space="preserve">
+    <value>Turn off two-step verification</value>
+  </data>
+  <data name="TwoFactor.DisableHelp" xml:space="preserve">
+    <value>The key and recovery codes are deleted; your other sessions are ended.</value>
+  </data>
+  <data name="TwoFactor.Disabled" xml:space="preserve">
+    <value>Two-step verification is off.</value>
+  </data>
+  <data name="UserMenu.TwoFactor" xml:space="preserve">
+    <value>Two-step verification</value>
+  </data>
+  <data name="Sessions.NewDevice" xml:space="preserve">
+    <value>New device</value>
   </data>
 </root>

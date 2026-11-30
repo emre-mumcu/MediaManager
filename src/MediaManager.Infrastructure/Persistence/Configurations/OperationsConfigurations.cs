@@ -58,3 +58,20 @@ internal sealed class AuditEntryConfiguration : IEntityTypeConfiguration<AuditEn
         builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(entry => entry.UserId).OnDelete(DeleteBehavior.SetNull);
     }
 }
+
+/// <summary>Uygulama içi bildirimler (Database-Design §3.7). Kullanıcı silinince bildirimleri de silinir.</summary>
+internal sealed class NotificationConfiguration : IEntityTypeConfiguration<Notification>
+{
+    public void Configure(EntityTypeBuilder<Notification> builder)
+    {
+        builder.ToTable("Notification");
+        builder.HasKey(notification => notification.Id);
+        builder.Property(notification => notification.Id).ValueGeneratedNever();
+        builder.Property(notification => notification.MessageKey).HasMaxLength(Notification.MaxMessageKeyLength);
+        builder.Property(notification => notification.ArgsJson).HasMaxLength(Notification.MaxArgsJsonLength);
+        builder.Property(notification => notification.LinkUrl).HasMaxLength(Notification.MaxLinkUrlLength);
+        builder.HasIndex(notification => new { notification.UserId, notification.ReadAt, notification.CreatedAt }).IsDescending(false, false, true);
+
+        builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(notification => notification.UserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}

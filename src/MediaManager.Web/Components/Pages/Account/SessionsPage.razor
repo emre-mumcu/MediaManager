@@ -27,6 +27,10 @@
                         {
                             <span class="badge text-bg-primary ms-2">@T["Sessions.Current"]</span>
                         }
+                        @if (session.IsNewDevice)
+                        {
+                            <span class="badge text-bg-warning ms-2">@T["Sessions.NewDevice"]</span>
+                        }
                     </div>
                     <div class="small text-body-secondary">
                         @T["Sessions.Details", session.IpAddress ?? DisplayFormat.Missing, DisplayFormat.Date(session.CreatedAt), DisplayFormat.Date(session.LastSeenAt)]

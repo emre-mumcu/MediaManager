@@ -26,6 +26,7 @@ public sealed partial class AccessControlTests
     private static readonly string[] AnonymousRoutes =
     [
         "/account/login",
+        "/account/login/2fa",
         "/account/register",
         "/setup",
         "/error",

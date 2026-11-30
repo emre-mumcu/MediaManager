@@ -198,4 +198,64 @@
   <data name="Invitations.Revoked" xml:space="preserve">
     <value>Invitation revoked.</value>
   </data>
+  <data name="Users.Column.TwoFactor" xml:space="preserve">
+    <value>2FA</value>
+  </data>
+  <data name="Users.TwoFactor.On" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="Users.TwoFactor.Off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Security.Title" xml:space="preserve">
+    <value>Security</value>
+  </data>
+  <data name="Security.RequireAdminTwoFactor" xml:space="preserve">
+    <value>Require two-step verification for administrators</value>
+  </data>
+  <data name="Security.RequireAdminTwoFactorHelp" xml:space="preserve">
+    <value>When on, super administrators and administrators without two-step verification are sent to the setup page after sign-in.</value>
+  </data>
+  <data name="Security.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Security.Saved" xml:space="preserve">
+    <value>Security setting saved.</value>
+  </data>
+  <data name="Edit.TwoFactor.Title" xml:space="preserve">
+    <value>Two-step verification</value>
+  </data>
+  <data name="Edit.TwoFactor.On" xml:space="preserve">
+    <value>On: the user enters an authenticator code at sign-in.</value>
+  </data>
+  <data name="Edit.TwoFactor.Off" xml:space="preserve">
+    <value>Off.</value>
+  </data>
+  <data name="Edit.TwoFactor.Reset" xml:space="preserve">
+    <value>Reset 2FA</value>
+  </data>
+  <data name="Edit.TwoFactor.ResetHelp" xml:space="preserve">
+    <value>For a user who lost their phone: the key and recovery codes are deleted and their sessions end.</value>
+  </data>
+  <data name="Edit.TwoFactor.Done" xml:space="preserve">
+    <value>Two-step verification was reset.</value>
+  </data>
+  <data name="Edit.Delete.Title" xml:space="preserve">
+    <value>Delete account</value>
+  </data>
+  <data name="Edit.Delete.Text" xml:space="preserve">
+    <value>The account, its sessions, watch history and library access are deleted permanently. Media files are not touched. This cannot be undone.</value>
+  </data>
+  <data name="Edit.Delete.Confirm" xml:space="preserve">
+    <value>I want to delete this account permanently</value>
+  </data>
+  <data name="Edit.Delete.Submit" xml:space="preserve">
+    <value>Delete account</value>
+  </data>
+  <data name="Edit.Delete.NotConfirmed" xml:space="preserve">
+    <value>Tick the confirmation box to delete.</value>
+  </data>
+  <data name="Users.Deleted" xml:space="preserve">
+    <value>The account was deleted.</value>
+  </data>
 </root>

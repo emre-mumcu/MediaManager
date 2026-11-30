@@ -15,4 +15,13 @@ public static class AuditActions
     public const string InvitationCreated = "invitation.created";
     public const string InvitationRevoked = "invitation.revoked";
     public const string InvitationRedeemed = "invitation.redeemed";
+    public const string TwoFactorEnabled = "auth.2fa.enabled";
+    public const string TwoFactorDisabled = "auth.2fa.disabled";
+    public const string RecoveryCodesRegenerated = "auth.2fa.recovery_codes";
+    public const string TrustedDevicesForgotten = "auth.2fa.trusted_devices_forgotten";
+    public const string Reauthenticated = "auth.reauthenticated";
+    public const string ReauthenticationFailed = "auth.reauth.failed";
+    public const string UserTwoFactorReset = "user.2fa.reset";
+    public const string UserDeleted = "user.deleted";
+    public const string SecuritySettingsChanged = "settings.security.changed";
 }

@@ -23,10 +23,13 @@ internal static class IdentitySetup
             .AddEntityFrameworkStores<MediaDbContext>()
             .AddUserStore<ProtectedUserStore>()
             .AddSignInManager<ApplicationSignInManager>()
+            .AddTokenProvider<AuthenticatorTokenProvider<ApplicationUser>>(TokenOptions.DefaultAuthenticatorProvider)
             .AddClaimsPrincipalFactory<ApplicationClaimsPrincipalFactory>();
 
         services.AddSingleton<ILookupNormalizer, TurkishLookupNormalizer>();
         services.AddScoped<ISignInService, SignInService>();
+        services.AddScoped<ITwoFactorAccounts, TwoFactorAccounts>();
+        services.AddSingleton<IQrCodes, QrCodes>();
         return services;
     }
 

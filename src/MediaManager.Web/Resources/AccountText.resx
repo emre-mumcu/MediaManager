@@ -15,9 +15,6 @@
   <data name="Login.Failed" xml:space="preserve">
     <value>Kullanıcı adı veya parola hatalı.</value>
   </data>
-  <data name="Login.Incomplete" xml:space="preserve">
-    <value>Giriş tamamlanamadı. Yöneticinize başvurun.</value>
-  </data>
   <data name="Login.LockedOut" xml:space="preserve">
     <value>Çok fazla hatalı deneme yapıldı. Hesap {0} dakika süreyle kilitlendi.</value>
   </data>
@@ -137,5 +134,128 @@
   </data>
   <data name="Register.SignIn" xml:space="preserve">
     <value>Giriş yap</value>
+  </data>
+  <data name="Login.TwoFactor.Title" xml:space="preserve">
+    <value>İki adımlı doğrulama</value>
+  </data>
+  <data name="Login.TwoFactor.Intro" xml:space="preserve">
+    <value>Authenticator uygulamanızdaki 6 haneli kodu girin.</value>
+  </data>
+  <data name="Login.TwoFactor.Code" xml:space="preserve">
+    <value>Doğrulama kodu</value>
+  </data>
+  <data name="Login.TwoFactor.UseRecovery" xml:space="preserve">
+    <value>Bu bir kurtarma kodu</value>
+  </data>
+  <data name="Login.TwoFactor.RememberDevice" xml:space="preserve">
+    <value>Bu cihazı 30 gün hatırla</value>
+  </data>
+  <data name="Login.TwoFactor.Submit" xml:space="preserve">
+    <value>Doğrula</value>
+  </data>
+  <data name="Login.TwoFactor.Failed" xml:space="preserve">
+    <value>Kod hatalı. Yeniden deneyin.</value>
+  </data>
+  <data name="Login.TwoFactor.Expired" xml:space="preserve">
+    <value>Giriş süresi doldu. Kullanıcı adı ve parolanızla yeniden giriş yapın.</value>
+  </data>
+  <data name="Login.TwoFactor.Back" xml:space="preserve">
+    <value>Girişe dön</value>
+  </data>
+  <data name="Reauth.Title" xml:space="preserve">
+    <value>Kimliğinizi doğrulayın</value>
+  </data>
+  <data name="Reauth.Intro" xml:space="preserve">
+    <value>Bu işlem için parolanızı yeniden girmeniz gerekiyor.</value>
+  </data>
+  <data name="Reauth.Password" xml:space="preserve">
+    <value>Parola</value>
+  </data>
+  <data name="Reauth.Code" xml:space="preserve">
+    <value>Doğrulama kodu (authenticator)</value>
+  </data>
+  <data name="Reauth.Submit" xml:space="preserve">
+    <value>Devam et</value>
+  </data>
+  <data name="Reauth.Failed" xml:space="preserve">
+    <value>Parola veya kod hatalı.</value>
+  </data>
+  <data name="TwoFactor.Title" xml:space="preserve">
+    <value>İki adımlı doğrulama</value>
+  </data>
+  <data name="TwoFactor.Intro" xml:space="preserve">
+    <value>Girişte parolanıza ek olarak authenticator uygulamanızdaki kod istenir. Kodlar telefonunuzda, internet bağlantısı olmadan üretilir.</value>
+  </data>
+  <data name="TwoFactor.Required" xml:space="preserve">
+    <value>Yönetici hesapları için iki adımlı doğrulama zorunlu. Devam etmek için kurun.</value>
+  </data>
+  <data name="TwoFactor.Status" xml:space="preserve">
+    <value>Durum: {0}</value>
+  </data>
+  <data name="TwoFactor.On" xml:space="preserve">
+    <value>Açık</value>
+  </data>
+  <data name="TwoFactor.Off" xml:space="preserve">
+    <value>Kapalı</value>
+  </data>
+  <data name="TwoFactor.Setup.Scan" xml:space="preserve">
+    <value>Authenticator uygulamasıyla (ör. Google veya Microsoft Authenticator) QR kodunu tarayın ya da anahtarı elle girin.</value>
+  </data>
+  <data name="TwoFactor.Setup.QrLabel" xml:space="preserve">
+    <value>Authenticator için QR kodu</value>
+  </data>
+  <data name="TwoFactor.Setup.Key" xml:space="preserve">
+    <value>Anahtar</value>
+  </data>
+  <data name="TwoFactor.Setup.Code" xml:space="preserve">
+    <value>Uygulamanın gösterdiği 6 haneli kod</value>
+  </data>
+  <data name="TwoFactor.Setup.Submit" xml:space="preserve">
+    <value>Etkinleştir</value>
+  </data>
+  <data name="TwoFactor.Setup.Failed" xml:space="preserve">
+    <value>Kod doğrulanamadı. Telefonunuzun saatinin doğru olduğundan emin olun ve yeniden deneyin.</value>
+  </data>
+  <data name="TwoFactor.Enabled" xml:space="preserve">
+    <value>İki adımlı doğrulama açıldı.</value>
+  </data>
+  <data name="TwoFactor.RecoveryCodes.Title" xml:space="preserve">
+    <value>Kurtarma kodları</value>
+  </data>
+  <data name="TwoFactor.RecoveryCodes.Text" xml:space="preserve">
+    <value>Bu kodları güvenli bir yere yazın. Her biri bir kez kullanılabilir ve yalnızca şimdi gösterilir. Telefonunuzu kaybederseniz bu kodlarla giriş yapabilirsiniz.</value>
+  </data>
+  <data name="TwoFactor.RecoveryCodes.Left" xml:space="preserve">
+    <value>Kalan kurtarma kodu: {0}</value>
+  </data>
+  <data name="TwoFactor.RecoveryCodes.Regenerate" xml:space="preserve">
+    <value>Yeni kurtarma kodları üret</value>
+  </data>
+  <data name="TwoFactor.RecoveryCodes.RegenerateHelp" xml:space="preserve">
+    <value>Eski kodlar geçersiz olur.</value>
+  </data>
+  <data name="TwoFactor.ForgetDevices" xml:space="preserve">
+    <value>Güvenilir cihazları unut</value>
+  </data>
+  <data name="TwoFactor.ForgetDevicesHelp" xml:space="preserve">
+    <value>Bütün cihazlarda bir sonraki girişte kod yeniden istenir; diğer oturumlarınız kapatılır.</value>
+  </data>
+  <data name="TwoFactor.DevicesForgotten" xml:space="preserve">
+    <value>Güvenilir cihazlar unutuldu.</value>
+  </data>
+  <data name="TwoFactor.Disable" xml:space="preserve">
+    <value>İki adımlı doğrulamayı kapat</value>
+  </data>
+  <data name="TwoFactor.DisableHelp" xml:space="preserve">
+    <value>Anahtar ve kurtarma kodları silinir; diğer oturumlarınız kapatılır.</value>
+  </data>
+  <data name="TwoFactor.Disabled" xml:space="preserve">
+    <value>İki adımlı doğrulama kapatıldı.</value>
+  </data>
+  <data name="UserMenu.TwoFactor" xml:space="preserve">
+    <value>İki adımlı doğrulama</value>
+  </data>
+  <data name="Sessions.NewDevice" xml:space="preserve">
+    <value>Yeni cihaz</value>
   </data>
 </root>

@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-30
 **Güncel faz:** Phase 5 — Identity & Security
-**Güncel adım:** İB 5.5 tamamlandı (commit onayı bekleniyor); sıradaki İB 5.6
+**Güncel adım:** İB 5.6 tamamlandı (commit onayı bekleniyor); sıradaki İB 5.7
 
 ---
 
@@ -478,8 +478,8 @@ Yok.
 | 5.3a | Giriş/çıkış, kimlik çerezi, varsayılan yetkilendirme politikası, kilitleme, giriş hız sınırı; `LocalDevelopmentUser` kaldırıldı ve verisi aktarılıyor; kullanıcı yabancı anahtarları | ✔ (47b6a50) |
 | 5.3b | `UserSession` + `UserDevice`, aktif oturumlar sayfası, parola değiştirme ve zorunlu parola değişikliği | ✔ (25c56c8) |
 | 5.4 | `MediaAccess` (AccessibleItems), kütüphane erişimi, ebeveyn filtresi, `Administrator` policy'si, endpoint tarama testi | ✔ (b2d2ee1) |
-| 5.5 | Kullanıcı yönetimi, davet kodları ve kayıt, FamilyAdmin kapsamı, admin tarafından parola sıfırlama | ✔ |
-| 5.6 | TOTP 2FA (QRCoder SVG), recovery code'lar, güvenilir cihaz, yeni cihaz bildirimi, yeniden kimlik doğrulama | ☐ |
+| 5.5 | Kullanıcı yönetimi, davet kodları ve kayıt, FamilyAdmin kapsamı, admin tarafından parola sıfırlama | ✔ (2d46e1d) |
+| 5.6 | TOTP 2FA (QRCoder SVG), recovery code'lar, güvenilir cihaz, yeni cihaz bildirimi, yeniden kimlik doğrulama, zorunlu 2FA ayarı, admin 2FA sıfırlama, kullanıcı silme | ✔ |
 | 5.7 | `reset-admin` CLI | ☐ |
 | 5.8 | HTTPS, yerel ağda dinleme, güvenlik başlıkları ve CSP, `X-MM-Request`; güvenlik dokümanları | ☐ |
 
@@ -662,6 +662,55 @@ Yok.
 - Mutasyon kontrolü: FamilyAdmin kütüphane süzgeci kaldırılınca test kırılıyor.
 - Test sonucu: 677 test; 676 başarılı, 1 atlandı; 0 uyarı. 2 ardışık tam çalıştırma yeşil.
 
+### İB 5.6 notları
+
+- **Kararlar (2026-11-30, kullanıcı):**
+  - İB tek parça yapıldı.
+  - Yeni cihaz bildirimi: kayıt şimdi yazılır, bildirim zili İB 9.3'te; "Oturumlarım"da son 30 günün yeni cihazları rozetli.
+  - "Yöneticiler için 2FA zorunlu" ayarı Phase 10'a kadar kullanıcılar sayfasında, yalnızca SuperAdmin'e görünür.
+  - Architecture §5.3–5.4'e işlendi.
+- Paket: **QRCoder 1.9.0** (MIT, Tur 2'de onaylı; Infrastructure). Dolaylı olarak System.Drawing.Common 6.0.0 (MIT) gelir; SVG üretiminde kullanılmaz. `Third-Party-Licenses.md`'ye işlendi.
+- Domain: `Notification`. Migration `P5_6_Notifications`; elle düzenlenmedi.
+- Application:
+  - `TwoFactorService`: kurulum (QR + 4'lü gruplanmış anahtar), etkinleştirme + 10 kurtarma kodu, kodları yenileme, kapatma, güvenilir cihazları unutma.
+  - `LoginService`: iki adımlı giriş, `ReauthenticateAsync`.
+  - `RecentAuthentication` (10 dk).
+  - `SecuritySettings` (zorunlu 2FA ayarı, önbellekli).
+  - `UserManagementService.ResetTwoFactorAsync` ve `DeleteAsync`.
+  - `SessionService`: yeni cihaz bildirimi ve `IsNewDevice`.
+  - Sözleşmeler: `ITwoFactorAccounts`, `IQrCodes`; `ISignInService` genişledi.
+- Infrastructure:
+  - `SignInService`: ikinci adım, güvenilir cihaz, yeniden kimlik doğrulama, `mm:auth_time`.
+  - `TwoFactorAccounts`, `QrCodes`; authenticator token provider.
+  - Claims factory `mm:2fa` ekler.
+- Web:
+  - Sayfalar: `/account/login/2fa` (oturumsuz, hız sınırlı), `/account/reauth`, `/account/two-factor`.
+  - `RequireTwoFactorMiddleware`; `Reauthentication` kapısı (parola, 2FA, silme).
+  - 2FA çerezleri `__Host-` önekli, HttpOnly, Secure, SameSite=Strict.
+  - Kullanıcılar sayfasında 2FA sütunu ve güvenlik ayarı; düzenleme sayfasında 2FA sıfırlama ve hesap silme (onay kutusu + yeniden kimlik doğrulama).
+  - Menüde "İki adımlı doğrulama"; `.mm-qr` ve `.mm-recovery-codes` tema sınıfları; yeni metinler (tr/en/de). Kullanılmayan `Login.Incomplete` metni kaldırıldı.
+- **Bulunan ve düzeltilen hatalar:**
+  - "Güvenilir cihazları unut" yalnızca stamp'i yeniliyordu. Identity güvenilir cihaz çerezini dakikada bir denetlediği için bu tarayıcı güvenilir kalıyordu; artık bu tarayıcının çerezi hemen siliniyor (testle bulundu).
+  - Silme sonrası `?deleted=1` bağlantısı bool olarak çözülemeyip 500 veriyordu; parametre artık metin olarak okunuyor.
+- **Kapsam dışı (bilinçli):**
+  - Kullanıcının kendi hesabını silmesi ve kişisel veri dışa aktarımı (P0 §5) profil sayfasıyla birlikte gelecek; burada yalnızca yönetici silmesi var.
+  - TOTP kodunun aynı pencerede tekrar kullanımı engellenmiyor (Identity varsayılanı); kilitleme ve hız sınırı var.
+- Phase 5 kabul kriterleri:
+  - 2: authenticator anahtarı şifreli, kurtarma kodları hash'li (İB 5.1 testleri + bu İB'deki kullanım testleri).
+  - 6: 5 hatalı 2FA kodu kilitleme; hız sınırı 2FA ve yeniden doğrulama formlarını da kapsıyor.
+  - **3 (gerçek telefonla QR kurulumu) kullanıcı testi bekliyor.**
+- Gerçek tarayıcı (headless Edge, Development):
+  - Kurulum → giriş → 2FA sayfası (QR ve anahtar) → script'te hesaplanan TOTP ile etkinleştirme (10 kurtarma kodu) → çıkış.
+  - Giriş → `/account/login/2fa` → TOTP → ana sayfa; kullanıcılar listesinde 2FA "Açık".
+- Mutasyon kontrolü: yeniden kimlik doğrulama kapısı devre dışı bırakılınca iki test kırılıyor.
+- Yeni testler (+27):
+  - Domain: `NotificationTests` (2).
+  - Application: `TwoFactorRulesTests`, `SessionServiceTests` (+2).
+  - Infrastructure: `TwoFactorAccountsTests` (4).
+  - Web: `TwoFactorTests` (8).
+  - Test yardımcısı `Totp` (RFC 6238).
+- Test sonucu: 704 test; 703 başarılı, 1 atlandı; 0 uyarı. 2 ardışık tam çalıştırma yeşil.
+
 ## Sıradaki adım
 
-İB 5.6: TOTP 2FA (QRCoder SVG; paket ve lisans kontrolü, onay gerekir), recovery code'lar, güvenilir cihaz, yeni cihaz bildirimi, admin için zorunlu 2FA ayarı (varsayılan kapalı), yeniden kimlik doğrulama policy'si, admin tarafından 2FA sıfırlama ve kullanıcı silme.
+İB 5.7: `reset-admin` CLI (Architecture §5.7): web host'u başlatmayan minimal host, Windows yönetici yetkisi denetimi (çıkış kodu 2), geçici parola, 2FA ve kilit sıfırlama, oturumları kapatma, denetim kaydı, `--list`; `docs/Installation.md` "Yönetici hesabı kurtarma" bölümü.

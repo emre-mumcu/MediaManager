@@ -86,17 +86,13 @@
                     PreferenceCookies.Write(HttpContext, TimeProvider, AuthenticationSetup.DeviceCookieName, device.ToString("N"));
                 }
 
-                // Kullanıcının dil tercihi bu tarayıcının dil çerezine yazılır (kültür sırası: kullanıcı → çerez → sunucu).
-                if (HttpContext is not null && AppCultures.Find(attempt.PreferredCulture) is { } culture)
-                {
-                    PreferenceCookies.Write(
-                        HttpContext,
-                        TimeProvider,
-                        CookieRequestCultureProvider.DefaultCookieName,
-                        CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(culture)));
-                }
-
+                WriteCultureCookie(attempt.PreferredCulture);
                 Navigation.NavigateTo(SafeReturnUrl);
+                return;
+            case SignInOutcome.RequiresTwoFactor:
+                // Parola doğru; ikinci adım ayrı sayfada (bekleyen giriş kısa ömürlü çerezde).
+                WriteCultureCookie(attempt.PreferredCulture);
+                Navigation.NavigateTo($"{AuthenticationSetup.TwoFactorLoginPath.TrimStart('/')}?ReturnUrl={Uri.EscapeDataString(SafeReturnUrl)}");
                 return;
             case SignInOutcome.LockedOut:
                 _error = T["Login.LockedOut", AccountLimits.LockoutMinutes];
@@ -104,13 +100,22 @@
             case SignInOutcome.NotAllowed:
                 _error = T["Login.NotAllowed"];
                 break;
-            case SignInOutcome.RequiresTwoFactor:
-                // İkinci adım (TOTP) İB 5.6'da eklenir; o zamana kadar 2FA etkinleştirilemediği için bu durum oluşmaz.
-                _error = T["Login.Incomplete"];
-                break;
             default:
                 _error = T["Login.Failed"];
                 break;
+        }
+    }
+
+    /// <summary>Kullanıcının dil tercihi bu tarayıcının dil çerezine yazılır (kültür sırası: kullanıcı → çerez → sunucu).</summary>
+    private void WriteCultureCookie(string? preferredCulture)
+    {
+        if (HttpContext is not null && AppCultures.Find(preferredCulture) is { } culture)
+        {
+            PreferenceCookies.Write(
+                HttpContext,
+                TimeProvider,
+                CookieRequestCultureProvider.DefaultCookieName,
+                CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(culture)));
         }
     }
 

@@ -15,9 +15,6 @@
   <data name="Login.Failed" xml:space="preserve">
     <value>Benutzername oder Passwort ist falsch.</value>
   </data>
-  <data name="Login.Incomplete" xml:space="preserve">
-    <value>Die Anmeldung konnte nicht abgeschlossen werden. Wenden Sie sich an Ihren Administrator.</value>
-  </data>
   <data name="Login.LockedOut" xml:space="preserve">
     <value>Zu viele Fehlversuche. Das Konto ist für {0} Minuten gesperrt.</value>
   </data>
@@ -137,5 +134,128 @@
   </data>
   <data name="Register.SignIn" xml:space="preserve">
     <value>Anmelden</value>
+  </data>
+  <data name="Login.TwoFactor.Title" xml:space="preserve">
+    <value>Zweistufige Bestätigung</value>
+  </data>
+  <data name="Login.TwoFactor.Intro" xml:space="preserve">
+    <value>Geben Sie den 6-stelligen Code aus Ihrer Authenticator-App ein.</value>
+  </data>
+  <data name="Login.TwoFactor.Code" xml:space="preserve">
+    <value>Bestätigungscode</value>
+  </data>
+  <data name="Login.TwoFactor.UseRecovery" xml:space="preserve">
+    <value>Dies ist ein Wiederherstellungscode</value>
+  </data>
+  <data name="Login.TwoFactor.RememberDevice" xml:space="preserve">
+    <value>Dieses Gerät 30 Tage lang merken</value>
+  </data>
+  <data name="Login.TwoFactor.Submit" xml:space="preserve">
+    <value>Bestätigen</value>
+  </data>
+  <data name="Login.TwoFactor.Failed" xml:space="preserve">
+    <value>Der Code ist falsch. Versuchen Sie es erneut.</value>
+  </data>
+  <data name="Login.TwoFactor.Expired" xml:space="preserve">
+    <value>Die Anmeldung ist abgelaufen. Melden Sie sich erneut mit Benutzername und Passwort an.</value>
+  </data>
+  <data name="Login.TwoFactor.Back" xml:space="preserve">
+    <value>Zurück zur Anmeldung</value>
+  </data>
+  <data name="Reauth.Title" xml:space="preserve">
+    <value>Bestätigen Sie Ihre Identität</value>
+  </data>
+  <data name="Reauth.Intro" xml:space="preserve">
+    <value>Für diese Aktion müssen Sie Ihr Passwort erneut eingeben.</value>
+  </data>
+  <data name="Reauth.Password" xml:space="preserve">
+    <value>Passwort</value>
+  </data>
+  <data name="Reauth.Code" xml:space="preserve">
+    <value>Bestätigungscode (Authenticator)</value>
+  </data>
+  <data name="Reauth.Submit" xml:space="preserve">
+    <value>Weiter</value>
+  </data>
+  <data name="Reauth.Failed" xml:space="preserve">
+    <value>Passwort oder Code ist falsch.</value>
+  </data>
+  <data name="TwoFactor.Title" xml:space="preserve">
+    <value>Zweistufige Bestätigung</value>
+  </data>
+  <data name="TwoFactor.Intro" xml:space="preserve">
+    <value>Bei der Anmeldung geben Sie zusätzlich zum Passwort einen Code aus Ihrer Authenticator-App ein. Die Codes werden ohne Internetverbindung auf Ihrem Telefon erzeugt.</value>
+  </data>
+  <data name="TwoFactor.Required" xml:space="preserve">
+    <value>Für Administratorkonten ist die zweistufige Bestätigung Pflicht. Richten Sie sie ein, um fortzufahren.</value>
+  </data>
+  <data name="TwoFactor.Status" xml:space="preserve">
+    <value>Status: {0}</value>
+  </data>
+  <data name="TwoFactor.On" xml:space="preserve">
+    <value>Ein</value>
+  </data>
+  <data name="TwoFactor.Off" xml:space="preserve">
+    <value>Aus</value>
+  </data>
+  <data name="TwoFactor.Setup.Scan" xml:space="preserve">
+    <value>Scannen Sie den QR-Code mit einer Authenticator-App (z. B. Google oder Microsoft Authenticator) oder geben Sie den Schlüssel manuell ein.</value>
+  </data>
+  <data name="TwoFactor.Setup.QrLabel" xml:space="preserve">
+    <value>QR-Code für den Authenticator</value>
+  </data>
+  <data name="TwoFactor.Setup.Key" xml:space="preserve">
+    <value>Schlüssel</value>
+  </data>
+  <data name="TwoFactor.Setup.Code" xml:space="preserve">
+    <value>Der 6-stellige Code aus der App</value>
+  </data>
+  <data name="TwoFactor.Setup.Submit" xml:space="preserve">
+    <value>Aktivieren</value>
+  </data>
+  <data name="TwoFactor.Setup.Failed" xml:space="preserve">
+    <value>Der Code konnte nicht bestätigt werden. Prüfen Sie die Uhrzeit Ihres Telefons und versuchen Sie es erneut.</value>
+  </data>
+  <data name="TwoFactor.Enabled" xml:space="preserve">
+    <value>Die zweistufige Bestätigung ist aktiviert.</value>
+  </data>
+  <data name="TwoFactor.RecoveryCodes.Title" xml:space="preserve">
+    <value>Wiederherstellungscodes</value>
+  </data>
+  <data name="TwoFactor.RecoveryCodes.Text" xml:space="preserve">
+    <value>Notieren Sie diese Codes an einem sicheren Ort. Jeder ist einmal verwendbar und sie werden nur jetzt angezeigt. Wenn Sie Ihr Telefon verlieren, können Sie sich mit diesen Codes anmelden.</value>
+  </data>
+  <data name="TwoFactor.RecoveryCodes.Left" xml:space="preserve">
+    <value>Verbleibende Wiederherstellungscodes: {0}</value>
+  </data>
+  <data name="TwoFactor.RecoveryCodes.Regenerate" xml:space="preserve">
+    <value>Neue Wiederherstellungscodes erzeugen</value>
+  </data>
+  <data name="TwoFactor.RecoveryCodes.RegenerateHelp" xml:space="preserve">
+    <value>Die alten Codes werden ungültig.</value>
+  </data>
+  <data name="TwoFactor.ForgetDevices" xml:space="preserve">
+    <value>Vertrauenswürdige Geräte vergessen</value>
+  </data>
+  <data name="TwoFactor.ForgetDevicesHelp" xml:space="preserve">
+    <value>Alle Geräte fragen bei der nächsten Anmeldung wieder nach einem Code; Ihre anderen Sitzungen werden beendet.</value>
+  </data>
+  <data name="TwoFactor.DevicesForgotten" xml:space="preserve">
+    <value>Vertrauenswürdige Geräte vergessen.</value>
+  </data>
+  <data name="TwoFactor.Disable" xml:space="preserve">
+    <value>Zweistufige Bestätigung deaktivieren</value>
+  </data>
+  <data name="TwoFactor.DisableHelp" xml:space="preserve">
+    <value>Schlüssel und Wiederherstellungscodes werden gelöscht; Ihre anderen Sitzungen werden beendet.</value>
+  </data>
+  <data name="TwoFactor.Disabled" xml:space="preserve">
+    <value>Die zweistufige Bestätigung ist deaktiviert.</value>
+  </data>
+  <data name="UserMenu.TwoFactor" xml:space="preserve">
+    <value>Zweistufige Bestätigung</value>
+  </data>
+  <data name="Sessions.NewDevice" xml:space="preserve">
+    <value>Neues Gerät</value>
   </data>
 </root>

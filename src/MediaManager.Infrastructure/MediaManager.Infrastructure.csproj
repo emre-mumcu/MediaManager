@@ -19,6 +19,7 @@
     <!-- Identity EF Core store (ADR-0013); ProtectedUserStore bunun üzerine kurulur. -->
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
     <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="QRCoder" />
     <!-- Yalnızca migration üretimi için (dotnet ef); yayına girmez. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
   </ItemGroup>

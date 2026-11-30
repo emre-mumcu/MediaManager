@@ -5,11 +5,13 @@
 @using MediaManager.Web.Security
 @inject UserManagementService Users
 @inject NavigationManager Navigation
+@inject TimeProvider TimeProvider
 @inject IStringLocalizer<UsersText> T
 @inject IStringLocalizer<EnumText> E
 
 @* Kullanıcı düzenleme ve parola sıfırlama (P0 §5, Architecture §5.5). Yönetilemeyen hesap 404'tür. Pasifleştirme ve
-   parola sıfırlama kullanıcının bütün oturumlarını hemen kapatır. Silme, yeniden kimlik doğrulamayla İB 5.6'da gelir. *@
+   parola sıfırlama kullanıcının bütün oturumlarını hemen kapatır. 2FA sıfırlama telefonunu kaybeden kullanıcı içindir.
+   Hesap silme yeniden kimlik doğrulama ister (Architecture §5.4) ve onay kutusuyla yapılır. *@
 @if (_editor is null)
 {
     return;
@@ -80,19 +82,52 @@
                 </form>
             </div>
         </section>
+        <section class="card mt-4" aria-labelledby="two-factor-heading">
+            <div class="card-body">
+                <h2 id="two-factor-heading" class="h5 card-title">@T["Edit.TwoFactor.Title"]</h2>
+                <p class="text-body-secondary">@(_editor.User.TwoFactorEnabled ? T["Edit.TwoFactor.On"] : T["Edit.TwoFactor.Off"])</p>
+                @if (_editor.User.TwoFactorEnabled)
+                {
+                    <form method="post" @formname="reset-2fa" @onsubmit="ResetTwoFactorAsync" data-enhance>
+                        <AntiforgeryToken />
+                        <button type="submit" class="btn btn-outline-primary">@T["Edit.TwoFactor.Reset"]</button>
+                        <div class="form-text">@T["Edit.TwoFactor.ResetHelp"]</div>
+                    </form>
+                }
+            </div>
+        </section>
+        <section class="card mt-4 border-danger-subtle" aria-labelledby="delete-heading">
+            <div class="card-body">
+                <h2 id="delete-heading" class="h5 card-title">@T["Edit.Delete.Title"]</h2>
+                <p class="text-body-secondary">@T["Edit.Delete.Text"]</p>
+                @if (_deleteNotConfirmed)
+                {
+                    <div class="alert alert-danger" role="alert">@T["Edit.Delete.NotConfirmed"]</div>
+                }
+                <form method="post" @formname="delete-user" @onsubmit="DeleteAsync" data-enhance>
+                    <AntiforgeryToken />
+                    <div class="form-check mb-3">
+                        <input id="delete-confirm" class="form-check-input" type="checkbox" name="ConfirmDelete" value="true" />
+                        <label class="form-check-label" for="delete-confirm">@T["Edit.Delete.Confirm"]</label>
+                    </div>
+                    <button type="submit" class="btn btn-outline-danger">@T["Edit.Delete.Submit"]</button>
+                </form>
+            </div>
+        </section>
     </div>
 </div>
 
-@if (_saved)
+@if (_notice is not null)
 {
-    <Toast Message="@T["Edit.Saved"]" Variant="ToastVariant.Success" />
+    <Toast Message="@_notice" Variant="ToastVariant.Success" />
 }
 
 @code {
     private UserEditor? _editor;
     private IReadOnlyList<AccountError> _errors = [];
     private string? _password;
-    private bool _saved;
+    private string? _notice;
+    private bool _deleteNotConfirmed;
 
     [Parameter]
     public Guid Id { get; set; }
@@ -102,6 +137,9 @@
 
     [SupplyParameterFromForm(FormName = "update-user")]
     private EditUserForm Form { get; set; } = null!;
+
+    [SupplyParameterFromForm(FormName = "delete-user")]
+    private bool ConfirmDelete { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
@@ -150,7 +188,7 @@
             Ip,
             CancellationToken.None);
         _errors = result.Errors;
-        _saved = result.Succeeded;
+        _notice = result.Succeeded ? T["Edit.Saved"].Value : null;
         await LoadAsync(keepPostedForm: !result.Succeeded);
     }
 
@@ -159,6 +197,41 @@
         var result = await Users.ResetPasswordAsync(Id, Ip, CancellationToken.None);
         _errors = result.Errors;
         _password = result.TemporaryPassword;
+        await LoadAsync(keepPostedForm: false);
+    }
+
+    private async Task ResetTwoFactorAsync()
+    {
+        var result = await Users.ResetTwoFactorAsync(Id, Ip, CancellationToken.None);
+        _errors = result.Errors;
+        _notice = result.Succeeded ? T["Edit.TwoFactor.Done"].Value : null;
+        await LoadAsync(keepPostedForm: false);
+    }
+
+    /// <summary>Silme yeniden kimlik doğrulama ister; doğrulamadan sonra kullanıcı bu sayfaya döner ve yeniden onaylar.</summary>
+    private async Task DeleteAsync()
+    {
+        if (!Reauthentication.Require(HttpContext, Navigation, TimeProvider))
+        {
+            return;
+        }
+
+        if (!ConfirmDelete)
+        {
+            _notice = null;
+            _deleteNotConfirmed = true;
+            await LoadAsync(keepPostedForm: false);
+            return;
+        }
+
+        var result = await Users.DeleteAsync(Id, Ip, CancellationToken.None);
+        if (result.Succeeded)
+        {
+            Navigation.NavigateTo("admin/users?deleted=true");
+            return;
+        }
+
+        _errors = result.Errors;
         await LoadAsync(keepPostedForm: false);
     }
 

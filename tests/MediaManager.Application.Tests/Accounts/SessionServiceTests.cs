@@ -1,4 +1,5 @@
 using MediaManager.Application.Accounts;
+using MediaManager.Domain.Operations;
 using MediaManager.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
@@ -31,6 +32,50 @@ public sealed class SessionServiceTests
         await using var context = database.CreateContext();
         Assert.Equal("Edge · Windows", (await context.UserDevices.SingleAsync(d => d.Id == device, Ct)).Name);
         Assert.Equal(3, await context.UserSessions.CountAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Sign_in_from_a_new_device_notifies_the_user_but_the_first_sign_in_does_not()
+    {
+        using var database = await TestDatabase.CreateAsync();
+        var alice = await database.CreateUserAsync();
+        var clock = new FixedTimeProvider(DateTimeOffset.UtcNow);
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+
+        var (_, laptop) = await StartAsync(database, cache, clock, alice, new ClientInfo("192.168.1.5", EdgeOnWindows, null));
+        await StartAsync(database, cache, clock, alice, new ClientInfo("192.168.1.5", EdgeOnWindows, laptop)); // aynı cihaz
+        await using (var context = database.CreateContext())
+        {
+            Assert.Equal(0, await context.Notifications.CountAsync(Ct));
+        }
+
+        await StartAsync(database, cache, clock, alice, new ClientInfo("192.168.1.9", "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0", null));
+
+        await using var check = database.CreateContext();
+        var notification = await check.Notifications.SingleAsync(Ct);
+        Assert.Equal((alice, NotificationType.NewDeviceSignIn, SessionService.NewDeviceMessageKey), (notification.UserId, notification.Type, notification.MessageKey));
+        Assert.Equal("[\"Firefox \\u00B7 Linux\",\"192.168.1.9\"]", notification.ArgsJson);
+        Assert.Null(notification.ReadAt);
+    }
+
+    [Fact]
+    public async Task Devices_first_seen_recently_are_marked_new_in_the_session_list()
+    {
+        using var database = await TestDatabase.CreateAsync();
+        var alice = await database.CreateUserAsync();
+        var clock = new FixedTimeProvider(DateTimeOffset.UtcNow);
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var (old, oldDevice) = await StartAsync(database, cache, clock, alice, new ClientInfo(null, EdgeOnWindows, null));
+
+        clock.Now = clock.Now + SessionService.NewDeviceWindow + TimeSpan.FromDays(1);
+        var (current, _) = await StartAsync(database, cache, clock, alice, new ClientInfo(null, EdgeOnWindows, oldDevice));
+        var (fresh, _) = await StartAsync(database, cache, clock, alice, new ClientInfo(null, EdgeOnWindows, null));
+
+        await using var context = database.CreateContext();
+        var list = await new SessionService(context, cache, clock).ListAsync(alice, current, Ct);
+        Assert.False(list.Single(s => s.Id == current).IsNewDevice);
+        Assert.True(list.Single(s => s.Id == fresh).IsNewDevice);
+        Assert.DoesNotContain(list, s => s.Id == old); // 30 günlük oturum süresi doldu
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using MediaManager.Application.Abstractions;
 using MediaManager.Application.Audit;
 using MediaManager.Domain.Accounts;
@@ -10,8 +11,11 @@ namespace MediaManager.Application.Accounts;
 /// <summary>Girişin yapıldığı istemci: IP, tarayıcı ve (varsa) kalıcı cihaz çerezindeki kimlik.</summary>
 public sealed record ClientInfo(string? IpAddress, string? UserAgent, Guid? DeviceId);
 
-/// <summary>Aktif oturumlar sayfasındaki satır.</summary>
-public sealed record SessionInfo(Guid Id, string DeviceName, string? IpAddress, DateTime CreatedAt, DateTime LastSeenAt, bool IsCurrent);
+/// <summary>
+/// Aktif oturumlar sayfasındaki satır. <c>IsNewDevice</c>: cihaz son <see cref="SessionService.NewDeviceWindow"/> içinde ilk kez
+/// görüldü.
+/// </summary>
+public sealed record SessionInfo(Guid Id, string DeviceName, string? IpAddress, DateTime CreatedAt, DateTime LastSeenAt, bool IsCurrent, bool IsNewDevice);
 
 /// <summary>
 /// Sunucu tarafı oturumlar (ADR-0014, Architecture §5.2). Kimlik çerezindeki oturum kimliği her istekte doğrulanır; sonuç
@@ -22,7 +26,16 @@ public sealed class SessionService(IMediaDbContext db, IMemoryCache cache, TimeP
 {
     public static readonly TimeSpan ValidationCacheDuration = TimeSpan.FromSeconds(60);
 
-    /// <summary>Girişte oturum açar; cihaz tanınıyorsa (aynı kullanıcının cihaz çerezi) ona bağlanır, yoksa yeni cihaz kaydedilir.</summary>
+    /// <summary>Oturumlar sayfasında "Yeni cihaz" rozeti bu süre içinde ilk kez görülen cihazlara gösterilir.</summary>
+    public static readonly TimeSpan NewDeviceWindow = TimeSpan.FromDays(30);
+
+    /// <summary>Yeni cihaz bildiriminin kaynak anahtarı (UiText); bildirim zili İB 9.3'te.</summary>
+    public const string NewDeviceMessageKey = "Notification.NewDeviceSignIn";
+
+    /// <summary>
+    /// Girişte oturum açar; cihaz tanınıyorsa (aynı kullanıcının cihaz çerezi) ona bağlanır, yoksa yeni cihaz kaydedilir.
+    /// Kullanıcının daha önce başka cihazı varsa yeni cihaz için bildirim yazılır (Architecture §5.3); ilk giriş bildirilmez.
+    /// </summary>
     public async Task<(Guid SessionId, Guid DeviceId)> StartAsync(Guid userId, ClientInfo client, CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow().UtcDateTime;
@@ -32,6 +45,17 @@ public sealed class SessionService(IMediaDbContext db, IMemoryCache cache, TimeP
         if (device is null)
         {
             device = new UserDevice(userId, DeviceNames.FromUserAgent(client.UserAgent), now);
+            if (await db.UserDevices.AnyAsync(d => d.UserId == userId, cancellationToken))
+            {
+                db.Notifications.Add(Notification.Create(
+                    userId,
+                    NotificationType.NewDeviceSignIn,
+                    NewDeviceMessageKey,
+                    JsonSerializer.Serialize(new[] { device.Name, client.IpAddress ?? "?" }),
+                    "account/sessions",
+                    now));
+            }
+
             db.UserDevices.Add(device);
         }
         else
@@ -75,16 +99,17 @@ public sealed class SessionService(IMediaDbContext db, IMemoryCache cache, TimeP
         var deviceIds = sessions.Where(s => s.DeviceId is not null).Select(s => s.DeviceId!.Value).Distinct().ToList();
         var devices = await db.UserDevices.AsNoTracking()
             .Where(d => deviceIds.Contains(d.Id))
-            .ToDictionaryAsync(d => d.Id, d => d.Name, cancellationToken);
+            .ToDictionaryAsync(d => d.Id, cancellationToken);
 
         return sessions
             .Select(s => new SessionInfo(
                 s.Id,
-                s.DeviceId is { } deviceId && devices.TryGetValue(deviceId, out var name) ? name : "?",
+                s.DeviceId is { } deviceId && devices.TryGetValue(deviceId, out var device) ? device.Name : "?",
                 s.IpAddress,
                 s.CreatedAt,
                 s.LastSeenAt,
-                s.Id == currentSessionId))
+                s.Id == currentSessionId,
+                s.DeviceId is { } id && devices.TryGetValue(id, out var known) && now - known.FirstSeenAt < NewDeviceWindow))
             .OrderByDescending(s => s.IsCurrent)
             .ToList();
     }

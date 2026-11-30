@@ -58,6 +58,7 @@ try
     app.UseRouting();
     app.UseAuthentication();
     app.UseMiddleware<MustChangePasswordMiddleware>();
+    app.UseMiddleware<RequireTwoFactorMiddleware>();
     app.UseAuthorization();
     app.UseAntiforgery();
 

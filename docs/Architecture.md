@@ -243,13 +243,26 @@ MediaManager/
   - Recovery code'lar `IUserTwoFactorRecoveryCodeStore` metotları ezilerek (`ReplaceCodesAsync`, `RedeemCodeAsync`, `CountCodesAsync`) **SHA-256 hash** olarak saklanır. Kodlar yüksek entropili olduğu için tuzsuz SHA-256 yeterlidir. Kullanıcıya yalnızca üretildiği anda bir kez gösterilir.
 - QR kod: **QRCoder** ile sunucuda SVG olarak üretilir. `otpauth://` URI'sindeki issuer değeri yapılandırmadaki ürün adından gelir.
 - Etkinleştirme akışı: anahtar üretilir → QR ve manuel anahtar gösterilir → kullanıcı kodu doğrular → 2FA etkinleşir → 10 recovery code gösterilir.
+- **Uygulama (İB 5.6):**
+  - Giriş iki adımlıdır. Parola doğruysa ve tarayıcı güvenilir cihaz değilse bekleyen giriş 5 dakikalık `__Host-mm.2fa` çerezine yazılır; oturum ve kimlik çerezi ancak `/account/login/2fa` adımından sonra verilir.
+  - Güvenilir cihaz çerezi `__Host-mm.trusted` adını taşır, 30 gün geçerlidir ve security stamp'e bağlıdır.
+  - "Güvenilir cihazları unut" bu tarayıcının çerezini hemen siler; diğer tarayıcılar security stamp denetimiyle en geç 1 dakikada düşer.
+  - 2FA'yı etkinleştirme, kapatma ve cihazları unutma diğer oturumları kapatır.
+  - Admin 2FA sıfırlaması (`UserManagementService.ResetTwoFactorAsync`) anahtar ve kodları siler, kullanıcının bütün oturumlarını kapatır.
+  - Kod tekrar kullanımı (aynı 30 sn penceresinde) engellenmez (Identity varsayılanı); kilitleme ve hız sınırı deneme saldırısını sınırlar.
 - **Güvenilir cihaz:** Identity'nin `TwoFactorRememberMe` cookie'si (30 gün). "Güvenilir cihazları unut" işlemi security stamp'i yeniler.
-- **Yeni cihaz bildirimi:** Girişte cihaz parmak izi (user-agent ailesi + kalıcı cihaz cookie'si) `UserDevice` tablosunda yoksa uygulama içi bildirim oluşturulur.
-- Admin/SuperAdmin için 2FA zorunluluğu bir ayardır; **varsayılan kapalı** (kullanıcı kararı, 2026-11-29). Zorunluysa 2FA'sı olmayan admin girişten sonra 2FA kurulum sayfasına yönlendirilir.
+- **Yeni cihaz bildirimi:** Girişte cihaz parmak izi (user-agent ailesi + kalıcı cihaz cookie'si) `UserDevice` tablosunda yoksa uygulama içi bildirim oluşturulur. Kullanıcının ilk girişi bildirilmez. Bildirim zili İB 9.3'te gelir; o zamana kadar kayıtlar yazılır ve "Oturumlarım" sayfasında son 30 günde ilk kez görülen cihazlar "Yeni cihaz" rozeti taşır (kullanıcı kararı, 2026-11-30).
+- Admin/SuperAdmin için 2FA zorunluluğu bir ayardır; **varsayılan kapalı** (kullanıcı kararı, 2026-11-29). Zorunluysa 2FA'sı olmayan admin girişten sonra 2FA kurulum sayfasına yönlendirilir. Ayar (`Security.RequireAdminTwoFactor`) Phase 10'a kadar kullanıcılar sayfasında, yalnızca SuperAdmin'e görünür (kullanıcı kararı, 2026-11-30).
 
 ### 5.4 Hassas işlemlerde yeniden kimlik doğrulama
 
 Parola değişimi, 2FA değişimi, kullanıcı silme ve restore işlemleri bir policy ile korunur: oturumdaki `auth_time` son 10 dakika içinde değilse kullanıcı parolasını (ve 2FA kodunu) yeniden girer.
+
+**Uygulama (İB 5.6):**
+- Kimlik çerezi `mm:auth_time` claim'ini (Unix saniye) taşır. Girişte yazılır, yeniden kimlik doğrulamada yenilenir, security stamp yenilemesinde korunur.
+- Kural `RecentAuthentication`'dadır (10 dk, 1 dk saat payı). Parola, 2FA ayarları ve kullanıcı silme sayfaları ve işlemleri `OnInitialized`'da denetler ve `/account/reauth?ReturnUrl=...` sayfasına yönlendirir. Böylece görüntüleme ve form gönderimi birlikte korunur.
+- Policy yerine sayfa kapısı seçildi: Static SSR'de yetkisiz policy 403 döndürür, oysa burada kullanıcıyı doğrulama sayfasına götürüp geri döndürmek gerekir.
+- Hatalı parola ve kod kilitlemeye sayılır. Giriş, 2FA, yeniden kimlik doğrulama ve kayıt formları aynı hız sınırındadır.
 
 ### 5.5 Roller ve yetkilendirme
 

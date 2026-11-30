@@ -25,7 +25,8 @@ public sealed record UserListItem(
     bool IsActive,
     DateTime? LastLoginAt,
     string? ManagerName,
-    bool CanManage);
+    bool CanManage,
+    bool TwoFactorEnabled);
 
 public sealed record NamedOption(Guid Id, string Name);
 
@@ -82,6 +83,7 @@ public sealed record UserOperationResult(IReadOnlyList<AccountError> Errors, Gui
 public sealed class UserManagementService(
     IMediaDbContext db,
     IUserAccounts accounts,
+    ITwoFactorAccounts twoFactor,
     ICurrentUser currentUser,
     MediaAccess access,
     SessionService sessions,
@@ -109,7 +111,8 @@ public sealed class UserManagementService(
                 user.IsActive,
                 user.LastLoginAt,
                 user.ManagedByUserId is { } manager ? names.GetValueOrDefault(manager) : null,
-                UserManagementPolicy.CanManage(actor.Id, actor.Role, user)))
+                UserManagementPolicy.CanManage(actor.Id, actor.Role, user),
+                user.TwoFactorEnabled))
             .ToList();
     }
 
@@ -252,6 +255,45 @@ public sealed class UserManagementService(
         return new UserOperationResult([], userId, password);
     }
 
+    /// <summary>
+    /// Kullanıcının 2FA'sını sıfırlar (P0 §5: kurtarma yollarından biri): anahtar ve kurtarma kodları silinir, oturumları
+    /// kapatılır. Kullanıcı yeniden giriş yapınca 2FA'yı baştan kurabilir.
+    /// </summary>
+    public async Task<UserOperationResult> ResetTwoFactorAsync(Guid userId, string? ipAddress, CancellationToken cancellationToken)
+    {
+        if (await ManageableAsync(userId, cancellationToken) is not { } actor)
+        {
+            return UserOperationResult.Fail(AccountError.NotFound);
+        }
+
+        await twoFactor.DisableAsync(userId, cancellationToken);
+        await sessions.RevokeAllAsync(userId, actor.Id, ipAddress, cancellationToken);
+        db.AuditLog.Add(AuditEntry.Create(
+            AuditActor.User, AuditActions.UserTwoFactorReset, timeProvider.GetUtcNow().UtcDateTime, actor.Id, "User", userId.ToString(), ipAddress));
+        await db.SaveChangesAsync(cancellationToken);
+        return new UserOperationResult([], userId);
+    }
+
+    /// <summary>
+    /// Hesabı siler (P0 §5). Sayfa yeniden kimlik doğrulama ister (Architecture §5.4). Oturumlar, cihazlar, izleme verisi,
+    /// kütüphane erişimleri, bildirimler ve oluşturduğu davetler silinir; denetim kayıtları kalır (kullanıcı kimliği boşaltılır).
+    /// Kimse kendi hesabını buradan silemediği için en az bir SuperAdmin her zaman kalır.
+    /// </summary>
+    public async Task<UserOperationResult> DeleteAsync(Guid userId, string? ipAddress, CancellationToken cancellationToken)
+    {
+        if (await ManageableAsync(userId, cancellationToken) is not { } actor)
+        {
+            return UserOperationResult.Fail(AccountError.NotFound);
+        }
+
+        await accounts.DeleteAsync(userId, cancellationToken);
+        db.AuditLog.Add(AuditEntry.Create(
+            AuditActor.User, AuditActions.UserDeleted, timeProvider.GetUtcNow().UtcDateTime, actor.Id, "User", userId.ToString(), ipAddress));
+        await db.SaveChangesAsync(cancellationToken);
+        MediaAccess.Invalidate(cache, userId);
+        return new UserOperationResult([], userId);
+    }
+
     /// <summary>Geçerli kullanıcının atayabildiği kütüphaneler: yöneticiler için hepsi, FamilyAdmin için kendi erişimi.</summary>
     internal async Task<HashSet<Guid>> AssignableLibraryIdsAsync(CancellationToken cancellationToken) =>
         (await (await access.LibrariesAsync(cancellationToken)).Select(l => l.Id).ToListAsync(cancellationToken)).ToHashSet();
@@ -311,6 +353,14 @@ public sealed class UserManagementService(
         var ages = await db.ContentRatings.AsNoTracking().OrderBy(r => r.SortOrder).Select(r => r.MinAge).ToListAsync(cancellationToken);
         return new UserFormOptions(UserManagementPolicy.AssignableRoles(actor.Role), libraries, managers, ages);
     }
+
+    /// <summary>Hedef hesap varsa ve geçerli kullanıcı onu yönetebiliyorsa geçerli kullanıcı; aksi halde <see langword="null"/>.</summary>
+    private async Task<UserActor?> ManageableAsync(Guid userId, CancellationToken cancellationToken) =>
+        await ActorAsync(cancellationToken) is { } actor
+        && await accounts.FindAsync(userId, cancellationToken) is { } target
+        && UserManagementPolicy.CanManage(actor.Id, actor.Role, target)
+            ? actor
+            : null;
 
     /// <summary>Geçerli kullanıcı; yönetim yetkisi yoksa veya hesap pasifse <see langword="null"/>.</summary>
     internal async Task<UserActor?> ActorAsync(CancellationToken cancellationToken) =>

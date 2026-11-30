@@ -42,3 +42,26 @@
   background: var(--mm-surface-2);
   border-radius: 3px;
 }
+
+// 2FA kurulumu (İB 5.6): QR kodu her temada beyaz zemin üzerinde siyah kalır (tarayıcı uygulamaları açık zemini bekler).
+// SVG boyutu viewBox ile gelir; kutu boyutu buradan.
+.mm-qr {
+  width: 12rem;
+  aspect-ratio: 1;
+  padding: .5rem;
+  background: $white;
+  border-radius: var(--bs-border-radius);
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+// Kurtarma kodları: iki sütunlu, eşit genişlikte liste.
+.mm-recovery-codes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .25rem 1.5rem;
+}

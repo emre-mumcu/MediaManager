@@ -1,12 +1,15 @@
 @page "/admin/users"
 @attribute [Authorize(Policy = AuthenticationSetup.ManageUsersPolicy)]
+@using MediaManager.Application.Security
 @using MediaManager.Application.Users
 @using MediaManager.Web.Security
 @inject UserManagementService Users
+@inject SecuritySettings Settings
 @inject IStringLocalizer<UsersText> T
 
 @* Kullanıcı listesi (P0 §5, Architecture §5.5). FamilyAdmin yalnızca kendine bağlı hesapları görür; Admin süper
-   yöneticileri görür ama düzenleyemez. Kullanıcı kendi hesabını burada düzenleyemez (hesap menüsünü kullanır). *@
+   yöneticileri görür ama düzenleyemez. Kullanıcı kendi hesabını burada düzenleyemez (hesap menüsünü kullanır). Yalnızca
+   SuperAdmin "yöneticiler için 2FA zorunlu" ayarını görür (Phase 10'da sunucu ayarlarına taşınır). *@
 <PageTitle>@T["Users.Title"]</PageTitle>
 
 <div class="d-flex flex-wrap align-items-end gap-3 mb-4">
@@ -36,6 +39,7 @@ else
                     <th scope="col">@T["Users.Column.Role"]</th>
                     <th scope="col">@T["Users.Column.Manager"]</th>
                     <th scope="col">@T["Users.Column.Status"]</th>
+                    <th scope="col">@T["Users.Column.TwoFactor"]</th>
                     <th scope="col">@T["Users.Column.LastLogin"]</th>
                     <th scope="col"><span class="visually-hidden">@T["Users.Edit"]</span></th>
                 </tr>
@@ -55,6 +59,7 @@ else
                                 @(user.IsActive ? T["Users.Active"] : T["Users.Inactive"])
                             </span>
                         </td>
+                        <td>@(user.TwoFactorEnabled ? T["Users.TwoFactor.On"] : T["Users.TwoFactor.Off"])</td>
                         <td>@(user.LastLoginAt is { } last ? DisplayFormat.Date(last) : T["Users.Never"])</td>
                         <td class="text-end">
                             @if (user.CanManage)
@@ -70,12 +75,62 @@ else
     </div>
 }
 
+@if (_isSuperAdmin)
+{
+    <section class="card mt-5" aria-labelledby="security-heading">
+        <div class="card-body">
+            <h2 id="security-heading" class="h5 card-title">@T["Security.Title"]</h2>
+            <form method="post" @formname="security-settings" @onsubmit="SaveSecurityAsync" data-enhance>
+                <AntiforgeryToken />
+                <div class="form-check">
+                    <input id="require-admin-2fa" class="form-check-input" type="checkbox" name="RequireAdminTwoFactor" value="true"
+                           checked="@_requireAdminTwoFactor" aria-describedby="require-admin-2fa-help" />
+                    <label class="form-check-label" for="require-admin-2fa">@T["Security.RequireAdminTwoFactor"]</label>
+                    <div id="require-admin-2fa-help" class="form-text">@T["Security.RequireAdminTwoFactorHelp"]</div>
+                </div>
+                <button type="submit" class="btn btn-glass rounded-pill px-3 mt-3">@T["Security.Save"]</button>
+            </form>
+        </div>
+    </section>
+}
+
+@if (_notice is not null)
+{
+    <Toast Message="@_notice" Variant="ToastVariant.Success" />
+}
+
 @code {
     private IReadOnlyList<UserListItem> _users = [];
+    private bool _isSuperAdmin;
+    private bool _requireAdminTwoFactor;
+    private string? _notice;
 
     [CascadingParameter]
     private HttpContext? HttpContext { get; set; }
 
-    protected override async Task OnInitializedAsync() =>
-        _users = await Users.ListAsync(HttpContext?.RequestAborted ?? CancellationToken.None);
+    /// <summary>Silme sonrası yönlendirmede bilgi mesajı.</summary>
+    [SupplyParameterFromQuery(Name = "deleted")]
+    private string? Deleted { get; set; }
+
+    [SupplyParameterFromForm(FormName = "security-settings")]
+    private bool RequireAdminTwoFactor { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var cancellationToken = HttpContext?.RequestAborted ?? CancellationToken.None;
+        _users = await Users.ListAsync(cancellationToken);
+        _isSuperAdmin = HttpContext?.User.IsInRole(AppRoles.SuperAdmin) == true;
+        _requireAdminTwoFactor = await Settings.RequireAdminTwoFactorAsync(cancellationToken);
+        _notice = Deleted == "true" ? T["Users.Deleted"].Value : null;
+    }
+
+    /// <summary>Yalnızca SuperAdmin; servis ayrıca denetler (Phase 10'a kadar ayar burada, kullanıcı kararı 2026-11-30).</summary>
+    private async Task SaveSecurityAsync()
+    {
+        if (await Settings.SetRequireAdminTwoFactorAsync(RequireAdminTwoFactor, HttpContext?.Connection.RemoteIpAddress?.ToString(), CancellationToken.None))
+        {
+            _requireAdminTwoFactor = RequireAdminTwoFactor;
+            _notice = T["Security.Saved"];
+        }
+    }
 }

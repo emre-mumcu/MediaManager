@@ -22,6 +22,7 @@ Uygulama tamamen çevrimdışı çalışır (ADR-0003). Uygulama projelerinin (`
 | Microsoft.AspNetCore.Identity.EntityFrameworkCore | 11.0.0 | MIT | Infrastructure | 5.1 | Identity EF Core store (ADR-0013, ADR-0032); dolaylı: Microsoft.Extensions.Identity.Stores ve Microsoft.Extensions.Identity.Core 11.0.0 (MIT). Ağ erişimi yok |
 
 | SkiaSharp | 4.158.0 | MIT | Infrastructure | 3.3 | Görsel boyutlandırma, kırpma, WebP kodlama, parlaklık ölçümü (ADR-0020); dolaylı: SkiaSharp.NativeAssets.Win32 ve .macOS 4.158.0 (MIT; Skia: BSD-3-Clause). Yayında yalnızca win-x64 native kütüphanesi kullanılır |
+| QRCoder | 1.9.0 | MIT | Infrastructure | 5.6 | 2FA kurulumunda `otpauth://` QR kodu, sunucuda SVG olarak (Architecture §5.3). Ağ erişimi yok. Dolaylı: System.Drawing.Common 6.0.0 (MIT; SVG üretiminde kullanılmaz) |
 
 EF Core dolaylı bağımlılıkları: `Microsoft.EntityFrameworkCore.{Abstractions, Analyzers, Relational, Sqlite.Core}` 11.0.0, `Microsoft.Data.Sqlite.Core` 11.0.0, `Microsoft.Extensions.{Caching.Memory, DependencyInjection, Logging, DependencyModel}` 11.0.0 (MIT), `SQLitePCLRaw.{bundle_e_sqlite3, config.e_sqlite3, core, provider.e_sqlite3}` 3.0.5 (Apache-2.0), **SQLite** 3.53.4 native kütüphane (public domain; FTS5 dahil). Design paketinin derleme zamanı bağımlılıkları (Microsoft.CodeAnalysis.*, Microsoft.Build.Framework, Humanizer.Core, Mono.TextTemplating, System.Composition.* vb., hepsi MIT) uygulamaya dahil edilmez.
 

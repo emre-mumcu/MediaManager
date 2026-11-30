@@ -15,7 +15,7 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130122852_P5_5_Invitations";
+    public override string LastMigrationId => "20261130130412_P5_6_Notifications";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -662,6 +662,44 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("BackgroundJob");
             });
 
+        modelBuilder.Entity("MediaManager.Domain.Operations.Notification", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ArgsJson")
+                    .HasMaxLength(2000)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("LinkUrl")
+                    .HasMaxLength(500)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("MessageKey")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime?>("ReadAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Type")
+                    .HasColumnType("INTEGER");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserId", "ReadAt", "CreatedAt")
+                    .IsDescending(false, false, true);
+
+                b.ToTable("Notification");
+            });
+
         modelBuilder.Entity("MediaManager.Domain.Operations.ServerSetting", b =>
             {
                 b.Property<string>("Key")
@@ -1157,6 +1195,15 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("RequestedByUserId")
                     .OnDelete(DeleteBehavior.SetNull);
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Operations.Notification", b =>
+            {
+                b.HasOne("MediaManager.Infrastructure.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("MediaManager.Domain.Playback.UserItemData", b =>

@@ -1,0 +1,88 @@
+@page "/account/reauth"
+@using System.Security.Claims
+@using MediaManager.Application.Accounts
+@using MediaManager.Application.Abstractions
+@using MediaManager.Application.Users
+@using MediaManager.Web.Security
+@inject LoginService Login
+@inject NavigationManager Navigation
+@inject IStringLocalizer<AccountText> T
+
+@* Yeniden kimlik doğrulama (Architecture §5.4): parola, 2FA ayarları ve kullanıcı silme gibi hassas işlemlerden önce
+   oturum son 10 dakikada doğrulanmamışsa kullanıcı buraya gelir. Parola ve (2FA açıksa) authenticator kodu istenir;
+   hatalı denemeler kilitlemeye sayılır, form gönderimi hız sınırlıdır. Başarılıysa geldiği sayfaya döner. *@
+<PageTitle>@T["Reauth.Title"]</PageTitle>
+
+<div class="mm-auth">
+    <h1 class="h2 mb-2">@T["Reauth.Title"]</h1>
+    <p class="text-body-secondary mb-4">@T["Reauth.Intro"]</p>
+
+    <EditForm Model="Form" FormName="reauthenticate" OnSubmit="ConfirmAsync" method="post" Enhance>
+        @if (_error is { } error)
+        {
+            <div class="alert alert-danger" role="alert">@error</div>
+        }
+        <div class="mb-3">
+            <label class="form-label" for="reauth-password">@T["Reauth.Password"]</label>
+            <InputText id="reauth-password" type="password" class="form-control" @bind-Value="Form.Password" autocomplete="current-password" autofocus required />
+        </div>
+        @if (_twoFactor)
+        {
+            <div class="mb-3">
+                <label class="form-label" for="reauth-code">@T["Reauth.Code"]</label>
+                <InputText id="reauth-code" class="form-control font-monospace" @bind-Value="Form.Code" autocomplete="one-time-code" inputmode="numeric" required />
+            </div>
+        }
+        <button type="submit" class="btn btn-mm rounded-pill px-4 mt-2">@T["Reauth.Submit"]</button>
+    </EditForm>
+</div>
+
+@code {
+    private string? _error;
+    private bool _twoFactor;
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromQuery(Name = "ReturnUrl")]
+    private string? ReturnUrl { get; set; }
+
+    [SupplyParameterFromForm(FormName = "reauthenticate")]
+    private ReauthForm Form { get; set; } = null!;
+
+    protected override void OnInitialized()
+    {
+        Form ??= new ReauthForm();
+        _twoFactor = HttpContext?.User.HasClaim(claim => claim.Type == AppClaimTypes.TwoFactorEnabled) == true;
+    }
+
+    private async Task ConfirmAsync()
+    {
+        var user = HttpContext!.User;
+        _ = Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var userId);
+        _ = Guid.TryParse(user.FindFirstValue(AppClaimTypes.SessionId), out var sessionId);
+        var outcome = await Login.ReauthenticateAsync(
+            userId, sessionId, Form.Password ?? string.Empty, Form.Code, HttpContext.Connection.RemoteIpAddress?.ToString(), CancellationToken.None);
+        Form = new ReauthForm();
+
+        switch (outcome)
+        {
+            case SignInOutcome.Succeeded:
+                Navigation.NavigateTo(Reauthentication.SafeReturnUrl(ReturnUrl));
+                return;
+            case SignInOutcome.LockedOut:
+                _error = T["Login.LockedOut", AccountLimits.LockoutMinutes];
+                break;
+            default:
+                _error = T["Reauth.Failed"];
+                break;
+        }
+    }
+
+    private sealed class ReauthForm
+    {
+        public string? Password { get; set; }
+
+        public string? Code { get; set; }
+    }
+}
