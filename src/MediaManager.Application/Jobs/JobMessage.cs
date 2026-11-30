@@ -13,6 +13,9 @@ public enum JobMessageKind
 
     /// <summary>Argüman: kapağı üretilen öğe sayısı.</summary>
     ArtworkCompleted,
+
+    /// <summary>Argümanlar: silinen kayıp dosya, silinen öğe.</summary>
+    MissingFilesRemoved,
 }
 
 /// <summary>

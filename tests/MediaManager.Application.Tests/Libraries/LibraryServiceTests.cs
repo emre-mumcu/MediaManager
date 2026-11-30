@@ -228,7 +228,56 @@ public sealed class LibraryServiceTests
         Assert.Equal(LibraryError.Forbidden, (await service.RenameAsync(libraryId, "X", Ct)).Error);
         Assert.Equal(LibraryError.Forbidden, (await service.RemoveFolderAsync(libraryId, usb, Ct)).Error);
         Assert.Equal(LibraryError.Forbidden, (await service.DeleteAsync(libraryId, Ct)).Error);
+        Assert.Equal(LibraryError.Forbidden, (await service.ConfigureScanningAsync(libraryId, 0, false, Ct)).Error);
         Assert.Equal(1, await context.MediaLibraries.CountAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Scan_settings_are_validated_and_saved()
+    {
+        using var database = await TestDatabase.CreateAsync();
+        var (libraryId, _, _) = await SeedTwoFoldersAsync(database);
+        await using var context = database.CreateContext();
+        var service = Service(context, new FakeMediaFileSystem());
+
+        Assert.Equal(LibraryError.ScanIntervalInvalid, (await service.ConfigureScanningAsync(libraryId, 5, true, Ct)).Error);
+        Assert.Equal(LibraryError.LibraryNotFound, (await service.ConfigureScanningAsync(Guid.CreateVersion7(), 60, true, Ct)).Error);
+        Assert.True((await service.ConfigureScanningAsync(libraryId, 0, false, Ct)).Succeeded);
+
+        await using var check = database.CreateContext();
+        var details = await Service(check, new FakeMediaFileSystem()).GetAsync(libraryId, Ct);
+        Assert.Equal((0, false), (details!.Library.ScanIntervalMinutes, details.Library.WatchForChanges));
+    }
+
+    [Fact]
+    public async Task Scan_issues_are_listed_most_severe_first_for_administrators_only()
+    {
+        using var database = await TestDatabase.CreateAsync();
+        var (libraryId, usb, disk) = await SeedTwoFoldersAsync(database);
+        await using (var seed = database.CreateContext())
+        {
+            var now = Now.UtcDateTime;
+            seed.ScanIssues.AddRange(
+                new ScanIssue(null, disk, "b.srt", ScanIssueSeverity.Info, ScanIssueCode.OrphanSubtitle, null, now),
+                new ScanIssue(null, usb, null, ScanIssueSeverity.Error, ScanIssueCode.AccessDenied, null, now),
+                new ScanIssue(null, disk, "a.mkv", ScanIssueSeverity.Warning, ScanIssueCode.Unreadable, "kilitli", now));
+            await seed.SaveChangesAsync(Ct);
+        }
+
+        await using var context = database.CreateContext();
+        var details = await Service(context, new FakeMediaFileSystem()).GetAsync(libraryId, Ct);
+        Assert.Equal(3, details!.IssueCount);
+        Assert.Equal(
+            new[] { (@"F:\USB", ScanIssueCode.AccessDenied), (@"D:\Arsiv", ScanIssueCode.Unreadable), (@"D:\Arsiv", ScanIssueCode.OrphanSubtitle) },
+            details.Issues!.Select(i => (i.FolderPath, i.Code)));
+
+        var userId = await database.CreateUserAsync();
+        context.UserLibraryAccess.Add(new Domain.Accounts.UserLibraryAccess(userId, libraryId, Now.UtcDateTime));
+        await context.SaveChangesAsync(Ct);
+        var asUser = await new LibraryService(context, new FakeMediaFileSystem(), new RecordingJobQueue(), new FixedTimeProvider(Now),
+                TestAccess.For(context, userId, new MediaManager.Application.Security.AccessProfile([MediaManager.Application.Users.AppRoles.User], null, false)))
+            .GetAsync(libraryId, Ct);
+        Assert.Equal((0, 0), (asUser!.IssueCount, asUser.Issues!.Count));
     }
 
     /// <summary>

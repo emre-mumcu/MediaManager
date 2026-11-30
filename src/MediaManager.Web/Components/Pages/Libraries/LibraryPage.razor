@@ -138,6 +138,52 @@
         </div>
     </section>
 
+    <section class="mt-5" aria-labelledby="issues-heading">
+        <h2 id="issues-heading" class="h5 mb-3 d-flex align-items-center gap-2">
+            @T["Library.Issues"]
+            @if (_details.IssueCount > 0)
+            {
+                <span class="badge rounded-pill text-bg-secondary">@_details.IssueCount</span>
+            }
+        </h2>
+        @if (_details.Issues is not { Count: > 0 } issues)
+        {
+            <p class="text-body-secondary">@T["Library.Issues.None"]</p>
+        }
+        else
+        {
+            @if (_details.IssueCount > issues.Count)
+            {
+                <p class="small text-body-secondary">@T["Library.Issues.Truncated", _details.IssueCount, issues.Count]</p>
+            }
+            <div class="table-responsive">
+                <table class="table table-sm small mm-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">@T["Library.Issues.Severity"]</th>
+                            <th scope="col">@T["Library.Issues.Problem"]</th>
+                            <th scope="col">@T["Library.Issues.Folder"]</th>
+                            <th scope="col">@T["Library.Issues.File"]</th>
+                            <th scope="col">@T["Library.Issues.Detail"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var issue in issues)
+                        {
+                            <tr>
+                                <td><span class="badge @SeverityBadge(issue.Severity)">@E.Display(issue.Severity)</span></td>
+                                <td>@E.Display(issue.Code)</td>
+                                <td class="text-break">@issue.FolderPath</td>
+                                <td class="text-break">@(issue.RelativePath ?? DisplayFormat.Missing)</td>
+                                <td class="text-break text-body-secondary">@(issue.Detail ?? DisplayFormat.Missing)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
     <section class="mt-5" aria-labelledby="settings-heading">
         <h2 id="settings-heading" class="h5 mb-3">@T["Library.Settings"]</h2>
         @if (_settingsError is { } settingsError)
@@ -151,6 +197,26 @@
                         <label class="form-label" for="library-rename">@T["Library.Rename"]</label>
                         <InputText id="library-rename" class="form-control mb-3" @bind-Value="RenameForm.Name" maxlength="@MediaLibrary.MaxNameLength" required />
                         <button type="submit" class="btn btn-glass rounded-pill px-3">@T["Library.Rename.Submit"]</button>
+                    </div>
+                </EditForm>
+            </div>
+            <div class="col-lg-4">
+                <EditForm Model="ScanForm" FormName="scan-settings" OnSubmit="ConfigureScanningAsync" method="post" Enhance class="card h-100">
+                    <div class="card-body">
+                        <h3 class="h6">@T["Library.ScanSettings.Title"]</h3>
+                        <label class="form-label" for="scan-interval">@T["Library.ScanInterval"]</label>
+                        <InputSelect id="scan-interval" class="form-select mb-3" @bind-Value="ScanForm.ScanIntervalMinutes">
+                            @foreach (var minutes in IntervalChoices(ScanForm.ScanIntervalMinutes))
+                            {
+                                <option value="@minutes">@IntervalText(minutes)</option>
+                            }
+                        </InputSelect>
+                        <div class="form-check mb-1">
+                            <InputCheckbox id="scan-watch" class="form-check-input" @bind-Value="ScanForm.WatchForChanges" aria-describedby="scan-watch-help" />
+                            <label class="form-check-label" for="scan-watch">@T["Library.WatchForChanges"]</label>
+                        </div>
+                        <p id="scan-watch-help" class="small text-body-secondary">@T["Library.WatchForChanges.Help"]</p>
+                        <button type="submit" class="btn btn-glass rounded-pill px-3">@T["Library.ScanSettings.Submit"]</button>
                     </div>
                 </EditForm>
             </div>
@@ -220,6 +286,9 @@
     [SupplyParameterFromForm(FormName = "rename-library")]
     private RenameLibraryForm RenameForm { get; set; } = null!;
 
+    [SupplyParameterFromForm(FormName = "scan-settings")]
+    private ScanSettingsForm ScanForm { get; set; } = null!;
+
     [SupplyParameterFromForm(FormName = "remove-folder")]
     private Guid? FolderId { get; set; }
 
@@ -234,6 +303,7 @@
         FolderForm ??= new AddFolderForm();
         await LoadAsync();
         RenameForm ??= new RenameLibraryForm { Name = _details?.Library.Name };
+        ScanForm ??= ScanSettingsForm.From(_details);
         if (_details is null)
         {
             Navigation.NotFound();
@@ -269,6 +339,35 @@
         await LoadAsync();
         RenameForm = new RenameLibraryForm { Name = _details?.Library.Name };
     }
+
+    private async Task ConfigureScanningAsync()
+    {
+        var result = await Libraries.ConfigureScanningAsync(Id, ScanForm.ScanIntervalMinutes, ScanForm.WatchForChanges, CancellationToken.None);
+        (_notice, _error) = result.Succeeded ? ("Library.ScanSettingsSaved", (LibraryError?)null) : ((string?)null, result.Error);
+        await LoadAsync();
+        ScanForm = ScanSettingsForm.From(_details);
+    }
+
+    /// <summary>Hazır aralıklar; elle ayarlanmış farklı bir değer varsa o da listelenir.</summary>
+    private static IEnumerable<int> IntervalChoices(int current) =>
+        new[] { 0, 60, 180, 360, 720, 1440, MediaLibrary.MaxScanIntervalMinutes }.Append(current).Distinct().Order();
+
+    private string IntervalText(int minutes) => minutes switch
+    {
+        0 => T["Library.ScanInterval.Off"],
+        60 => T["Library.ScanInterval.Hour"],
+        1440 => T["Library.ScanInterval.Day"],
+        MediaLibrary.MaxScanIntervalMinutes => T["Library.ScanInterval.Week"],
+        _ when minutes % 60 == 0 => T["Library.ScanInterval.Hours", minutes / 60],
+        _ => T["Library.ScanInterval.Minutes", minutes],
+    };
+
+    private static string SeverityBadge(ScanIssueSeverity severity) => severity switch
+    {
+        ScanIssueSeverity.Error => "text-bg-danger",
+        ScanIssueSeverity.Warning => "text-bg-warning",
+        _ => "text-bg-secondary",
+    };
 
     /// <summary>Klasör çıkarma ve silme onay kutusu ile yeniden kimlik doğrulama ister (Architecture §5.4).</summary>
     private async Task RemoveFolderAsync()
@@ -321,5 +420,18 @@
     private sealed class RenameLibraryForm
     {
         public string? Name { get; set; }
+    }
+
+    private sealed class ScanSettingsForm
+    {
+        public int ScanIntervalMinutes { get; set; }
+
+        public bool WatchForChanges { get; set; }
+
+        public static ScanSettingsForm From(LibraryDetails? details) => new()
+        {
+            ScanIntervalMinutes = details?.Library.ScanIntervalMinutes ?? MediaLibrary.DefaultScanIntervalMinutes,
+            WatchForChanges = details?.Library.WatchForChanges ?? true,
+        };
     }
 }

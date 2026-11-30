@@ -20,6 +20,30 @@ public sealed class MediaLibraryTests
     }
 
     [Theory]
+    [InlineData(0, true)]
+    [InlineData(MediaLibrary.MinScanIntervalMinutes, true)]
+    [InlineData(MediaLibrary.MaxScanIntervalMinutes, true)]
+    [InlineData(MediaLibrary.MinScanIntervalMinutes - 1, false)]
+    [InlineData(MediaLibrary.MaxScanIntervalMinutes + 1, false)]
+    [InlineData(-60, false)]
+    public void Scan_interval_is_off_or_within_limits(int minutes, bool valid)
+    {
+        var library = MediaLibrary.Create("Filmler", LibraryKind.Movies, Now);
+
+        if (valid)
+        {
+            library.ConfigureScanning(minutes, watchForChanges: false, Now.AddHours(1));
+            Assert.Equal((minutes, false, Now.AddHours(1)), (library.ScanIntervalMinutes, library.WatchForChanges, library.UpdatedAt));
+        }
+        else
+        {
+            var exception = Assert.Throws<DomainException>(() => library.ConfigureScanning(minutes, true, Now));
+            Assert.Equal(DomainErrorCode.ScanIntervalInvalid, exception.Code);
+            Assert.Equal(MediaLibrary.DefaultScanIntervalMinutes, library.ScanIntervalMinutes);
+        }
+    }
+
+    [Theory]
     [InlineData("")]
     [InlineData("   ")]
     public void Name_is_required(string name) =>

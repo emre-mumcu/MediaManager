@@ -173,6 +173,7 @@ public sealed class MediaManagerWebFactory : WebApplicationFactory<Program>
 
         // Sahte kütüphane yolları (D:\Filmler …) gerçek diskte yoklanıp çevrimdışı işaretlenmesin; izleme testi açar.
         builder.UseSetting("MediaManager:Sources:MonitorEnabled", "false");
+        builder.UseSetting("MediaManager:Scanning:BackgroundEnabled", "false");
 
         // TestServer gerçek port dinlemez, ama Program port seçimini (gerçek TCP sınaması) yine yapar. Paralel test
         // sunucuları 11977–19977 aralığını aynı anda sınayınca çakışıyor ve rastgele testlerde "Boş port bulunamadı"

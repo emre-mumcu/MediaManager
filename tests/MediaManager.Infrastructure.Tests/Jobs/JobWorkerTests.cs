@@ -102,6 +102,26 @@ public sealed class JobWorkerTests
         Assert.Equal(2, await context.BackgroundJobs.CountAsync(Ct));
     }
 
+    /// <summary>İB 6.3b: çalışan işe katılınmaz; çalışma sırasında gelen değişiklik bir sonraki işi kuyruğa alır.</summary>
+    [Fact]
+    public async Task Request_during_a_running_job_queues_one_follow_up()
+    {
+        using var database = await TestDatabase.CreateAsync();
+        var target = Guid.CreateVersion7();
+        await using var context = database.CreateContext();
+        var queue = new JobQueue(context, new JobChannel(), new FixedTimeProvider(Now));
+        var running = await queue.EnqueueAsync(JobKind.LibraryScan, JobPriority.Normal, target, null, Ct);
+        (await context.BackgroundJobs.SingleAsync(job => job.Id == running, Ct)).Start(Now.UtcDateTime);
+        await context.SaveChangesAsync(Ct);
+
+        var followUp = await queue.EnqueueAsync(JobKind.LibraryScan, JobPriority.Normal, target, null, Ct);
+        var again = await queue.EnqueueAsync(JobKind.LibraryScan, JobPriority.Normal, target, null, Ct);
+
+        Assert.NotEqual(running, followUp);
+        Assert.Equal(followUp, again);
+        Assert.Equal(2, await context.BackgroundJobs.CountAsync(Ct));
+    }
+
     private static (JobWorker Worker, FixedTimeProvider Time) CreateWorker(TestDatabase database, params IBackgroundJobHandler[] handlers)
     {
         var services = new ServiceCollection();

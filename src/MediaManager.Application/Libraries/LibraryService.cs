@@ -29,6 +29,9 @@ public enum LibraryError
     MappedNetworkDrive,
 
     FolderNotFound,
+
+    /// <summary>Tarama aralığı 0 (kapalı) veya izin verilen aralıkta olmalı.</summary>
+    ScanIntervalInvalid,
 }
 
 /// <summary>Bir işlemin sonucu; başarısızsa hata kodu.</summary>
@@ -46,6 +49,7 @@ public sealed record OperationResult(bool Succeeded, LibraryError? Error, Guid? 
         DomainErrorCode.FolderPathTooLong => LibraryError.FolderPathTooLong,
         DomainErrorCode.FolderAlreadyInLibrary => LibraryError.FolderAlreadyInLibrary,
         DomainErrorCode.FoldersNested => LibraryError.FoldersNested,
+        DomainErrorCode.ScanIntervalInvalid => LibraryError.ScanIntervalInvalid,
         _ => LibraryError.Invalid,
     });
 }
@@ -55,16 +59,32 @@ public sealed record FolderSummary(Guid Id, string Path, SourceStatus Status, Da
 /// <summary>Son iş özeti. <c>Message</c> dile bağımsızdır (ADR-0031); <c>Error</c> teknik hata özetidir.</summary>
 public sealed record JobSummary(JobKind Kind, JobStatus Status, double Progress, JobMessage? Message, string? Error, DateTime CreatedAt);
 
+/// <summary>Kütüphane özeti. <c>ScanIntervalMinutes</c> 0 ise zamanlanmış tarama kapalıdır.</summary>
 public sealed record LibrarySummary(
     Guid Id,
     string Name,
     LibraryKind Kind,
     int ItemCount,
     DateTime? LastScanAt,
-    IReadOnlyList<FolderSummary> Folders);
+    IReadOnlyList<FolderSummary> Folders,
+    int ScanIntervalMinutes = MediaLibrary.DefaultScanIntervalMinutes,
+    bool WatchForChanges = true);
 
-/// <summary>Kütüphane ayrıntısı. <c>CanManage</c> yanlışsa klasörler ve işler boş gelir (sunucu yolları yalnızca yöneticilere).</summary>
-public sealed record LibraryDetails(LibrarySummary Library, IReadOnlyList<JobSummary> RecentJobs, bool CanManage);
+/// <summary>Tarama sorunu (yöneticilere). <c>FolderPath</c> sunucu yoludur; yalnızca yöneticilere gösterilir.</summary>
+public sealed record ScanIssueSummary(
+    string FolderPath, string? RelativePath, ScanIssueSeverity Severity, ScanIssueCode Code, string? Detail, DateTime CreatedAt);
+
+/// <summary>
+/// Kütüphane ayrıntısı. <c>CanManage</c> yanlışsa klasörler, işler ve tarama sorunları boş gelir (sunucu yolları yalnızca
+/// yöneticilere). <c>Issues</c> en önemliden başlayarak en fazla <see cref="LibraryService.MaxListedIssues"/> sorundur;
+/// <c>IssueCount</c> toplamdır.
+/// </summary>
+public sealed record LibraryDetails(
+    LibrarySummary Library,
+    IReadOnlyList<JobSummary> RecentJobs,
+    bool CanManage,
+    IReadOnlyList<ScanIssueSummary>? Issues = null,
+    int IssueCount = 0);
 
 /// <summary>Gezinme menüsündeki kütüphane bağlantısı (ad ve türe göre ikon).</summary>
 public sealed record LibraryLink(Guid Id, string Name, LibraryKind Kind);
@@ -78,6 +98,9 @@ public sealed record LibraryLink(Guid Id, string Name, LibraryKind Kind);
 public sealed class LibraryService(IMediaDbContext db, IMediaFileSystem fileSystem, IJobQueue jobQueue, TimeProvider timeProvider, MediaAccess access)
 {
     public static readonly IReadOnlyList<LibraryKind> SupportedKinds = [LibraryKind.Movies, LibraryKind.Videos];
+
+    /// <summary>Kütüphane sayfasında listelenen en fazla tarama sorunu.</summary>
+    public const int MaxListedIssues = 200;
 
     /// <summary>Kabuktaki menü için kütüphaneler; her sayfada çağrıldığı için klasör ve sayım yüklemez.</summary>
     public async Task<IReadOnlyList<LibraryLink>> ListLinksAsync(CancellationToken cancellationToken) =>
@@ -117,10 +140,29 @@ public sealed class LibraryService(IMediaDbContext db, IMediaFileSystem fileSyst
             .Select(j => new { j.Kind, j.Status, j.Progress, j.ProgressText, j.Error, j.CreatedAt })
             .ToListAsync(cancellationToken);
 
+        var issueCount = 0;
+        IReadOnlyList<ScanIssueSummary> listed = [];
+        if (canManage)
+        {
+            var issues =
+                from issue in db.ScanIssues.AsNoTracking()
+                join folder in db.LibraryFolders.AsNoTracking() on issue.LibraryFolderId equals folder.Id
+                where folder.LibraryId == libraryId
+                select new { Issue = issue, folder.Path };
+            issueCount = await issues.CountAsync(cancellationToken);
+            listed = await issues
+                .OrderByDescending(x => x.Issue.Severity).ThenBy(x => x.Path).ThenBy(x => x.Issue.RelativePath)
+                .Take(MaxListedIssues)
+                .Select(x => new ScanIssueSummary(x.Path, x.Issue.RelativePath, x.Issue.Severity, x.Issue.Code, x.Issue.Detail, x.Issue.CreatedAt))
+                .ToListAsync(cancellationToken);
+        }
+
         return new LibraryDetails(
             ToSummary(library, count, canManage),
             jobs.Select(j => new JobSummary(j.Kind, j.Status, j.Progress, JobMessage.Parse(j.ProgressText), j.Error, j.CreatedAt)).ToList(),
-            canManage);
+            canManage,
+            listed,
+            issueCount);
     }
 
     public async Task<OperationResult> CreateAsync(string name, LibraryKind kind, string folderPath, CancellationToken cancellationToken)
@@ -233,6 +275,33 @@ public sealed class LibraryService(IMediaDbContext db, IMediaFileSystem fileSyst
         return OperationResult.Ok(libraryId);
     }
 
+    /// <summary>Tarama ayarları: zamanlanmış tarama aralığı (0 = kapalı) ve değişiklik izleme (yalnızca yöneticiler).</summary>
+    public async Task<OperationResult> ConfigureScanningAsync(Guid libraryId, int scanIntervalMinutes, bool watchForChanges, CancellationToken cancellationToken)
+    {
+        if (!await CanManageAsync(cancellationToken))
+        {
+            return OperationResult.Fail(LibraryError.Forbidden);
+        }
+
+        var library = await db.MediaLibraries.SingleOrDefaultAsync(l => l.Id == libraryId, cancellationToken);
+        if (library is null)
+        {
+            return OperationResult.Fail(LibraryError.LibraryNotFound);
+        }
+
+        try
+        {
+            library.ConfigureScanning(scanIntervalMinutes, watchForChanges, timeProvider.GetUtcNow().UtcDateTime);
+        }
+        catch (DomainException exception)
+        {
+            return OperationResult.Fail(exception);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        return OperationResult.Ok(libraryId);
+    }
+
     /// <summary>
     /// Klasörü kütüphaneden çıkarır (P0 §6). Diskteki dosyalara dokunulmaz. Klasördeki dosya kayıtları silinir; başka klasörde
     /// dosyası kalmayan öğeler ve onlara bağlı izleme verisi aynı işlemde silinir (Database-Design §4). Sayfa yeniden kimlik
@@ -326,5 +395,7 @@ public sealed class LibraryService(IMediaDbContext db, IMediaFileSystem fileSyst
             library.LastScanAt,
             !includeFolders ? [] : library.Folders.OrderBy(f => f.Path, StringComparer.OrdinalIgnoreCase)
                 .Select(f => new FolderSummary(f.Id, f.Path, f.Status, f.LastScanAt, f.LastCheckedAt))
-                .ToList());
+                .ToList(),
+            library.ScanIntervalMinutes,
+            library.WatchForChanges);
 }

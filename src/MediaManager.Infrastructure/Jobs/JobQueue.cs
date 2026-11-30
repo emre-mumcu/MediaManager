@@ -15,14 +15,18 @@ internal sealed class JobChannel
     public void Publish(Guid jobId) => _channel.Writer.TryWrite(jobId);
 }
 
-/// <summary>İşi veritabanına kaydedip kanala yazar; aynı tür ve hedef için aktif iş varsa onu döndürür.</summary>
+/// <summary>
+/// İşi veritabanına kaydedip kanala yazar. Aynı tür ve hedef için <b>kuyrukta bekleyen</b> iş varsa onu döndürür. Çalışmakta olan
+/// iş birleştirmeye katılmaz: çalışma sırasında gelen istek (ör. tarama sürerken klasörde değişiklik) bir sonraki işi kuyruğa
+/// alır; işçi işleri sırayla yürüttüğü için ikisi aynı anda çalışmaz (İB 6.3b).
+/// </summary>
 internal sealed class JobQueue(IMediaDbContext db, JobChannel channel, TimeProvider timeProvider) : IJobQueue
 {
     public async Task<Guid> EnqueueAsync(JobKind kind, JobPriority priority, Guid? targetId, Guid? requestedByUserId, CancellationToken cancellationToken)
     {
         var active = await db.BackgroundJobs
             .Where(job => job.Kind == kind && job.TargetId == targetId
-                && (job.Status == JobStatus.Queued || job.Status == JobStatus.Running))
+                && job.Status == JobStatus.Queued)
             .Select(job => (Guid?)job.Id)
             .FirstOrDefaultAsync(cancellationToken);
         if (active is { } existing)

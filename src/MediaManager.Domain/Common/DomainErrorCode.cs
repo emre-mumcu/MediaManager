@@ -10,4 +10,7 @@ public enum DomainErrorCode
     FolderPathTooLong,
     FolderAlreadyInLibrary,
     FoldersNested,
+
+    /// <summary>Tarama aralığı 0 (kapalı) veya izin verilen aralıkta olmalı.</summary>
+    ScanIntervalInvalid,
 }

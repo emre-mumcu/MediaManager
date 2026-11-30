@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-30
 **Güncel faz:** Phase 6 — Media Management
-**Güncel adım:** İB 6.3b (FolderWatcher, zamanlanmış tarama, Missing temizliği, tarama sorunları arayüzü)
+**Güncel adım:** İB 6.3b tamamlandı (commit onayı bekliyor); sıradaki İB 6.4
 
 ---
 
@@ -18,7 +18,7 @@
 | Phase 3 — Walking Skeleton | ✔ Tamamlandı (2026-11-29); ScanIssue İB 6.3a'da tamamlandı |
 | Phase 4 — UI Foundation | ✔ Tamamlandı (2026-11-29); kabul maddeleri 5 (375 px) ve 6 (Lighthouse) kullanıcı kontrolünde |
 | Phase 5 — Identity & Security | ✔ Otomatik kriterler tamamlandı (2026-11-30); kriter 3 ve 9 telefonla kullanıcı testinde |
-| Phase 6 — Media Management | Devam ediyor: 6.2, 6.1, 6.3a tamamlandı |
+| Phase 6 — Media Management | Devam ediyor: 6.2, 6.1, 6.3a, 6.3b tamamlandı |
 | Phase 7 — Playback | Başlamadı |
 | Phase 8 — Photo Gallery | Başlamadı |
 | Phase 9 — Advanced Features | Başlamadı |
@@ -799,8 +799,8 @@ Yok.
 |---|---|---|
 | 6.2 | Dosya adı ayrıştırıcıları (film sürüm/parça, dizi/sezon/bölüm, ekstralar, altyazı, yerel görsel ve NFO adları), ≥200 örnekli test seti | ✔ (184332e) |
 | 6.1 | Medya kaynakları, `SourceHealthMonitor`, çevrimdışı rozeti, yeniden bağlanınca artımlı tarama; kütüphane adını düzenleme, klasör çıkarma, kütüphane silme | ✔ (e2e81ee) |
-| 6.3a | Tarayıcı çekirdeği: diff, parmak izi ile taşınma, Missing, sürüm/parça, ekstralar, eşleşmemiş içerik, harici altyazılar, ScanIssue | ✔ (commit sonrası hash) |
-| 6.3b | `FolderWatcher`, zamanlanmış tarama, 30 günlük Missing temizliği, tarama sorunları arayüzü | ☐ |
+| 6.3a | Tarayıcı çekirdeği: diff, parmak izi ile taşınma, Missing, sürüm/parça, ekstralar, eşleşmemiş içerik, harici altyazılar, ScanIssue | ✔ (af8668f) |
+| 6.3b | `FolderWatcher`, zamanlanmış tarama, 30 günlük Missing temizliği, tarama sorunları arayüzü | ✔ (commit bekliyor) |
 | 6.4 | Dizi, sezon, bölüm modeli ve sayfaları; "Sıradaki Bölüm" | ☐ |
 | 6.5 | Yerel metadata: NFO, gömülü etiketler, öncelik, elle düzenleme, alan kilitleme, toplu düzenleme | ☐ |
 | 6.6 | Görsel hattı: kaynak önceliği, aday kareler, HDR, elle kare seçimi, görsel yükleme, dizi/sezon kapakları | ☐ |
@@ -931,9 +931,52 @@ Yok.
   - `MediaPagesTests` (+1): sürüm seçimi, altyazılar, ekstralar.
 - Test sonucu: 1095 test; 1094 başarılı, 1 atlandı; 0 uyarı. 2 ardışık tam çalıştırma yeşil.
 
+---
+
+### İB 6.3b notları
+
+- **Kararlar (2026-11-30, kullanıcı):**
+  - Klasör izleyicisi bir değişiklik görünce **kütüphanenin tamamının** taramasını kuyruğa alır; alt klasör taraması yapılmaz. Nedeni: taşınma ve kayıp tespiti kütüphane genelinde çalışıyor. Architecture §6.2 güncellendi.
+  - Kayıp dosya saklama süresi yapılandırmada: `MediaManager:Scanning:MissingRetentionDays` (30). Yönetim ekranına taşınması Phase 10'da.
+- **Teknik karar (gerekçeli):** İzleyici yalnızca **sabit disklerde** çalışır. Çıkarılabilir diskte açık `FileSystemWatcher` tanıtıcısı "güvenli kaldır"ı engeller. USB disk ve ağ klasörleri zamanlanmış tarama ve yeniden bağlanma taramasıyla güncellenir. Kütüphane ayarlarındaki yardım metni bunu söylüyor.
+- **İş kuyruğu davranışı değişti (Architecture §6.1):** Yeni istek yalnızca **kuyrukta bekleyen** işle birleşir. Çalışan işe katılmaz: tarama sürerken gelen değişiklik bir sonraki taramayı kuyruğa alır. İşçi tek olduğu için aynı kütüphanenin iki taraması aynı anda çalışmaz.
+- **Domain:**
+  - `MediaLibrary.ConfigureScanning`: aralık 0 (kapalı) veya 15 dk–1 hafta, izleme açık/kapalı.
+  - `DomainErrorCode.ScanIntervalInvalid`.
+- **Application:**
+  - `ScanningOptions`: `MissingRetentionDays`, `WatcherDebounceSeconds`, `BackgroundEnabled`. Başlangıçta doğrulanır; test sunucusu kapatır.
+  - `ScanScheduler`: aralığı dolan kütüphaneleri dakikada bir kuyruğa alır. Ölçüt son tarama veya son tarama işidir; başarısız iş de sayılır, böylece başarısız tarama her dakika yeniden denenmez. Çevrimdışı, kapalı ve taranamayan türler atlanır. Bakım işi günde bir kez kuyruğa alınır.
+  - `MissingFileCleanup` + `MaintenanceJobHandler`: süresi dolan kayıp dosyalar silinir. Dosyası kalmayan öğe izleme verisi ve ekstralarıyla gider. İş mesajı: `MissingFilesRemoved`.
+  - `LibraryService`:
+    - `ConfigureScanningAsync`.
+    - Ayrıntıda tarama sorunları: yöneticilere; önem sırasıyla, en fazla 200, toplam sayı ayrıca.
+    - `LibraryError.ScanIntervalInvalid`.
+- **Infrastructure:**
+  - `FolderWatcher` (`BackgroundService`): 60 sn'de bir veritabanıyla eşitlenir. Son olaydan sonra sessiz süre bekler. Tampon taşarsa kütüphane taranır ve izleyici yeniden kurulur.
+  - `ScanSchedulerService` (dakikada bir).
+  - `JobQueue` birleştirme kuralı (yukarıda).
+- **Web:**
+  - Kütüphane ayarlarında "Tarama" kartı: aralık seçimi (kapalı, 1/3/6/12 saat, günde bir, haftada bir) ve izleme kutusu.
+  - "Tarama sorunları" bölümü: önem rozeti, sorun metni, klasör, dosya, ayrıntı; yalnızca yöneticilere.
+  - Metinler (tr/en/de), `ScanIssueCode`/`ScanIssueSeverity` görünen adları.
+  - `appsettings.json`'a `Scanning` bölümü.
+- **Gerçek çalıştırma (Edge, gerçek dosya sistemi, bekleme süresi 3 sn):**
+  - İzleyici klasörü izlemeye başladı. Bir video kopyalandı; 5 sn sonra tarama kendiliğinden kuyruğa alındı ve "Added: 1" oldu. Ardından analiz ve kapak çalıştı, öğe listede göründü.
+  - Tarama sorunları listesi (sahipsiz ekstra) ve tarama ayarlarının kaydedilmesi çalıştı.
+  - Not: yeni eklenen kütüphanenin klasörü en geç 60 sn içinde izlemeye alınır.
+- **Phase 6 kabul kriterleri:**
+  - Kriter 3 (yeniden adlandırma ve taşınmada izleme geçmişi korunur) karşılanıyor: `LibraryScannerTests` taşınma testleri. Kayıt ve öğe kimliği korunduğu için izleme verisi de korunur.
+  - Kriter 4 (silinen dosya 30 gün Missing kalır, sonra temizlenir; zaman taklitli test) karşılanıyor: `MissingFileCleanupTests`.
+- **Testler:**
+  - `ScanSchedulerTests` (4), `MissingFileCleanupTests` (2).
+  - `FolderWatcherTests` (5, gerçek `FileSystemWatcher`).
+  - `JobWorkerTests` (+1): çalışan işe katılmama.
+  - `MediaLibraryTests` (+6), `LibraryServiceTests` (+2), `LibrarySettingsTests` (+1).
+- Test sonucu: 1116 test; 1115 başarılı, 1 atlandı; 0 uyarı. 2 ardışık tam çalıştırma yeşil.
+
 ## Sıradaki adım
 
-İB 6.3b: `FolderWatcher` (yerel klasörler, 30 sn debounce), zamanlanmış tarama (`ScanIntervalMinutes`, varsayılan 360), 30 günlük Missing temizlik işi, tarama sorunları arayüzü (kütüphane sayfası). Sonra İB 6.4 (dizi/sezon/bölüm).
+İB 6.4: dizi, sezon ve bölüm modeli ile sayfaları; TV Shows kütüphanesi taraması; "Sıradaki Bölüm". Başlarken bölme ve karar noktaları sorulacak.
 
 Phase 5 için kullanıcı testleri:
 - Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.

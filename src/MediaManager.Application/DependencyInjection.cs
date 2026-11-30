@@ -23,6 +23,8 @@ public static class DependencyInjection
         services.AddScoped<ArtworkQueries>();
         services.AddScoped<LibraryService>();
         services.AddScoped<SourceHealthService>();
+        services.AddScoped<ScanScheduler>();
+        services.AddScoped<MissingFileCleanup>();
         services.AddScoped<MediaQueries>();
         services.AddScoped<StreamableFiles>();
         services.AddScoped<PlaybackProgressService>();
@@ -42,6 +44,7 @@ public static class DependencyInjection
         services.AddScoped<IBackgroundJobHandler, LibraryScanJobHandler>();
         services.AddScoped<IBackgroundJobHandler, ProbeBatchJobHandler>();
         services.AddScoped<IBackgroundJobHandler, ArtworkBatchJobHandler>();
+        services.AddScoped<IBackgroundJobHandler, MaintenanceJobHandler>();
         return services;
     }
 }

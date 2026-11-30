@@ -1,6 +1,7 @@
 using MediaManager.Application.Abstractions;
 using MediaManager.Application.Artworks;
 using MediaManager.Application.Playback;
+using MediaManager.Application.Scanning;
 using MediaManager.Infrastructure.Identity;
 using MediaManager.Infrastructure.Imaging;
 using MediaManager.Infrastructure.FFmpeg;
@@ -41,6 +42,12 @@ public static class DependencyInjection
         services.Configure<SourceMonitorOptions>(configuration.GetSection(SourceMonitorOptions.SectionName));
         services.AddHostedService<SourceHealthMonitor>();
         services.AddHostedService<TemporaryDirectoryJanitor>();
+        services.AddOptions<ScanningOptions>()
+            .Bind(configuration.GetSection(ScanningOptions.SectionName))
+            .Validate(scanning => scanning.IsValid(), "MediaManager:Scanning süreleri pozitif olmalı.")
+            .ValidateOnStart();
+        services.AddHostedService<FolderWatcher>();
+        services.AddHostedService<ScanSchedulerService>();
 
         services.AddSingleton<JobChannel>();
         services.AddScoped<IJobQueue, JobQueue>();

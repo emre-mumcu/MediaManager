@@ -219,4 +219,37 @@
   <data name="ExtraType.Other" xml:space="preserve">
     <value>Other</value>
   </data>
+  <data name="ScanIssueSeverity.Info" xml:space="preserve">
+    <value>Info</value>
+  </data>
+  <data name="ScanIssueSeverity.Warning" xml:space="preserve">
+    <value>Warning</value>
+  </data>
+  <data name="ScanIssueSeverity.Error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="ScanIssueCode.AccessDenied" xml:space="preserve">
+    <value>Folder cannot be read (access denied)</value>
+  </data>
+  <data name="ScanIssueCode.InvalidPath" xml:space="preserve">
+    <value>Invalid file path; file not added</value>
+  </data>
+  <data name="ScanIssueCode.Duplicate" xml:space="preserve">
+    <value>Same movie found more than once (no version label)</value>
+  </data>
+  <data name="ScanIssueCode.ExtraWithoutOwner" xml:space="preserve">
+    <value>The extra's movie could not be found</value>
+  </data>
+  <data name="ScanIssueCode.OrphanSubtitle" xml:space="preserve">
+    <value>No video found for the subtitle</value>
+  </data>
+  <data name="ScanIssueCode.Unreadable" xml:space="preserve">
+    <value>File could not be read; moves cannot be detected</value>
+  </data>
+  <data name="LibraryError.ScanIntervalInvalid" xml:space="preserve">
+    <value>Invalid scan interval.</value>
+  </data>
+  <data name="JobMessageKind.MissingFilesRemoved" xml:space="preserve">
+    <value>Removed {0} missing files and {1} items</value>
+  </data>
 </root>

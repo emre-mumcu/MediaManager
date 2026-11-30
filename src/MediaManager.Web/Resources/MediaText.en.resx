@@ -255,4 +255,64 @@
   <data name="Item.FileUnavailable" xml:space="preserve">
     <value>Unavailable</value>
   </data>
+  <data name="Library.ScanSettings.Title" xml:space="preserve">
+    <value>Scanning</value>
+  </data>
+  <data name="Library.ScanInterval" xml:space="preserve">
+    <value>Scheduled scan</value>
+  </data>
+  <data name="Library.ScanInterval.Off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Library.ScanInterval.Hour" xml:space="preserve">
+    <value>Every hour</value>
+  </data>
+  <data name="Library.ScanInterval.Hours" xml:space="preserve">
+    <value>Every {0} hours</value>
+  </data>
+  <data name="Library.ScanInterval.Day" xml:space="preserve">
+    <value>Once a day</value>
+  </data>
+  <data name="Library.ScanInterval.Week" xml:space="preserve">
+    <value>Once a week</value>
+  </data>
+  <data name="Library.ScanInterval.Minutes" xml:space="preserve">
+    <value>Every {0} minutes</value>
+  </data>
+  <data name="Library.WatchForChanges" xml:space="preserve">
+    <value>Watch folders for changes</value>
+  </data>
+  <data name="Library.WatchForChanges.Help" xml:space="preserve">
+    <value>Works on fixed disks only. USB disks and network folders are updated by the scheduled scan and when they reconnect.</value>
+  </data>
+  <data name="Library.ScanSettings.Submit" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Library.ScanSettingsSaved" xml:space="preserve">
+    <value>Scan settings saved.</value>
+  </data>
+  <data name="Library.Issues" xml:space="preserve">
+    <value>Scan issues</value>
+  </data>
+  <data name="Library.Issues.None" xml:space="preserve">
+    <value>The last scan found no issues.</value>
+  </data>
+  <data name="Library.Issues.Truncated" xml:space="preserve">
+    <value>Showing the first {1} of {0} issues.</value>
+  </data>
+  <data name="Library.Issues.Severity" xml:space="preserve">
+    <value>Severity</value>
+  </data>
+  <data name="Library.Issues.Folder" xml:space="preserve">
+    <value>Folder</value>
+  </data>
+  <data name="Library.Issues.File" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="Library.Issues.Problem" xml:space="preserve">
+    <value>Issue</value>
+  </data>
+  <data name="Library.Issues.Detail" xml:space="preserve">
+    <value>Detail</value>
+  </data>
 </root>

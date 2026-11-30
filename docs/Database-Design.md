@@ -471,7 +471,7 @@ CREATE VIRTUAL TABLE search_index USING fts5(
 |---|---|
 | MediaLibrary | LibraryFolder, MediaItem (→ MediaFile, MediaStream, Artwork, UserItemData, …), UserLibraryAccess **cascade**. Diskteki medya dosyalarına dokunulmaz; cache dosyaları bakım işiyle temizlenir |
 | LibraryFolder (klasör çıkarma) | O klasördeki MediaFile'lar cascade. Dosyası kalmayan MediaItem'lar Application servisinde aynı transaction içinde silinir (Series/Season için alt öğe kalmadıysa) |
-| Dosya diskten kayboldu | **Silinmez:** `State = Missing`. 30 gün sonra (ayarlanabilir) bakım işi siler. Bu arada geri gelirse veya taşınırsa kullanıcı verisi korunur |
+| Dosya diskten kayboldu | **Silinmez:** `State = Missing`. 30 gün sonra (`MediaManager:Scanning:MissingRetentionDays`) günlük bakım işi siler; dosyası kalmayan öğe de silinir (İB 6.3b). Bu arada geri gelirse veya taşınırsa kullanıcı verisi korunur |
 | Klasör çevrimdışı | Hiçbir şey silinmez, durum değişikliği hariç hiçbir kayıt değişmez |
 | Kullanıcı | UserItemData, UserSession, UserDevice, Notification, UserLibraryAccess, PlaybackSession cascade. AuditLog ve BackgroundJob'daki kullanıcı referansları **SetNull**. Yönettiği kullanıcıların `ManagedByUserId` değeri SetNull. Son SuperAdmin silinemez (Application kuralı) |
 | MediaItem (Series) | Season → Episode → dosyalar cascade (ParentId zinciri) |

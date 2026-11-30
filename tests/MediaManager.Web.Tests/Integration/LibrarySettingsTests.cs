@@ -33,6 +33,50 @@ public sealed class LibrarySettingsTests
         Assert.DoesNotContain("remove-folder", userHtml, StringComparison.Ordinal);
     }
 
+    /// <summary>İB 6.3b: tarama ayarları formu ve tarama sorunları listesi.</summary>
+    [Fact]
+    public async Task Scan_settings_are_saved_and_scan_issues_are_listed()
+    {
+        using var factory = new MediaManagerWebFactory();
+        var libraryId = await factory.CreateLibraryAsync("Filmler", @"D:\Filmler");
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<MediaDbContext>();
+            var folderId = await FolderIdAsync(factory, libraryId);
+            db.ScanIssues.Add(new Domain.Operations.ScanIssue(null, folderId, @"Film (2010)\kimsesiz.srt",
+                Domain.Operations.ScanIssueSeverity.Info, Domain.Operations.ScanIssueCode.OrphanSubtitle, null, DateTime.UtcNow));
+            await db.SaveChangesAsync(Ct);
+        }
+
+        using var admin = ClientFor(factory, null);
+        var page = await admin.GetStringAsync($"/libraries/{libraryId}", Ct);
+        Assert.Contains("Tarama sorunları", page, StringComparison.Ordinal);
+        Assert.Contains("Altyazının videosu bulunamadı", page, StringComparison.Ordinal);
+        Assert.Contains(@"Film (2010)\kimsesiz.srt", page, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"360\" selected", page, StringComparison.Ordinal);
+
+        using (var saved = await HtmlForms.SubmitAsync(admin, $"/libraries/{libraryId}", "scan-settings", new Dictionary<string, string>
+               {
+                   ["ScanForm.ScanIntervalMinutes"] = "1440",
+                   ["ScanForm.WatchForChanges"] = "false",
+               }, Ct))
+        {
+            Assert.Contains("Tarama ayarları kaydedildi.", await saved.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+        }
+
+        using (var invalid = await HtmlForms.SubmitAsync(admin, $"/libraries/{libraryId}", "scan-settings", new Dictionary<string, string>
+               {
+                   ["ScanForm.ScanIntervalMinutes"] = "5",
+               }, Ct))
+        {
+            Assert.Contains("Tarama aralığı geçersiz.", await invalid.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+        }
+
+        await using var check = factory.Services.CreateAsyncScope();
+        var library = await check.ServiceProvider.GetRequiredService<MediaDbContext>().MediaLibraries.SingleAsync(l => l.Id == libraryId, Ct);
+        Assert.Equal((1440, false), (library.ScanIntervalMinutes, library.WatchForChanges));
+    }
+
     [Fact]
     public async Task Rename_and_confirmed_folder_removal_and_deletion()
     {

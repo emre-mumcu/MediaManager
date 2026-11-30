@@ -349,6 +349,10 @@ Resource-based handler'lar:
 ```
 
 - Her iş, `BackgroundJob` tablosunda bir satırdır: `Queued → Running → Succeeded | Failed | Cancelled | Interrupted`.
+- **Birleştirme (İB 6.3b):**
+  - Aynı tür ve hedef için kuyrukta bekleyen (`Queued`) iş varsa yeni istek ona katılır.
+  - Çalışan (`Running`) işe katılmaz: çalışma sırasında gelen istek (ör. tarama sürerken klasörde değişiklik) bir sonraki işi kuyruğa alır, böylece değişiklik kaçmaz.
+  - Aynı kütüphanenin iki taraması aynı anda çalışmaz: bugün tek işçi var; paralel işçilere geçildiğinde ScanWorker kütüphane başına 1 olur.
 - **Restart kurtarma:** Başlangıçta `Running` durumundaki işler `Interrupted` olarak işaretlenir. İşler idempotent tasarlandığı için yeniden kuyruğa alınır.
 - **İptal:** Her işe ait bir `CancellationTokenSource`; FFmpeg alt süreçleri iptalde sonlandırılır.
 - **Tekrar deneme:** En fazla 3 deneme, üstel bekleme süresi.
@@ -366,7 +370,17 @@ Resource-based handler'lar:
   - `FileSystem/SourceHealthMonitor` (Infrastructure, `BackgroundService`): açılışta ve her 60 sn'de bir çalışır. `MediaManager:Sources:MonitorEnabled` ile kapatılabilir; bellekte çalışan test sunucusu kapatır.
   - Kütüphane eklerken ve klasör eklerken de aynı yoklama kullanılır (erişimsiz klasör AccessDenied olarak kaydedilir). Eşlenmiş ağ sürücüleri (`Z:\`) reddedilir ve UNC yolu önerilir (P0 §6).
   - Klasör çıkarma ve kütüphane silme (yöneticiler; onay kutusu ve yeniden kimlik doğrulama): veritabanı kayıtları silinir, diskteki dosyalara dokunulmaz. Klasör çıkarıldığında başka klasörde dosyası kalmayan öğeler ve izleme verileri aynı işlemde silinir. Üretilmiş görsellerin önbellek dosyaları bakım işiyle temizlenecek (İB 10.x).
-- `FolderWatcher` yalnızca yerel disklerde ve çevrimiçi klasörlerde etkindir. Olaylar 30 saniye debounce edilip ilgili alt dizin için artımlı tarama tetiklenir. UNC klasörleri yalnızca periyodik taramayla izlenir (varsayılan 6 saat).
+- **`FolderWatcher` (İB 6.3b):**
+  - Nerede çalışır: yalnızca **sabit disklerdeki** (`DriveType.Fixed`) çevrimiçi klasörlerde ve "değişiklikleri izle" ayarı açık kütüphanelerde.
+  - Ne yapar: son olaydan sonra 30 sn sessiz kalınınca (`MediaManager:Scanning:WatcherDebounceSeconds`) **kütüphanenin taramasını** kuyruğa alır.
+    - Kullanıcı kararı (2026-11-30): alt dizin taraması yapılmaz. Taşınma ve kayıp tespiti kütüphane genelinde çalışır; tarayıcı değişmeyen dosyaları okumadığı için maliyet yalnızca klasör listelemesidir.
+  - İzlenmeyenler: UNC klasörleri (olay kaçırır, P0 §6) ve çıkarılabilir diskler (açık izleme tanıtıcısı "güvenli kaldır"ı engeller). Bunlar zamanlanmış tarama ve yeniden bağlanma taramasıyla güncellenir.
+  - İzlenen klasör listesi 60 sn'de bir veritabanıyla eşitlenir. Tampon taşarsa kütüphane taranır ve izleyici yeniden kurulur.
+- **Zamanlanmış tarama (İB 6.3b):** `ScanScheduler` dakikada bir çalışır. Şu koşullarda kütüphanenin taraması kuyruğa alınır:
+  - `ScanIntervalMinutes` aralığı (varsayılan 360, 0 = kapalı, 15 dk–1 hafta) son taramadan veya son tarama işinden beri dolmuştur. Son iş başarısız olsa bile sayılır; böylece başarısız tarama her dakika yeniden denenmez.
+  - En az bir klasörü çevrimiçidir.
+- **Günlük bakım (İB 6.3b):** `Maintenance` işi 30 günden uzun süredir kayıp olan dosyaları siler (`MediaManager:Scanning:MissingRetentionDays`). Dosyası kalmayan öğe, izleme verisi ve ekstralarıyla birlikte gider.
+- **Arayüz (İB 6.3b):** Tarama aralığı ve izleme kütüphane ayarlarından değiştirilir; tarama sorunları kütüphane sayfasında yöneticilere listelenir.
 
 ### 6.3 Tarama hattı
 

@@ -255,4 +255,64 @@
   <data name="Item.FileUnavailable" xml:space="preserve">
     <value>Erişilemiyor</value>
   </data>
+  <data name="Library.ScanSettings.Title" xml:space="preserve">
+    <value>Tarama</value>
+  </data>
+  <data name="Library.ScanInterval" xml:space="preserve">
+    <value>Zamanlanmış tarama</value>
+  </data>
+  <data name="Library.ScanInterval.Off" xml:space="preserve">
+    <value>Kapalı</value>
+  </data>
+  <data name="Library.ScanInterval.Hour" xml:space="preserve">
+    <value>Her saat</value>
+  </data>
+  <data name="Library.ScanInterval.Hours" xml:space="preserve">
+    <value>Her {0} saatte</value>
+  </data>
+  <data name="Library.ScanInterval.Day" xml:space="preserve">
+    <value>Günde bir</value>
+  </data>
+  <data name="Library.ScanInterval.Week" xml:space="preserve">
+    <value>Haftada bir</value>
+  </data>
+  <data name="Library.ScanInterval.Minutes" xml:space="preserve">
+    <value>Her {0} dakikada</value>
+  </data>
+  <data name="Library.WatchForChanges" xml:space="preserve">
+    <value>Klasör değişikliklerini izle</value>
+  </data>
+  <data name="Library.WatchForChanges.Help" xml:space="preserve">
+    <value>Yalnızca sabit disklerde çalışır. USB disk ve ağ klasörleri zamanlanmış taramayla ve yeniden bağlandıklarında güncellenir.</value>
+  </data>
+  <data name="Library.ScanSettings.Submit" xml:space="preserve">
+    <value>Kaydet</value>
+  </data>
+  <data name="Library.ScanSettingsSaved" xml:space="preserve">
+    <value>Tarama ayarları kaydedildi.</value>
+  </data>
+  <data name="Library.Issues" xml:space="preserve">
+    <value>Tarama sorunları</value>
+  </data>
+  <data name="Library.Issues.None" xml:space="preserve">
+    <value>Son taramada sorun bulunmadı.</value>
+  </data>
+  <data name="Library.Issues.Truncated" xml:space="preserve">
+    <value>Toplam {0} sorundan ilk {1} tanesi gösteriliyor.</value>
+  </data>
+  <data name="Library.Issues.Severity" xml:space="preserve">
+    <value>Önem</value>
+  </data>
+  <data name="Library.Issues.Folder" xml:space="preserve">
+    <value>Klasör</value>
+  </data>
+  <data name="Library.Issues.File" xml:space="preserve">
+    <value>Dosya</value>
+  </data>
+  <data name="Library.Issues.Problem" xml:space="preserve">
+    <value>Sorun</value>
+  </data>
+  <data name="Library.Issues.Detail" xml:space="preserve">
+    <value>Ayrıntı</value>
+  </data>
 </root>

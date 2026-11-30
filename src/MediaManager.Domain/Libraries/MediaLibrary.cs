@@ -21,6 +21,12 @@ public sealed class MediaLibrary
     public const int MaxNameLength = 100;
     public const int DefaultScanIntervalMinutes = 360;
 
+    /// <summary>Zamanlanmış taramanın en kısa aralığı (dakika); daha sık tarama diski gereksiz yorar.</summary>
+    public const int MinScanIntervalMinutes = 15;
+
+    /// <summary>Zamanlanmış taramanın en uzun aralığı (bir hafta).</summary>
+    public const int MaxScanIntervalMinutes = 7 * 24 * 60;
+
     private readonly List<LibraryFolder> _folders = [];
 
     private MediaLibrary()
@@ -38,8 +44,10 @@ public sealed class MediaLibrary
 
     public LibraryKind Kind { get; private set; }
 
+    /// <summary>Zamanlanmış tarama aralığı (dakika); 0 ise zamanlanmış tarama kapalı.</summary>
     public int ScanIntervalMinutes { get; private set; }
 
+    /// <summary>Sabit disklerdeki klasörlerde değişiklikler izlenir ve tarama kendiliğinden başlar (Architecture §6.2).</summary>
     public bool WatchForChanges { get; private set; }
 
     public int SortOrder { get; private set; }
@@ -114,6 +122,20 @@ public sealed class MediaLibrary
         var folder = _folders.SingleOrDefault(f => f.Id == folderId)
             ?? throw new DomainException($"Klasör bu kütüphaneye ait değil: {folderId}");
         _folders.Remove(folder);
+        Touch(nowUtc);
+    }
+
+    /// <summary>Tarama ayarları: zamanlanmış tarama aralığı (0 = kapalı) ve değişiklik izleme.</summary>
+    public void ConfigureScanning(int scanIntervalMinutes, bool watchForChanges, DateTime nowUtc)
+    {
+        if (scanIntervalMinutes != 0 && scanIntervalMinutes is < MinScanIntervalMinutes or > MaxScanIntervalMinutes)
+        {
+            throw new DomainException(
+                $"Tarama aralığı 0 veya {MinScanIntervalMinutes}–{MaxScanIntervalMinutes} dakika olmalıdır.", DomainErrorCode.ScanIntervalInvalid);
+        }
+
+        ScanIntervalMinutes = scanIntervalMinutes;
+        WatchForChanges = watchForChanges;
         Touch(nowUtc);
     }
 
