@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-30
 **Güncel faz:** Phase 5 — Identity & Security
-**Güncel adım:** İB 5.8 tamamlandı (commit onayı bekleniyor); Phase 5 kabul kriterleri gözden geçirilecek
+**Güncel adım:** Phase 5 tamamlandı (kullanıcı testleri bekliyor); sıradaki Phase 6
 
 ---
 
@@ -481,7 +481,7 @@ Yok.
 | 5.5 | Kullanıcı yönetimi, davet kodları ve kayıt, FamilyAdmin kapsamı, admin tarafından parola sıfırlama | ✔ (2d46e1d) |
 | 5.6 | TOTP 2FA (QRCoder SVG), recovery code'lar, güvenilir cihaz, yeni cihaz bildirimi, yeniden kimlik doğrulama, zorunlu 2FA ayarı, admin 2FA sıfırlama, kullanıcı silme | ✔ (a8001a0) |
 | 5.7 | `reset-admin` CLI | ✔ (f795ea4) |
-| 5.8 | HTTPS, yerel ağda dinleme, güvenlik başlıkları ve CSP, `X-MM-Request`; güvenlik dokümanları | ✔ |
+| 5.8 | HTTPS, yerel ağda dinleme, güvenlik başlıkları ve CSP, `X-MM-Request`; güvenlik dokümanları | ✔ (00ea7ab) |
 
 ### İB 5.1 notları
 
@@ -768,10 +768,33 @@ Yok.
   - Anonim rota listesine `/certificate` eklendi.
 - Test sonucu: 737 test; 736 başarılı, 1 atlandı; 0 uyarı. 2 ardışık tam çalıştırma yeşil.
 
+## Phase 5 kabul kriterleri (Roadmap.md)
+
+| # | Kriter | Sonuç | Kanıt |
+|---|---|---|---|
+| 1 | Kullanıcı yokken her istek `/setup`'a; `/setup` başka makineden açılmaz; kurulumdan sonra kapanır | ✔ | `SetupTests` (yönlendirme, uzak makine reddi, kurulum sonrası 404), `SetupServiceTests` |
+| 2 | Authenticator anahtarı şifreli, kurtarma kodları hash'li (S7) | ✔ | `IdentityStoreTests.Authenticator_key_is_encrypted_at_rest`, `Recovery_codes_are_hashed_and_single_use`, `TwoFactorAccountsTests` |
+| 3 | Google ve Microsoft Authenticator ile gerçek cihazda QR kurulumu ve giriş | ☐ **Kullanıcı testi** | Akış otomatik testte (`TwoFactorTests`, RFC 6238 TOTP) ve Edge'de script'te hesaplanan kodla doğrulandı. Gerçek telefonla deneme bekleniyor |
+| 4 | Uç taraması: erişimsiz kullanıcı ve yaş sınırlı Child'da bütün uçlar 403/404 (S1, S2) | ✔ | `AccessControlTests` (anonim rota listesi, oturumsuz ret, kimlikli rotalarda erişimsiz kullanıcı ve Child), `UserManagementTests` (yönetim rotası) |
+| 5 | FamilyAdmin yetki tablosunun her satırı için test | ◐ | Kullanıcı oluşturma ve davet, parola ve 2FA sıfırlama, kütüphane erişimi, ebeveyn kontrolü satırları: `UserManagementPolicyTests`, `UserManagementTests`, `InvitationTests`, `TwoFactorTests`. **Sunucu ayarları (Phase 10), metadata ve kapak düzenleme (Phase 6), izleme geçmişi ve transcoding (Phase 7) satırları o özelliklerle birlikte test edilecek** |
+| 6 | 5 hatalı denemede kilit, hız sınırı 429, 2FA hatalı kod sayacı (S6) | ✔ | `AuthenticationTests` (kilit, 429), `TwoFactorTests.Wrong_codes_count_towards_lockout…`, `InvitationTests` (kayıt formu 429) |
+| 7 | Tek oturum sonlandırılınca o cihaz en geç 60 sn içinde çıkar | ✔ | `SessionTests`, `SessionServiceTests` |
+| 8 | `reset-admin`: geçici parola, 2FA sıfırlama, oturumları kapatma, denetim; yetkisiz çıkış kodu 2 | ✔ | `AdminRecoveryCommandTests` |
+| 9 | Yerel ağdaki telefondan uyarısız HTTPS; özel ağ dışı IP'ler 403 | ◐ | 403: `LocalNetworkOnlyMiddlewareTests`. HTTPS: TLS 1.3 ve zincir doğrulaması `openssl` ile, sertifika `CertificateTests`. **Telefondan bağlantı kullanıcı testi bekliyor** (`Installation.md`) |
+| 10 | `X-MM-Request` başlığı olmayan durum değiştiren API çağrıları 403 (S10) | ✔ | `ProgressApiTests`, `SecurityHeadersTests.Every_state_changing_api_requires_the_client_header` |
+
+**Phase 5 durumu:** Otomatik olarak doğrulanabilen bütün kriterler karşılandı.
+- Açık kalanlar:
+  - Kriter 3 ve 9'un telefonla yapılacak kullanıcı testleri.
+  - Kriter 5'in sonraki fazlara bağlı satırları.
+- Phase 4'ten açık kalanlar: 375 px mobil görünüm ve Lighthouse.
+
+---
+
 ## Sıradaki adım
 
-Phase 5 kabul kriterlerinin gözden geçirilmesi (Roadmap): otomatik testlerle karşılananlar işaretlenir. Kullanıcı testleri:
-- 3: gerçek telefonla authenticator QR kurulumu.
-- 9: yerel ağdaki telefondan HTTPS.
+Phase 6 (Media Management): Roadmap'teki iş birimleri ve kabul kriterleri ilk adımda okunup plan ve sorular sunulacak.
 
-Ardından Phase 6.
+Phase 5 için kullanıcı testleri:
+- Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.
+- Kriter 9: kök sertifika eklendikten sonra yerel ağdaki telefondan HTTPS.
