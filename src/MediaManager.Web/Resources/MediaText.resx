@@ -183,4 +183,55 @@
   <data name="Library.ScanQueued" xml:space="preserve">
     <value>Tarama kuyruğa alındı. Durumu görmek için sayfayı yenileyin.</value>
   </data>
+  <data name="Library.Settings" xml:space="preserve">
+    <value>Kütüphane ayarları</value>
+  </data>
+  <data name="Library.Rename" xml:space="preserve">
+    <value>Kütüphane adı</value>
+  </data>
+  <data name="Library.Rename.Submit" xml:space="preserve">
+    <value>Adı kaydet</value>
+  </data>
+  <data name="Library.Renamed" xml:space="preserve">
+    <value>Kütüphane adı değiştirildi.</value>
+  </data>
+  <data name="Library.Folder.LastChecked" xml:space="preserve">
+    <value>Son denetim: {0}</value>
+  </data>
+  <data name="Library.RemoveFolder.Title" xml:space="preserve">
+    <value>Klasörü çıkar</value>
+  </data>
+  <data name="Library.RemoveFolder.Text" xml:space="preserve">
+    <value>Klasördeki içerik kütüphaneden kaldırılır; başka klasörde dosyası olmayan öğelerin izleme geçmişi de silinir. Diskteki dosyalara dokunulmaz.</value>
+  </data>
+  <data name="Library.RemoveFolder.Folder" xml:space="preserve">
+    <value>Klasör</value>
+  </data>
+  <data name="Library.RemoveFolder.Confirm" xml:space="preserve">
+    <value>Bu klasörü kütüphaneden çıkarmak istiyorum</value>
+  </data>
+  <data name="Library.RemoveFolder.Submit" xml:space="preserve">
+    <value>Klasörü çıkar</value>
+  </data>
+  <data name="Library.FolderRemoved" xml:space="preserve">
+    <value>Klasör kütüphaneden çıkarıldı.</value>
+  </data>
+  <data name="Library.Delete.Title" xml:space="preserve">
+    <value>Kütüphaneyi sil</value>
+  </data>
+  <data name="Library.Delete.Text" xml:space="preserve">
+    <value>Kütüphane, içeriği ve izleme geçmişi uygulamadan silinir. Diskteki dosyalara dokunulmaz; kütüphaneyi yeniden ekleyip tarayabilirsiniz.</value>
+  </data>
+  <data name="Library.Delete.Confirm" xml:space="preserve">
+    <value>Bu kütüphaneyi silmek istiyorum</value>
+  </data>
+  <data name="Library.Delete.Submit" xml:space="preserve">
+    <value>Kütüphaneyi sil</value>
+  </data>
+  <data name="Library.NotConfirmed" xml:space="preserve">
+    <value>İşlem için onay kutusunu işaretleyin.</value>
+  </data>
+  <data name="Libraries.Deleted" xml:space="preserve">
+    <value>Kütüphane silindi.</value>
+  </data>
 </root>

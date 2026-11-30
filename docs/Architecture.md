@@ -361,6 +361,11 @@ Resource-based handler'lar:
 - Durumlar: `Online`, `Offline`, `AccessDenied`. Geçişler loglanır ve admin'e bildirim gönderilir.
 - `Offline → Online` geçişinde o klasör için artımlı tarama kuyruğa alınır.
 - **Çevrimdışı klasörün öğeleri silinmez.** Sorgular `IsAvailable` bilgisini klasör durumundan türetir. Oynatma endpoint'i çevrimdışı içerik için 409 ve açıklayıcı bir mesaj döner.
+- **Uygulama (İB 6.1):**
+  - `Libraries/SourceHealthService`: her klasörü 5 sn zaman aşımıyla yoklar (`IMediaFileSystem.ProbeFolder`: yok veya bağlı değil → Offline, okunamıyor → AccessDenied). Geçişleri loglar; etkin SuperAdmin ve Admin'lere bildirim kaydı yazar (zil İB 9.3). Çevrimdışı veya erişimsiz bir klasör yeniden bağlanınca kütüphanenin taraması kuyruğa alınır; tarayıcı değişmeyen dosyalara dokunmadığı için tarama artımlıdır. İlk bilinen durum (Unknown'dan geçiş) bildirilmez.
+  - `FileSystem/SourceHealthMonitor` (Infrastructure, `BackgroundService`): açılışta ve her 60 sn'de bir çalışır. `MediaManager:Sources:MonitorEnabled` ile kapatılabilir; bellekte çalışan test sunucusu kapatır.
+  - Kütüphane eklerken ve klasör eklerken de aynı yoklama kullanılır (erişimsiz klasör AccessDenied olarak kaydedilir). Eşlenmiş ağ sürücüleri (`Z:\`) reddedilir ve UNC yolu önerilir (P0 §6).
+  - Klasör çıkarma ve kütüphane silme (yöneticiler; onay kutusu ve yeniden kimlik doğrulama): veritabanı kayıtları silinir, diskteki dosyalara dokunulmaz. Klasör çıkarıldığında başka klasörde dosyası kalmayan öğeler ve izleme verileri aynı işlemde silinir. Üretilmiş görsellerin önbellek dosyaları bakım işiyle temizlenecek (İB 10.x).
 - `FolderWatcher` yalnızca yerel disklerde ve çevrimiçi klasörlerde etkindir. Olaylar 30 saniye debounce edilip ilgili alt dizin için artımlı tarama tetiklenir. UNC klasörleri yalnızca periyodik taramayla izlenir (varsayılan 6 saat).
 
 ### 6.3 Tarama hattı

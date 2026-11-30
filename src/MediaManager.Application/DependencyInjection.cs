@@ -22,6 +22,7 @@ public static class DependencyInjection
         services.AddScoped<ArtworkService>();
         services.AddScoped<ArtworkQueries>();
         services.AddScoped<LibraryService>();
+        services.AddScoped<SourceHealthService>();
         services.AddScoped<MediaQueries>();
         services.AddScoped<StreamableFiles>();
         services.AddScoped<PlaybackProgressService>();

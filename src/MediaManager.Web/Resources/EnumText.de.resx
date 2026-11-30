@@ -201,4 +201,10 @@
   <data name="AccountError.InvitationInvalid" xml:space="preserve">
     <value>Der Einladungscode ist ungültig, bereits verwendet oder abgelaufen.</value>
   </data>
+  <data name="LibraryError.MappedNetworkDrive" xml:space="preserve">
+    <value>Verbundene Netzlaufwerke (z. B. Z:) sind nicht sichtbar, wenn der Server als Dienst läuft. Fügen Sie den Ordner mit einem UNC-Pfad wie \\Computer\Freigabe hinzu.</value>
+  </data>
+  <data name="LibraryError.FolderNotFound" xml:space="preserve">
+    <value>Ordner nicht gefunden.</value>
+  </data>
 </root>

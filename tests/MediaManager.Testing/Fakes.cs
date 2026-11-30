@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using MediaManager.Application.Abstractions;
 using MediaManager.Application.Jobs;
+using MediaManager.Domain.Libraries;
 using MediaManager.Domain.Media;
 using MediaManager.Domain.Operations;
 
@@ -10,6 +11,10 @@ namespace MediaManager.Testing;
 public sealed class FakeMediaFileSystem : IMediaFileSystem
 {
     private readonly Dictionary<string, List<FileEntry>> _folders = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _detached = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _denied = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _mappedDrives = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, ManualResetEventSlim> _hanging = new(StringComparer.OrdinalIgnoreCase);
 
     public FakeMediaFileSystem AddFile(string folder, string relativePath, long size = 1000, DateTime? modified = null)
     {
@@ -31,10 +36,60 @@ public sealed class FakeMediaFileSystem : IMediaFileSystem
 
     public void RemoveFolder(string folder) => _folders.Remove(folder);
 
-    public bool DirectoryExists(string path) => _folders.ContainsKey(path);
+    /// <summary>Diski çıkarır: klasör ve dosyaları kayıtlı kalır ama erişilemez (USB çıkarma taklidi).</summary>
+    public FakeMediaFileSystem Detach(string folder)
+    {
+        _detached.Add(folder);
+        return this;
+    }
+
+    /// <summary>Diski yeniden takar.</summary>
+    public FakeMediaFileSystem Attach(string folder)
+    {
+        _detached.Remove(folder);
+        return this;
+    }
+
+    /// <summary>Klasör var ama okunamaz (izin yok).</summary>
+    public FakeMediaFileSystem Deny(string folder)
+    {
+        _denied.Add(folder);
+        return this;
+    }
+
+    /// <summary>Bu sürücü harfiyle başlayan yollar eşlenmiş ağ sürücüsü sayılır (ör. <c>Z:</c>).</summary>
+    public FakeMediaFileSystem MapNetworkDrive(string driveLetter)
+    {
+        _mappedDrives.Add(driveLetter);
+        return this;
+    }
+
+    /// <summary>Bu klasörün yoklaması <paramref name="release"/> serbest bırakılana kadar takılır (yanıt vermeyen ağ yolu).</summary>
+    public FakeMediaFileSystem Hang(string folder, ManualResetEventSlim release)
+    {
+        _hanging[folder] = release;
+        return this;
+    }
+
+    public SourceStatus ProbeFolder(string path)
+    {
+        if (_hanging.TryGetValue(path, out var release))
+        {
+            release.Wait();
+        }
+
+        return !DirectoryExists(path) ? SourceStatus.Offline
+            : _denied.Contains(path) ? SourceStatus.AccessDenied
+            : SourceStatus.Online;
+    }
+
+    public bool IsMappedNetworkDrive(string path) =>
+        _mappedDrives.Any(drive => path.StartsWith(drive, StringComparison.OrdinalIgnoreCase));
+
+    public bool DirectoryExists(string path) => _folders.ContainsKey(path) && !_detached.Contains(path);
 
     public IEnumerable<FileEntry> EnumerateFiles(string root, CancellationToken cancellationToken) =>
-        _folders.TryGetValue(root, out var files) ? files.ToList() : throw new DirectoryNotFoundException(root);
+        DirectoryExists(root) && _folders.TryGetValue(root, out var files) ? files.ToList() : throw new DirectoryNotFoundException(root);
 
     public FileEntry? GetFile(string root, string relativePath) =>
         _folders.TryGetValue(root, out var files)
@@ -113,4 +168,35 @@ public sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
     public DateTimeOffset Now { get; set; } = now;
 
     public override DateTimeOffset GetUtcNow() => Now;
+}
+
+/// <summary>Sabit kullanıcı listesi döndüren hesap deposu; yalnızca listeleme ve arama desteklenir.</summary>
+public sealed class FixedUserAccounts(params UserAccountInfo[] users) : IUserAccounts
+{
+    public Task<IReadOnlyList<UserAccountInfo>> ListAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<UserAccountInfo>>(users);
+
+    public Task<UserAccountInfo?> FindAsync(Guid userId, CancellationToken cancellationToken) =>
+        Task.FromResult(users.SingleOrDefault(user => user.Id == userId));
+
+    public Task<UserAccountInfo?> FindByUserNameAsync(string userName, CancellationToken cancellationToken) =>
+        Task.FromResult(users.SingleOrDefault(user => string.Equals(user.UserName, userName, StringComparison.OrdinalIgnoreCase)));
+
+    public Task<bool> AnyAsync(CancellationToken cancellationToken) => Task.FromResult(users.Length > 0);
+
+    public Task<AccountResult> CreateAsync(NewUserAccount account, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<Guid?> FirstInRoleAsync(string role, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<Application.Security.AccessProfile?> GetAccessProfileAsync(Guid userId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<IReadOnlyList<AccountError>> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
+    public Task<IReadOnlyList<AccountError>> UpdateAsync(Guid userId, UserAccountUpdate update, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
+    public Task<IReadOnlyList<AccountError>> SetTemporaryPasswordAsync(Guid userId, string password, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
+    public Task DeleteAsync(Guid userId, CancellationToken cancellationToken) => throw new NotSupportedException();
 }

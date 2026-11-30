@@ -24,6 +24,11 @@ public enum LibraryError
 
     /// <summary>Bu işlem yalnızca yöneticilere açık.</summary>
     Forbidden,
+
+    /// <summary>Eşlenmiş ağ sürücüsü (Z:\) servis olarak çalışırken görünmez; UNC yolu kullanılmalı (P0 §6).</summary>
+    MappedNetworkDrive,
+
+    FolderNotFound,
 }
 
 /// <summary>Bir işlemin sonucu; başarısızsa hata kodu.</summary>
@@ -45,7 +50,7 @@ public sealed record OperationResult(bool Succeeded, LibraryError? Error, Guid? 
     });
 }
 
-public sealed record FolderSummary(Guid Id, string Path, SourceStatus Status, DateTime? LastScanAt);
+public sealed record FolderSummary(Guid Id, string Path, SourceStatus Status, DateTime? LastScanAt, DateTime? LastCheckedAt);
 
 /// <summary>Son iş özeti. <c>Message</c> dile bağımsızdır (ADR-0031); <c>Error</c> teknik hata özetidir.</summary>
 public sealed record JobSummary(JobKind Kind, JobStatus Status, double Progress, JobMessage? Message, string? Error, DateTime CreatedAt);
@@ -66,7 +71,9 @@ public sealed record LibraryLink(Guid Id, string Name, LibraryKind Kind);
 
 /// <summary>
 /// Kütüphane yönetimi kullanım senaryoları (P0 §6). Phase 3'te yalnızca Movies ve Videos türleri taranabilir.
-/// Klasör eklenince tarama otomatik kuyruğa alınır. Kullanıcı yalnızca erişebildiği kütüphaneleri görür; oluşturma, klasör ekleme, tarama ve iş geçmişi yalnızca yöneticilere açıktır (ADR-0015).
+/// Klasör eklenince tarama otomatik kuyruğa alınır. Kullanıcı yalnızca erişebildiği kütüphaneleri görür; oluşturma, ad değiştirme,
+/// klasör ekleme ve çıkarma, silme, tarama ve iş geçmişi yalnızca yöneticilere açıktır (ADR-0015). Hiçbir işlem diskteki
+/// dosyalara dokunmaz.
 /// </summary>
 public sealed class LibraryService(IMediaDbContext db, IMediaFileSystem fileSystem, IJobQueue jobQueue, TimeProvider timeProvider, MediaAccess access)
 {
@@ -128,13 +135,18 @@ public sealed class LibraryService(IMediaDbContext db, IMediaFileSystem fileSyst
             return OperationResult.Fail(LibraryError.UnsupportedKind);
         }
 
+        if (fileSystem.IsMappedNetworkDrive(folderPath))
+        {
+            return OperationResult.Fail(LibraryError.MappedNetworkDrive);
+        }
+
         var now = timeProvider.GetUtcNow().UtcDateTime;
         MediaLibrary library;
+        LibraryFolder folder;
         try
         {
             library = MediaLibrary.Create(name, kind, now);
-            var folder = library.AddFolder(folderPath, now);
-            UpdateFolderStatus(folder, now);
+            folder = library.AddFolder(folderPath, now);
         }
         catch (DomainException exception)
         {
@@ -146,6 +158,7 @@ public sealed class LibraryService(IMediaDbContext db, IMediaFileSystem fileSyst
             return OperationResult.Fail(LibraryError.NameTaken);
         }
 
+        await UpdateFolderStatusAsync(folder, now, cancellationToken);
         db.MediaLibraries.Add(library);
         await db.SaveChangesAsync(cancellationToken);
         await StartScanAsync(library.Id, cancellationToken);
@@ -159,7 +172,44 @@ public sealed class LibraryService(IMediaDbContext db, IMediaFileSystem fileSyst
             return OperationResult.Fail(LibraryError.Forbidden);
         }
 
+        if (fileSystem.IsMappedNetworkDrive(folderPath))
+        {
+            return OperationResult.Fail(LibraryError.MappedNetworkDrive);
+        }
+
         var library = await db.MediaLibraries.Include(l => l.Folders).SingleOrDefaultAsync(l => l.Id == libraryId, cancellationToken);
+        if (library is null)
+        {
+            return OperationResult.Fail(LibraryError.LibraryNotFound);
+        }
+
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        LibraryFolder folder;
+        try
+        {
+            folder = library.AddFolder(folderPath, now);
+        }
+        catch (DomainException exception)
+        {
+            return OperationResult.Fail(exception);
+        }
+
+        await UpdateFolderStatusAsync(folder, now, cancellationToken);
+
+        await db.SaveChangesAsync(cancellationToken);
+        await StartScanAsync(libraryId, cancellationToken);
+        return OperationResult.Ok(libraryId);
+    }
+
+    /// <summary>Kütüphanenin adını değiştirir (yalnızca yöneticiler).</summary>
+    public async Task<OperationResult> RenameAsync(Guid libraryId, string name, CancellationToken cancellationToken)
+    {
+        if (!await CanManageAsync(cancellationToken))
+        {
+            return OperationResult.Fail(LibraryError.Forbidden);
+        }
+
+        var library = await db.MediaLibraries.SingleOrDefaultAsync(l => l.Id == libraryId, cancellationToken);
         if (library is null)
         {
             return OperationResult.Fail(LibraryError.LibraryNotFound);
@@ -167,16 +217,76 @@ public sealed class LibraryService(IMediaDbContext db, IMediaFileSystem fileSyst
 
         try
         {
-            var now = timeProvider.GetUtcNow().UtcDateTime;
-            UpdateFolderStatus(library.AddFolder(folderPath, now), now);
+            library.Rename(name, timeProvider.GetUtcNow().UtcDateTime);
         }
         catch (DomainException exception)
         {
             return OperationResult.Fail(exception);
         }
 
+        if (await db.MediaLibraries.AnyAsync(l => l.Id != libraryId && l.NormalizedName == library.NormalizedName, cancellationToken))
+        {
+            return OperationResult.Fail(LibraryError.NameTaken);
+        }
+
         await db.SaveChangesAsync(cancellationToken);
-        await StartScanAsync(libraryId, cancellationToken);
+        return OperationResult.Ok(libraryId);
+    }
+
+    /// <summary>
+    /// Klasörü kütüphaneden çıkarır (P0 §6). Diskteki dosyalara dokunulmaz. Klasördeki dosya kayıtları silinir; başka klasörde
+    /// dosyası kalmayan öğeler ve onlara bağlı izleme verisi aynı işlemde silinir (Database-Design §4). Sayfa yeniden kimlik
+    /// doğrulama ister.
+    /// </summary>
+    public async Task<OperationResult> RemoveFolderAsync(Guid libraryId, Guid folderId, CancellationToken cancellationToken)
+    {
+        if (!await CanManageAsync(cancellationToken))
+        {
+            return OperationResult.Fail(LibraryError.Forbidden);
+        }
+
+        var library = await db.MediaLibraries.Include(l => l.Folders).SingleOrDefaultAsync(l => l.Id == libraryId, cancellationToken);
+        if (library is null)
+        {
+            return OperationResult.Fail(LibraryError.LibraryNotFound);
+        }
+
+        var folder = library.Folders.SingleOrDefault(f => f.Id == folderId);
+        if (folder is null)
+        {
+            return OperationResult.Fail(LibraryError.FolderNotFound);
+        }
+
+        var orphans = await db.MediaItems
+            .Where(item => item.Files.Any(file => file.LibraryFolderId == folderId) && item.Files.All(file => file.LibraryFolderId == folderId))
+            .ToListAsync(cancellationToken);
+        db.MediaItems.RemoveRange(orphans);
+        library.RemoveFolder(folderId, timeProvider.GetUtcNow().UtcDateTime);
+        db.LibraryFolders.Remove(folder);
+        await db.SaveChangesAsync(cancellationToken);
+        return OperationResult.Ok(libraryId);
+    }
+
+    /// <summary>
+    /// Kütüphaneyi siler (P0 §6): klasörler, öğeler, dosya kayıtları, izleme verisi ve kütüphane erişimleri veritabanından
+    /// silinir. Diskteki dosyalara asla dokunulmaz. Sayfa yeniden kimlik doğrulama ister.
+    /// </summary>
+    public async Task<OperationResult> DeleteAsync(Guid libraryId, CancellationToken cancellationToken)
+    {
+        if (!await CanManageAsync(cancellationToken))
+        {
+            return OperationResult.Fail(LibraryError.Forbidden);
+        }
+
+        var library = await db.MediaLibraries.Include(l => l.Folders).SingleOrDefaultAsync(l => l.Id == libraryId, cancellationToken);
+        if (library is null)
+        {
+            return OperationResult.Fail(LibraryError.LibraryNotFound);
+        }
+
+        db.MediaItems.RemoveRange(await db.MediaItems.Where(item => item.LibraryId == libraryId).ToListAsync(cancellationToken));
+        db.MediaLibraries.Remove(library);
+        await db.SaveChangesAsync(cancellationToken);
         return OperationResult.Ok(libraryId);
     }
 
@@ -204,11 +314,8 @@ public sealed class LibraryService(IMediaDbContext db, IMediaFileSystem fileSyst
     private Task<Guid> StartScanAsync(Guid libraryId, CancellationToken cancellationToken) =>
         jobQueue.EnqueueAsync(JobKind.LibraryScan, JobPriority.High, libraryId, requestedByUserId: null, cancellationToken);
 
-    private void UpdateFolderStatus(LibraryFolder folder, DateTime now) =>
-        folder.UpdateStatus(
-            fileSystem.DirectoryExists(folder.Path) ? SourceStatus.Online : SourceStatus.Offline,
-            now,
-            fileSystem.DirectoryExists(folder.Path) ? null : "Klasöre şu anda erişilemiyor.");
+    private async Task UpdateFolderStatusAsync(LibraryFolder folder, DateTime now, CancellationToken cancellationToken) =>
+        folder.UpdateStatus(await SourceProbe.ProbeAsync(fileSystem, folder.Path, SourceProbe.DefaultTimeout, timeProvider, cancellationToken), now);
 
     private static LibrarySummary ToSummary(MediaLibrary library, int itemCount, bool includeFolders) =>
         new(
@@ -218,6 +325,6 @@ public sealed class LibraryService(IMediaDbContext db, IMediaFileSystem fileSyst
             itemCount,
             library.LastScanAt,
             !includeFolders ? [] : library.Folders.OrderBy(f => f.Path, StringComparer.OrdinalIgnoreCase)
-                .Select(f => new FolderSummary(f.Id, f.Path, f.Status, f.LastScanAt))
+                .Select(f => new FolderSummary(f.Id, f.Path, f.Status, f.LastScanAt, f.LastCheckedAt))
                 .ToList());
 }

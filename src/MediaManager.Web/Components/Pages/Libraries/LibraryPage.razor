@@ -1,10 +1,13 @@
 @page "/libraries/{Id:guid}"
 @using MediaManager.Application.Libraries
 @using MediaManager.Application.Media
+@using MediaManager.Domain.Libraries
 @using MediaManager.Domain.Operations
+@using MediaManager.Web.Security
 @inject LibraryService Libraries
 @inject MediaQueries Media
 @inject NavigationManager Navigation
+@inject TimeProvider TimeProvider
 @inject IStringLocalizer<MediaText> T
 @inject IStringLocalizer<EnumText> E
 @inject IStringLocalizer<UiText> Ui
@@ -79,6 +82,10 @@
                         <li class="list-group-item d-flex align-items-center gap-2">
                             <span class="text-nowrap"><span class="mm-status-dot @StatusStyles.Dot(folder.Status)" aria-hidden="true"></span>@E.Display(folder.Status)</span>
                             <span class="text-truncate text-body-secondary" title="@folder.Path">@folder.Path</span>
+                            @if (folder.LastCheckedAt is { } checkedAt)
+                            {
+                                <span class="ms-auto small text-body-secondary text-nowrap">@T["Library.Folder.LastChecked", DisplayFormat.Date(checkedAt)]</span>
+                            }
                         </li>
                     }
                 </ul>
@@ -130,6 +137,63 @@
             </div>
         </div>
     </section>
+
+    <section class="mt-5" aria-labelledby="settings-heading">
+        <h2 id="settings-heading" class="h5 mb-3">@T["Library.Settings"]</h2>
+        @if (_settingsError is { } settingsError)
+        {
+            <div class="alert alert-danger" role="alert">@settingsError</div>
+        }
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <EditForm Model="RenameForm" FormName="rename-library" OnSubmit="RenameAsync" method="post" Enhance class="card h-100">
+                    <div class="card-body">
+                        <label class="form-label" for="library-rename">@T["Library.Rename"]</label>
+                        <InputText id="library-rename" class="form-control mb-3" @bind-Value="RenameForm.Name" maxlength="@MediaLibrary.MaxNameLength" required />
+                        <button type="submit" class="btn btn-glass rounded-pill px-3">@T["Library.Rename.Submit"]</button>
+                    </div>
+                </EditForm>
+            </div>
+            @if (_details.Library.Folders.Count > 0)
+            {
+                <div class="col-lg-4">
+                    <form method="post" @formname="remove-folder" @onsubmit="RemoveFolderAsync" data-enhance class="card h-100">
+                        <AntiforgeryToken />
+                        <div class="card-body">
+                            <h3 class="h6">@T["Library.RemoveFolder.Title"]</h3>
+                            <p class="small text-body-secondary">@T["Library.RemoveFolder.Text"]</p>
+                            <label class="form-label" for="remove-folder-id">@T["Library.RemoveFolder.Folder"]</label>
+                            <select id="remove-folder-id" class="form-select mb-3" name="FolderId">
+                                @foreach (var folder in _details.Library.Folders)
+                                {
+                                    <option value="@folder.Id">@folder.Path</option>
+                                }
+                            </select>
+                            <div class="form-check mb-3">
+                                <input id="remove-folder-confirm" class="form-check-input" type="checkbox" name="ConfirmRemoval" value="true" />
+                                <label class="form-check-label" for="remove-folder-confirm">@T["Library.RemoveFolder.Confirm"]</label>
+                            </div>
+                            <button type="submit" class="btn btn-outline-danger rounded-pill px-3">@T["Library.RemoveFolder.Submit"]</button>
+                        </div>
+                    </form>
+                </div>
+            }
+            <div class="col-lg-4">
+                <form method="post" @formname="delete-library" @onsubmit="DeleteAsync" data-enhance class="card h-100 border-danger-subtle">
+                    <AntiforgeryToken />
+                    <div class="card-body">
+                        <h3 class="h6">@T["Library.Delete.Title"]</h3>
+                        <p class="small text-body-secondary">@T["Library.Delete.Text"]</p>
+                        <div class="form-check mb-3">
+                            <input id="delete-library-confirm" class="form-check-input" type="checkbox" name="ConfirmDelete" value="true" />
+                            <label class="form-check-label" for="delete-library-confirm">@T["Library.Delete.Confirm"]</label>
+                        </div>
+                        <button type="submit" class="btn btn-outline-danger rounded-pill px-3">@T["Library.Delete.Submit"]</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </section>
 }
 
 @if (_notice is { } notice)
@@ -142,6 +206,7 @@
     private IReadOnlyList<MediaCard> _items = [];
     private LibraryError? _error;
     private string? _notice;
+    private string? _settingsError;
 
     [Parameter]
     public Guid Id { get; set; }
@@ -152,10 +217,23 @@
     [SupplyParameterFromForm(FormName = "add-folder")]
     private AddFolderForm FolderForm { get; set; } = null!;
 
+    [SupplyParameterFromForm(FormName = "rename-library")]
+    private RenameLibraryForm RenameForm { get; set; } = null!;
+
+    [SupplyParameterFromForm(FormName = "remove-folder")]
+    private Guid? FolderId { get; set; }
+
+    [SupplyParameterFromForm(FormName = "remove-folder")]
+    private bool ConfirmRemoval { get; set; }
+
+    [SupplyParameterFromForm(FormName = "delete-library")]
+    private bool ConfirmDelete { get; set; }
+
     protected override async Task OnInitializedAsync()
     {
         FolderForm ??= new AddFolderForm();
         await LoadAsync();
+        RenameForm ??= new RenameLibraryForm { Name = _details?.Library.Name };
         if (_details is null)
         {
             Navigation.NotFound();
@@ -184,8 +262,64 @@
         await LoadAsync();
     }
 
+    private async Task RenameAsync()
+    {
+        var result = await Libraries.RenameAsync(Id, RenameForm.Name ?? string.Empty, CancellationToken.None);
+        (_notice, _error) = result.Succeeded ? ("Library.Renamed", (LibraryError?)null) : ((string?)null, result.Error);
+        await LoadAsync();
+        RenameForm = new RenameLibraryForm { Name = _details?.Library.Name };
+    }
+
+    /// <summary>Klasör çıkarma ve silme onay kutusu ile yeniden kimlik doğrulama ister (Architecture §5.4).</summary>
+    private async Task RemoveFolderAsync()
+    {
+        if (!Reauthentication.Require(HttpContext, Navigation, TimeProvider))
+        {
+            return;
+        }
+
+        if (!ConfirmRemoval || FolderId is not { } folderId)
+        {
+            _settingsError = T["Library.NotConfirmed"];
+            return;
+        }
+
+        var result = await Libraries.RemoveFolderAsync(Id, folderId, CancellationToken.None);
+        (_notice, _error) = result.Succeeded ? ("Library.FolderRemoved", (LibraryError?)null) : ((string?)null, result.Error);
+        await LoadAsync();
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (!Reauthentication.Require(HttpContext, Navigation, TimeProvider))
+        {
+            return;
+        }
+
+        if (!ConfirmDelete)
+        {
+            _settingsError = T["Library.NotConfirmed"];
+            return;
+        }
+
+        var result = await Libraries.DeleteAsync(Id, CancellationToken.None);
+        if (result.Succeeded)
+        {
+            Navigation.NavigateTo("libraries?deleted=true");
+            return;
+        }
+
+        _error = result.Error;
+        await LoadAsync();
+    }
+
     private sealed class AddFolderForm
     {
         public string? Path { get; set; }
+    }
+
+    private sealed class RenameLibraryForm
+    {
+        public string? Name { get; set; }
     }
 }

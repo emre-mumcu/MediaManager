@@ -14,6 +14,18 @@ public interface IMediaFileSystem
 {
     bool DirectoryExists(string path);
 
+    /// <summary>
+    /// Klasörün erişilebilirliği (Architecture §6.2): yok veya bağlı değilse <see cref="Domain.Libraries.SourceStatus.Offline"/>, var ama
+    /// okunamıyorsa <see cref="Domain.Libraries.SourceStatus.AccessDenied"/>. Ağ yollarında uzun sürebilir; çağıran zaman aşımı uygular.
+    /// </summary>
+    Domain.Libraries.SourceStatus ProbeFolder(string path);
+
+    /// <summary>
+    /// Yol eşlenmiş bir ağ sürücüsünde mi (<c>Z:</c>). Windows servisi kullanıcının eşlediği sürücüleri göremez; UNC yolu
+    /// kullanılmalıdır (P0 §6).
+    /// </summary>
+    bool IsMappedNetworkDrive(string path);
+
     /// <summary>Klasördeki bütün dosyaları alt klasörlerle birlikte listeler; erişilemeyen alt klasörler atlanır.</summary>
     IEnumerable<FileEntry> EnumerateFiles(string root, CancellationToken cancellationToken);
 

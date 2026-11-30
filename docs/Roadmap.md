@@ -139,7 +139,7 @@ Phase 1 ✔ ─► 2 Foundation ─► 3 Walking Skeleton ─► 4 UI Foundation
 
 | İB | İçerik | Büyüklük |
 |---|---|:-:|
-| 6.1 | Medya kaynakları: birden fazla disk ve klasör, `SourceHealthMonitor` (çevrimiçi/çevrimdışı/erişim yok), çevrimdışı rozeti, yeniden bağlanınca artımlı tarama | O |
+| 6.1 | Medya kaynakları: birden fazla disk ve klasör, `SourceHealthMonitor` (çevrimiçi/çevrimdışı/erişim yok), çevrimdışı rozeti, yeniden bağlanınca artımlı tarama; kütüphane adını düzenleme, klasör çıkarma, kütüphane silme (kullanıcı kararı, 2026-11-30) | O |
 | 6.2 | Tam dosya adı ayrıştırıcıları: dizi, sezon, bölüm (`S01E02`, `1x02`, çok bölümlü), sürümler, parçalar, ekstralar, harici altyazı adları. **≥200 örnekli test seti** | B |
 | 6.3 | Tarayıcı: diff, parmak izi ile taşınma tespiti, Missing durumu, ScanIssue, `FolderWatcher`, zamanlanmış tarama | B |
 | 6.4 | Dizi, sezon ve bölüm modeli ile sayfaları; "Sıradaki Bölüm" | O |

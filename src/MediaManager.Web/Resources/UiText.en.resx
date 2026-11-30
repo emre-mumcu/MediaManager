@@ -99,4 +99,13 @@
   <data name="Notification.NewDeviceSignIn" xml:space="preserve">
     <value>Your account was signed in from a new device: {0} ({1}).</value>
   </data>
+  <data name="Notification.SourceOffline" xml:space="preserve">
+    <value>The folder {1} in the {0} library went offline.</value>
+  </data>
+  <data name="Notification.SourceAccessDenied" xml:space="preserve">
+    <value>Access to the folder {1} in the {0} library was denied.</value>
+  </data>
+  <data name="Notification.SourceOnline" xml:space="preserve">
+    <value>The folder {1} in the {0} library is back online; a scan was started.</value>
+  </data>
 </root>

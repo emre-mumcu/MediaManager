@@ -123,6 +123,139 @@ public sealed class LibraryServiceTests
         Assert.Equal(LibraryError.FolderPathTooLong, (await service.AddFolderAsync(libraryId, @"E:\" + new string('a', 1100), Ct)).Error);
     }
 
+    [Fact]
+    public async Task Mapped_network_drives_are_rejected_with_a_unc_hint()
+    {
+        using var database = await TestDatabase.CreateAsync();
+        var fileSystem = new FakeMediaFileSystem().AddEmptyFolder(@"Z:\Filmler").AddEmptyFolder(@"D:\Filmler").MapNetworkDrive("Z:");
+
+        var created = await CreateAsync(database, fileSystem, new RecordingJobQueue(), "Ağ", LibraryKind.Movies, @"Z:\Filmler");
+        var library = await CreateAsync(database, fileSystem, new RecordingJobQueue(), "Yerel", LibraryKind.Movies, @"D:\Filmler");
+        await using var context = database.CreateContext();
+        var added = await Service(context, fileSystem).AddFolderAsync(library.Id!.Value, @"Z:\Filmler", Ct);
+
+        Assert.Equal(LibraryError.MappedNetworkDrive, created.Error);
+        Assert.Equal(LibraryError.MappedNetworkDrive, added.Error);
+    }
+
+    [Fact]
+    public async Task Unreadable_folder_is_saved_as_access_denied()
+    {
+        using var database = await TestDatabase.CreateAsync();
+        var fileSystem = new FakeMediaFileSystem().AddEmptyFolder(@"D:\Kilitli").Deny(@"D:\Kilitli");
+
+        var result = await CreateAsync(database, fileSystem, new RecordingJobQueue(), "Kilitli", LibraryKind.Movies, @"D:\Kilitli");
+
+        await using var context = database.CreateContext();
+        Assert.Equal(SourceStatus.AccessDenied, (await context.LibraryFolders.SingleAsync(f => f.LibraryId == result.Id, Ct)).Status);
+    }
+
+    [Fact]
+    public async Task Renaming_checks_the_name_and_uniqueness()
+    {
+        using var database = await TestDatabase.CreateAsync();
+        var fileSystem = new FakeMediaFileSystem();
+        var movies = (await CreateAsync(database, fileSystem, new RecordingJobQueue(), "Filmler", LibraryKind.Movies, @"D:\F")).Id!.Value;
+        await CreateAsync(database, fileSystem, new RecordingJobQueue(), "Belgeseller", LibraryKind.Movies, @"D:\B");
+        await using var context = database.CreateContext();
+        var service = Service(context, fileSystem);
+
+        Assert.Equal(LibraryError.NameTaken, (await service.RenameAsync(movies, "BELGESELLER", Ct)).Error);
+        Assert.Equal(LibraryError.NameInvalid, (await service.RenameAsync(movies, "  ", Ct)).Error);
+        Assert.Equal(LibraryError.LibraryNotFound, (await service.RenameAsync(Guid.CreateVersion7(), "X", Ct)).Error);
+        Assert.True((await service.RenameAsync(movies, "Sinema", Ct)).Succeeded);
+        Assert.True((await service.RenameAsync(movies, "sinema", Ct)).Succeeded); // kendi adının büyük/küçük harf değişimi
+
+        await using var check = database.CreateContext();
+        Assert.Equal("sinema", (await check.MediaLibraries.SingleAsync(l => l.Id == movies, Ct)).Name);
+    }
+
+    [Fact]
+    public async Task Removing_a_folder_deletes_only_items_without_files_elsewhere_and_never_touches_disk()
+    {
+        using var database = await TestDatabase.CreateAsync();
+        var (libraryId, usb, disk) = await SeedTwoFoldersAsync(database);
+        var fileSystem = new FakeMediaFileSystem().AddFile(@"F:\USB", "Yalnız USB (2001).mkv");
+
+        await using (var context = database.CreateContext())
+        {
+            var result = await Service(context, fileSystem).RemoveFolderAsync(libraryId, usb, Ct);
+            Assert.True(result.Succeeded);
+            Assert.Equal(LibraryError.FolderNotFound, (await Service(context, fileSystem).RemoveFolderAsync(libraryId, usb, Ct)).Error);
+        }
+
+        await using var check = database.CreateContext();
+        Assert.Equal([disk], await check.LibraryFolders.Select(f => f.Id).ToListAsync(Ct));
+        Assert.Equal(["İki Kopya"], await check.MediaItems.Select(i => i.Title).ToListAsync(Ct));
+        Assert.Equal(1, await check.MediaFiles.CountAsync(Ct));
+        Assert.Equal(1, await check.UserItemData.CountAsync(Ct)); // yalnızca kalan öğenin izleme verisi
+        Assert.NotNull(fileSystem.GetFile(@"F:\USB", "Yalnız USB (2001).mkv"));
+    }
+
+    [Fact]
+    public async Task Deleting_a_library_removes_its_records_and_access_but_not_other_libraries()
+    {
+        using var database = await TestDatabase.CreateAsync();
+        var (libraryId, _, _) = await SeedTwoFoldersAsync(database);
+        var fileSystem = new FakeMediaFileSystem();
+        var other = (await CreateAsync(database, fileSystem, new RecordingJobQueue(), "Diğer", LibraryKind.Movies, @"E:\Diger")).Id!.Value;
+        var viewer = await database.CreateUserAsync();
+        await using (var context = database.CreateContext())
+        {
+            context.UserLibraryAccess.Add(new Domain.Accounts.UserLibraryAccess(viewer, libraryId, Now.UtcDateTime));
+            await context.SaveChangesAsync(Ct);
+            Assert.True((await Service(context, fileSystem).DeleteAsync(libraryId, Ct)).Succeeded);
+        }
+
+        await using var check = database.CreateContext();
+        Assert.Equal([other], await check.MediaLibraries.Select(l => l.Id).ToListAsync(Ct));
+        Assert.Equal(0, await check.MediaItems.CountAsync(Ct));
+        Assert.Equal(0, await check.MediaFiles.CountAsync(Ct));
+        Assert.Equal(0, await check.UserItemData.CountAsync(Ct));
+        Assert.Equal(0, await check.UserLibraryAccess.CountAsync(Ct));
+        Assert.Equal(1, await check.LibraryFolders.CountAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Library_management_is_forbidden_for_regular_users()
+    {
+        using var database = await TestDatabase.CreateAsync();
+        var (libraryId, usb, _) = await SeedTwoFoldersAsync(database);
+        await using var context = database.CreateContext();
+        var service = new LibraryService(context, new FakeMediaFileSystem(), new RecordingJobQueue(), new FixedTimeProvider(Now),
+            TestAccess.For(context, Guid.CreateVersion7(), new MediaManager.Application.Security.AccessProfile([MediaManager.Application.Users.AppRoles.User], null, false)));
+
+        Assert.Equal(LibraryError.Forbidden, (await service.RenameAsync(libraryId, "X", Ct)).Error);
+        Assert.Equal(LibraryError.Forbidden, (await service.RemoveFolderAsync(libraryId, usb, Ct)).Error);
+        Assert.Equal(LibraryError.Forbidden, (await service.DeleteAsync(libraryId, Ct)).Error);
+        Assert.Equal(1, await context.MediaLibraries.CountAsync(Ct));
+    }
+
+    /// <summary>
+    /// İki klasörlü kütüphane: "Yalnız USB" yalnızca USB'de, "İki Kopya" hem USB'de hem diskte; ikisinin de izleme verisi var.
+    /// </summary>
+    private static async Task<(Guid LibraryId, Guid Usb, Guid Disk)> SeedTwoFoldersAsync(TestDatabase database)
+    {
+        var viewer = await database.CreateUserAsync();
+        await using var context = database.CreateContext();
+        var library = MediaLibrary.Create("Filmler", LibraryKind.Movies, Now.UtcDateTime);
+        var usb = library.AddFolder(@"F:\USB", Now.UtcDateTime);
+        var disk = library.AddFolder(@"D:\Arsiv", Now.UtcDateTime);
+        var onlyUsb = new Domain.Media.Movie(library.Id, "Yalnız USB", 2001, Now.UtcDateTime);
+        onlyUsb.AddFile(usb.Id, "Yalnız USB (2001).mkv", 1, Now.UtcDateTime);
+        var both = new Domain.Media.Movie(library.Id, "İki Kopya", 2002, Now.UtcDateTime);
+        both.AddFile(usb.Id, "İki Kopya (2002).mkv", 1, Now.UtcDateTime);
+        both.AddFile(disk.Id, "İki Kopya (2002).mkv", 1, Now.UtcDateTime);
+        context.MediaLibraries.Add(library);
+        context.MediaItems.AddRange(onlyUsb, both);
+        context.UserItemData.AddRange(new Domain.Playback.UserItemData(viewer, onlyUsb.Id), new Domain.Playback.UserItemData(viewer, both.Id));
+        await context.SaveChangesAsync(Ct);
+        return (library.Id, usb.Id, disk.Id);
+    }
+
+    private static LibraryService Service(Infrastructure.Persistence.MediaDbContext context, FakeMediaFileSystem fileSystem) =>
+        new(context, fileSystem, new RecordingJobQueue(), new FixedTimeProvider(Now), TestAccess.Administrator(context));
+
     private static async Task<OperationResult> CreateAsync(
         TestDatabase database, FakeMediaFileSystem fileSystem, RecordingJobQueue queue, string name, LibraryKind kind, string folder)
     {

@@ -61,6 +61,39 @@ public sealed class LocalMediaFileSystemTests : IDisposable
         Assert.False(_fileSystem.DirectoryExists(_root.Combine("yok")));
     }
 
+    [Fact]
+    public void Probe_reports_online_offline_and_access_denied()
+    {
+        var locked = Directory.CreateDirectory(_root.Combine("kilitli"));
+        Write(@"kilitli\film.mkv");
+        var rule = new System.Security.AccessControl.FileSystemAccessRule(
+            System.Security.Principal.WindowsIdentity.GetCurrent().User!,
+            System.Security.AccessControl.FileSystemRights.ListDirectory,
+            System.Security.AccessControl.AccessControlType.Deny);
+        var security = locked.GetAccessControl();
+        security.AddAccessRule(rule);
+        locked.SetAccessControl(security);
+
+        try
+        {
+            Assert.Equal(Domain.Libraries.SourceStatus.Online, _fileSystem.ProbeFolder(_root.Path));
+            Assert.Equal(Domain.Libraries.SourceStatus.Offline, _fileSystem.ProbeFolder(_root.Combine("yok")));
+            Assert.Equal(Domain.Libraries.SourceStatus.Offline, _fileSystem.ProbeFolder(@"Q:\Takılı Olmayan Disk"));
+            Assert.Equal(Domain.Libraries.SourceStatus.AccessDenied, _fileSystem.ProbeFolder(locked.FullName));
+        }
+        finally
+        {
+            security.RemoveAccessRule(rule);
+            locked.SetAccessControl(security);
+        }
+    }
+
+    [Theory]
+    [InlineData(@"C:\Filmler")]
+    [InlineData(@"\\NAS\Filmler")]
+    [InlineData(@"Filmler")]
+    public void Local_and_unc_paths_are_not_mapped_drives(string path) => Assert.False(_fileSystem.IsMappedNetworkDrive(path));
+
     public void Dispose()
     {
         _root.Dispose();

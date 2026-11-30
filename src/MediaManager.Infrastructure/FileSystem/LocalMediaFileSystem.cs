@@ -1,4 +1,5 @@
 using MediaManager.Application.Abstractions;
+using MediaManager.Domain.Libraries;
 
 namespace MediaManager.Infrastructure.FileSystem;
 
@@ -19,6 +20,48 @@ internal sealed class LocalMediaFileSystem : IMediaFileSystem
     };
 
     public bool DirectoryExists(string path) => Directory.Exists(path);
+
+    public SourceStatus ProbeFolder(string path)
+    {
+        try
+        {
+            if (!Directory.Exists(path))
+            {
+                return SourceStatus.Offline;
+            }
+
+            // Var olan ama okuma izni olmayan klasör ilk girdide UnauthorizedAccessException fırlatır.
+            using var entries = Directory.EnumerateFileSystemEntries(path).GetEnumerator();
+            entries.MoveNext();
+            return SourceStatus.Online;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return SourceStatus.AccessDenied;
+        }
+        catch (IOException)
+        {
+            return SourceStatus.Offline;
+        }
+    }
+
+    public bool IsMappedNetworkDrive(string path)
+    {
+        var root = Path.GetPathRoot(path);
+        if (root is not { Length: >= 2 } || root[1] != ':')
+        {
+            return false;
+        }
+
+        try
+        {
+            return new DriveInfo(root).DriveType == DriveType.Network;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+    }
 
     public FileEntry? GetFile(string root, string relativePath)
     {

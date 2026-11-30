@@ -201,4 +201,10 @@
   <data name="AccountError.InvitationInvalid" xml:space="preserve">
     <value>The invitation code is invalid, already used or expired.</value>
   </data>
+  <data name="LibraryError.MappedNetworkDrive" xml:space="preserve">
+    <value>Mapped network drives (such as Z:) are not visible when the server runs as a service. Add the folder with a UNC path such as \\computer\share.</value>
+  </data>
+  <data name="LibraryError.FolderNotFound" xml:space="preserve">
+    <value>Folder not found.</value>
+  </data>
 </root>

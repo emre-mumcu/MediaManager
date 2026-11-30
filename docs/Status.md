@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-30
 **Güncel faz:** Phase 6 — Media Management
-**Güncel adım:** İB 6.2 tamamlandı (commit onayı bekleniyor); sıradaki İB 6.1
+**Güncel adım:** İB 6.1 tamamlandı (commit onayı bekleniyor); sıradaki İB 6.3
 
 ---
 
@@ -797,8 +797,8 @@ Yok.
 
 | İB | İçerik | Durum |
 |---|---|---|
-| 6.2 | Dosya adı ayrıştırıcıları (film sürüm/parça, dizi/sezon/bölüm, ekstralar, altyazı, yerel görsel ve NFO adları), ≥200 örnekli test seti | ✔ |
-| 6.1 | Medya kaynakları, `SourceHealthMonitor`, çevrimdışı rozeti, yeniden bağlanınca artımlı tarama | ☐ |
+| 6.2 | Dosya adı ayrıştırıcıları (film sürüm/parça, dizi/sezon/bölüm, ekstralar, altyazı, yerel görsel ve NFO adları), ≥200 örnekli test seti | ✔ (184332e) |
+| 6.1 | Medya kaynakları, `SourceHealthMonitor`, çevrimdışı rozeti, yeniden bağlanınca artımlı tarama; kütüphane adını düzenleme, klasör çıkarma, kütüphane silme | ✔ |
 | 6.3 | Tarayıcı: diff, parmak izi ile taşınma, Missing, ScanIssue, `FolderWatcher`, zamanlanmış tarama | ☐ |
 | 6.4 | Dizi, sezon, bölüm modeli ve sayfaları; "Sıradaki Bölüm" | ☐ |
 | 6.5 | Yerel metadata: NFO, gömülü etiketler, öncelik, elle düzenleme, alan kilitleme, toplu düzenleme | ☐ |
@@ -835,9 +835,38 @@ Yok.
 
 ---
 
+### İB 6.1 notları
+
+- **Kararlar (2026-11-30, kullanıcı):**
+  - P0'daki kütüphane düzenleme, kütüphane silme ve klasör çıkarma 6.1'e eklendi (Roadmap güncellendi). İkisi de onay kutusu ve yeniden kimlik doğrulama ister; diskteki dosyalara dokunulmaz.
+  - Kaynak durum geçişlerinde yöneticilere bildirim kaydı yazılır; zil İB 9.3'te.
+- Application:
+  - `SourceHealthService`: yoklama, geçiş, bildirim, yeniden bağlanınca tarama.
+  - `SourceProbe`: 5 sn zaman aşımı.
+  - `LibraryService`: `RenameAsync`, `RemoveFolderAsync`, `DeleteAsync`; eşlenmiş sürücü reddi (`LibraryError.MappedNetworkDrive`); klasör durumu artık AccessDenied'ı da tanıyor. Koda gömülü Türkçe durum mesajı kaldırıldı.
+  - `NotificationType.SourceStatusChanged`.
+- Infrastructure:
+  - `LocalMediaFileSystem.ProbeFolder` ve `IsMappedNetworkDrive`.
+  - `SourceHealthMonitor` (60 sn); `MediaManager:Sources:MonitorEnabled`.
+- Web:
+  - Kütüphane sayfasında klasörlerin son denetim zamanı.
+  - "Kütüphane ayarları": ad, klasör çıkarma, kütüphane silme; yalnızca yöneticilere.
+  - Silme sonrası bilgi mesajı; yeni metinler (tr/en/de).
+- **Gerçek çalıştırma (Phase 6 kabul kriteri 1, Edge + gerçek dosya sistemi):**
+  - Klasör (USB yerine) yeniden adlandırılarak çıkarıldı. 60 sn içinde "Çevrimdışı" göründü; film listede kaldı (çevrimdışı rozetiyle).
+  - Geri alındı. 60 sn içinde "Çevrimiçi" oldu ve otomatik tarama, analiz ve kapak işleri çalıştı.
+- Testler:
+  - `SourceHealthServiceTests` (6): USB çıkar/tak, kayıtlar korunur, tarama kuyruğu, yalnızca etkin yöneticilere bildirim, erişim yok, ilk durum ve değişmeyen durum, takılan ağ yolu zaman aşımı.
+  - `LibraryServiceTests` (+6): eşlenmiş sürücü, erişimsiz klasör, ad değiştirme, klasör çıkarma, silme, yetkisiz kullanıcı.
+  - `LocalMediaFileSystemTests` (+4): gerçek ACL ile AccessDenied.
+  - `LibrarySettingsTests` (3): görünürlük, akış, yeniden kimlik doğrulama.
+  - Test yardımcıları: `FakeMediaFileSystem` (Detach/Attach/Deny/Hang/MapNetworkDrive), `FixedUserAccounts`.
+- Test sonucu: 1074 test; 1073 başarılı, 1 atlandı; 0 uyarı. 2 ardışık tam çalıştırma yeşil.
+- Not: İlk çalıştırmada bir test sıralama hatası yüzünden aralıklı başarısız oldu (aynı milisaniyede üretilen iki kimliğin sırası). Test düzeltildi; 5 ardışık çalıştırma yeşil.
+
 ## Sıradaki adım
 
-İB 6.1: medya kaynakları ve sağlık izleme (çevrimdışı/çevrimiçi/erişim yok), çevrimdışı rozeti, yeniden bağlanınca artımlı tarama. Başlarken bölme ve karar noktaları sorulacak.
+İB 6.3: tarayıcı — diff, parmak izi ile taşınma tespiti, Missing durumu (30 gün), ScanIssue, `FolderWatcher`, zamanlanmış tarama; ekstraların filme bağlanması, harici altyazılar, TV kütüphanesi taramasının temeli. Başlarken bölme ve karar noktaları sorulacak.
 
 Phase 5 için kullanıcı testleri:
 - Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.

@@ -183,4 +183,55 @@
   <data name="Library.ScanQueued" xml:space="preserve">
     <value>Scan in die Warteschlange gestellt. Aktualisieren Sie die Seite, um den Status zu sehen.</value>
   </data>
+  <data name="Library.Settings" xml:space="preserve">
+    <value>Bibliothekseinstellungen</value>
+  </data>
+  <data name="Library.Rename" xml:space="preserve">
+    <value>Bibliotheksname</value>
+  </data>
+  <data name="Library.Rename.Submit" xml:space="preserve">
+    <value>Namen speichern</value>
+  </data>
+  <data name="Library.Renamed" xml:space="preserve">
+    <value>Die Bibliothek wurde umbenannt.</value>
+  </data>
+  <data name="Library.Folder.LastChecked" xml:space="preserve">
+    <value>Zuletzt geprüft: {0}</value>
+  </data>
+  <data name="Library.RemoveFolder.Title" xml:space="preserve">
+    <value>Ordner entfernen</value>
+  </data>
+  <data name="Library.RemoveFolder.Text" xml:space="preserve">
+    <value>Der Inhalt des Ordners wird aus der Bibliothek entfernt, einschließlich des Wiedergabeverlaufs von Elementen ohne Dateien in einem anderen Ordner. Dateien auf dem Datenträger bleiben unberührt.</value>
+  </data>
+  <data name="Library.RemoveFolder.Folder" xml:space="preserve">
+    <value>Ordner</value>
+  </data>
+  <data name="Library.RemoveFolder.Confirm" xml:space="preserve">
+    <value>Ich möchte diesen Ordner aus der Bibliothek entfernen</value>
+  </data>
+  <data name="Library.RemoveFolder.Submit" xml:space="preserve">
+    <value>Ordner entfernen</value>
+  </data>
+  <data name="Library.FolderRemoved" xml:space="preserve">
+    <value>Der Ordner wurde aus der Bibliothek entfernt.</value>
+  </data>
+  <data name="Library.Delete.Title" xml:space="preserve">
+    <value>Bibliothek löschen</value>
+  </data>
+  <data name="Library.Delete.Text" xml:space="preserve">
+    <value>Die Bibliothek, ihr Inhalt und der Wiedergabeverlauf werden aus der App gelöscht. Dateien auf dem Datenträger bleiben unberührt; Sie können die Bibliothek erneut hinzufügen und scannen.</value>
+  </data>
+  <data name="Library.Delete.Confirm" xml:space="preserve">
+    <value>Ich möchte diese Bibliothek löschen</value>
+  </data>
+  <data name="Library.Delete.Submit" xml:space="preserve">
+    <value>Bibliothek löschen</value>
+  </data>
+  <data name="Library.NotConfirmed" xml:space="preserve">
+    <value>Bestätigen Sie den Vorgang mit dem Kontrollkästchen.</value>
+  </data>
+  <data name="Libraries.Deleted" xml:space="preserve">
+    <value>Die Bibliothek wurde gelöscht.</value>
+  </data>
 </root>

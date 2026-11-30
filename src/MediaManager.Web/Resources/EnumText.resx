@@ -201,4 +201,10 @@
   <data name="AccountError.InvitationInvalid" xml:space="preserve">
     <value>Davet kodu geçersiz, kullanılmış veya süresi dolmuş.</value>
   </data>
+  <data name="LibraryError.MappedNetworkDrive" xml:space="preserve">
+    <value>Eşlenmiş ağ sürücüleri (ör. Z:) sunucu servis olarak çalışırken görünmez. Klasörü \\bilgisayar\paylaşım biçiminde UNC yoluyla ekleyin.</value>
+  </data>
+  <data name="LibraryError.FolderNotFound" xml:space="preserve">
+    <value>Klasör bulunamadı.</value>
+  </data>
 </root>

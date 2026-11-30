@@ -99,4 +99,13 @@
   <data name="Notification.NewDeviceSignIn" xml:space="preserve">
     <value>Hesabınıza yeni bir cihazdan giriş yapıldı: {0} ({1}).</value>
   </data>
+  <data name="Notification.SourceOffline" xml:space="preserve">
+    <value>{0} kütüphanesindeki {1} klasörü çevrimdışı oldu.</value>
+  </data>
+  <data name="Notification.SourceAccessDenied" xml:space="preserve">
+    <value>{0} kütüphanesindeki {1} klasörüne erişim reddedildi.</value>
+  </data>
+  <data name="Notification.SourceOnline" xml:space="preserve">
+    <value>{0} kütüphanesindeki {1} klasörü yeniden bağlandı; tarama başlatıldı.</value>
+  </data>
 </root>

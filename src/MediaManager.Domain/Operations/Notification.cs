@@ -5,6 +5,9 @@ public enum NotificationType
 {
     /// <summary>Hesaba daha önce görülmemiş bir cihazdan giriş yapıldı (Architecture §5.3).</summary>
     NewDeviceSignIn = 1,
+
+    /// <summary>Bir medya kaynağı çevrimdışı oldu, erişim reddedildi veya yeniden bağlandı (Architecture §6.2; yöneticilere).</summary>
+    SourceStatusChanged = 2,
 }
 
 /// <summary>

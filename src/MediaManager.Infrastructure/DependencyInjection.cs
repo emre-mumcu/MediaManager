@@ -38,6 +38,8 @@ public static class DependencyInjection
         services.AddSingleton<IDbWriteGate, DbWriteGate>();
 
         services.AddSingleton<IMediaFileSystem, LocalMediaFileSystem>();
+        services.Configure<SourceMonitorOptions>(configuration.GetSection(SourceMonitorOptions.SectionName));
+        services.AddHostedService<SourceHealthMonitor>();
         services.AddHostedService<TemporaryDirectoryJanitor>();
 
         services.AddSingleton<JobChannel>();

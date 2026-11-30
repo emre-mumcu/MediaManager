@@ -78,9 +78,18 @@ else if (!_canManage)
     </section>
 }
 
+@if (Deleted == "true")
+{
+    <Toast Message="@T["Libraries.Deleted"]" Variant="ToastVariant.Success" />
+}
+
 @code {
     private IReadOnlyList<LibrarySummary> _libraries = [];
     private LibraryError? _error;
+
+    /// <summary>Kütüphane silindikten sonraki yönlendirmede bilgi mesajı.</summary>
+    [SupplyParameterFromQuery(Name = "deleted")]
+    private string? Deleted { get; set; }
     private bool _canManage;
 
     [CascadingParameter]
