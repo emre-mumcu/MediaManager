@@ -189,4 +189,16 @@
   <data name="SourceStatus.Unknown" xml:space="preserve">
     <value>Unbekannt</value>
   </data>
+  <data name="AccountError.Forbidden" xml:space="preserve">
+    <value>Sie sind dazu nicht berechtigt.</value>
+  </data>
+  <data name="AccountError.NotFound" xml:space="preserve">
+    <value>Benutzer nicht gefunden.</value>
+  </data>
+  <data name="AccountError.RoleNotAllowed" xml:space="preserve">
+    <value>Sie können diese Rolle nicht zuweisen.</value>
+  </data>
+  <data name="AccountError.InvitationInvalid" xml:space="preserve">
+    <value>Der Einladungscode ist ungültig, bereits verwendet oder abgelaufen.</value>
+  </data>
 </root>

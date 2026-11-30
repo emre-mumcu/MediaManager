@@ -1,0 +1,81 @@
+@page "/admin/users"
+@attribute [Authorize(Policy = AuthenticationSetup.ManageUsersPolicy)]
+@using MediaManager.Application.Users
+@using MediaManager.Web.Security
+@inject UserManagementService Users
+@inject IStringLocalizer<UsersText> T
+
+@* Kullanıcı listesi (P0 §5, Architecture §5.5). FamilyAdmin yalnızca kendine bağlı hesapları görür; Admin süper
+   yöneticileri görür ama düzenleyemez. Kullanıcı kendi hesabını burada düzenleyemez (hesap menüsünü kullanır). *@
+<PageTitle>@T["Users.Title"]</PageTitle>
+
+<div class="d-flex flex-wrap align-items-end gap-3 mb-4">
+    <div class="me-auto">
+        <h1 class="h2 mb-1">@T["Users.Title"]</h1>
+        <p class="text-body-secondary mb-0">@T["Users.Intro"]</p>
+    </div>
+    <a class="btn btn-glass rounded-pill px-3 d-inline-flex align-items-center gap-2" href="admin/invitations">
+        <i class="bi bi-envelope-paper" aria-hidden="true"></i>@T["Users.Invitations"]
+    </a>
+    <a class="btn btn-mm rounded-pill px-3 d-inline-flex align-items-center gap-2" href="admin/users/new">
+        <i class="bi bi-person-plus" aria-hidden="true"></i>@T["Users.New"]
+    </a>
+</div>
+
+@if (_users.Count == 0)
+{
+    <EmptyState Icon="bi-people" Title="@T["Users.Empty"]" />
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">@T["Users.Column.Name"]</th>
+                    <th scope="col">@T["Users.Column.Role"]</th>
+                    <th scope="col">@T["Users.Column.Manager"]</th>
+                    <th scope="col">@T["Users.Column.Status"]</th>
+                    <th scope="col">@T["Users.Column.LastLogin"]</th>
+                    <th scope="col"><span class="visually-hidden">@T["Users.Edit"]</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var user in _users)
+                {
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">@user.DisplayName</div>
+                            <div class="small text-body-secondary">@user.UserName</div>
+                        </td>
+                        <td>@T[$"Role.{user.Role}"]</td>
+                        <td>@(user.ManagerName ?? DisplayFormat.Missing)</td>
+                        <td>
+                            <span class="badge @(user.IsActive ? "text-bg-success" : "text-bg-secondary")">
+                                @(user.IsActive ? T["Users.Active"] : T["Users.Inactive"])
+                            </span>
+                        </td>
+                        <td>@(user.LastLoginAt is { } last ? DisplayFormat.Date(last) : T["Users.Never"])</td>
+                        <td class="text-end">
+                            @if (user.CanManage)
+                            {
+                                <a class="btn btn-sm btn-outline-primary" href="@($"admin/users/{user.Id}")"
+                                   aria-label="@T["Users.Edit.Label", user.DisplayName]">@T["Users.Edit"]</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private IReadOnlyList<UserListItem> _users = [];
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    protected override async Task OnInitializedAsync() =>
+        _users = await Users.ListAsync(HttpContext?.RequestAborted ?? CancellationToken.None);
+}

@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Users.Title" xml:space="preserve">
+    <value>Benutzer</value>
+  </data>
+  <data name="Users.Intro" xml:space="preserve">
+    <value>Verwalten Sie Konten, Rollen, Bibliothekszugriffe und Jugendschutz.</value>
+  </data>
+  <data name="Users.New" xml:space="preserve">
+    <value>Neuer Benutzer</value>
+  </data>
+  <data name="Users.Invitations" xml:space="preserve">
+    <value>Einladungen</value>
+  </data>
+  <data name="Users.Column.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Users.Column.Role" xml:space="preserve">
+    <value>Rolle</value>
+  </data>
+  <data name="Users.Column.Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Users.Column.LastLogin" xml:space="preserve">
+    <value>Letzte Anmeldung</value>
+  </data>
+  <data name="Users.Column.Manager" xml:space="preserve">
+    <value>Verwaltet von</value>
+  </data>
+  <data name="Users.Active" xml:space="preserve">
+    <value>Aktiv</value>
+  </data>
+  <data name="Users.Inactive" xml:space="preserve">
+    <value>Inaktiv</value>
+  </data>
+  <data name="Users.Never" xml:space="preserve">
+    <value>Nie</value>
+  </data>
+  <data name="Users.Edit" xml:space="preserve">
+    <value>Bearbeiten</value>
+  </data>
+  <data name="Users.Edit.Label" xml:space="preserve">
+    <value>{0} bearbeiten</value>
+  </data>
+  <data name="Users.Empty" xml:space="preserve">
+    <value>Es gibt noch keine Benutzer, die Sie verwalten können.</value>
+  </data>
+  <data name="Role.SuperAdmin" xml:space="preserve">
+    <value>Superadministrator</value>
+  </data>
+  <data name="Role.Admin" xml:space="preserve">
+    <value>Administrator</value>
+  </data>
+  <data name="Role.FamilyAdmin" xml:space="preserve">
+    <value>Familienadministrator</value>
+  </data>
+  <data name="Role.User" xml:space="preserve">
+    <value>Benutzer</value>
+  </data>
+  <data name="Role.Child" xml:space="preserve">
+    <value>Kind</value>
+  </data>
+  <data name="Form.UserName" xml:space="preserve">
+    <value>Benutzername</value>
+  </data>
+  <data name="Form.DisplayName" xml:space="preserve">
+    <value>Anzeigename</value>
+  </data>
+  <data name="Form.Role" xml:space="preserve">
+    <value>Rolle</value>
+  </data>
+  <data name="Form.Active" xml:space="preserve">
+    <value>Konto aktiv</value>
+  </data>
+  <data name="Form.ActiveHelp" xml:space="preserve">
+    <value>Ein inaktives Konto kann sich nicht anmelden; offene Sitzungen werden sofort beendet.</value>
+  </data>
+  <data name="Form.Libraries" xml:space="preserve">
+    <value>Bibliothekszugriff</value>
+  </data>
+  <data name="Form.LibrariesHelp" xml:space="preserve">
+    <value>Administratoren haben Zugriff auf alle Bibliotheken; diese Auswahl gilt für die übrigen Rollen.</value>
+  </data>
+  <data name="Form.NoLibraries" xml:space="preserve">
+    <value>Es gibt keine Bibliotheken, die Sie zuweisen können.</value>
+  </data>
+  <data name="Form.Parental" xml:space="preserve">
+    <value>Jugendschutz</value>
+  </data>
+  <data name="Form.MaxAge" xml:space="preserve">
+    <value>Höchste Altersfreigabe</value>
+  </data>
+  <data name="Form.MaxAge.None" xml:space="preserve">
+    <value>Keine Begrenzung</value>
+  </data>
+  <data name="Form.HideUnrated" xml:space="preserve">
+    <value>Inhalte ohne Altersfreigabe ausblenden</value>
+  </data>
+  <data name="Form.Manager" xml:space="preserve">
+    <value>Familienadministrator</value>
+  </data>
+  <data name="Form.Manager.None" xml:space="preserve">
+    <value>Keiner</value>
+  </data>
+  <data name="Form.ManagerHelp" xml:space="preserve">
+    <value>Ein Familienadministrator verwaltet nur die ihm zugeordneten Benutzer- und Kinderkonten.</value>
+  </data>
+  <data name="Create.Title" xml:space="preserve">
+    <value>Neuer Benutzer</value>
+  </data>
+  <data name="Create.Intro" xml:space="preserve">
+    <value>Das Passwort wird vom System erzeugt und nur einmal angezeigt. Der Benutzer muss es bei der ersten Anmeldung ändern.</value>
+  </data>
+  <data name="Create.Submit" xml:space="preserve">
+    <value>Benutzer anlegen</value>
+  </data>
+  <data name="Create.Done" xml:space="preserve">
+    <value>{0} wurde angelegt.</value>
+  </data>
+  <data name="TempPassword.Title" xml:space="preserve">
+    <value>Temporäres Passwort</value>
+  </data>
+  <data name="TempPassword.Text" xml:space="preserve">
+    <value>Geben Sie dieses Passwort selbst weiter. Es wird nur jetzt angezeigt; der Benutzer muss es bei der ersten Anmeldung ändern.</value>
+  </data>
+  <data name="Edit.Save" xml:space="preserve">
+    <value>Speichern</value>
+  </data>
+  <data name="Edit.Saved" xml:space="preserve">
+    <value>Änderungen gespeichert.</value>
+  </data>
+  <data name="Edit.Account" xml:space="preserve">
+    <value>Konto</value>
+  </data>
+  <data name="Edit.Created" xml:space="preserve">
+    <value>Erstellt: {0} · Letzte Anmeldung: {1}</value>
+  </data>
+  <data name="Edit.Reset.Title" xml:space="preserve">
+    <value>Passwort zurücksetzen</value>
+  </data>
+  <data name="Edit.Reset.Text" xml:space="preserve">
+    <value>Ein neues temporäres Passwort wird erzeugt und alle Sitzungen des Benutzers werden beendet.</value>
+  </data>
+  <data name="Edit.Reset.Submit" xml:space="preserve">
+    <value>Temporäres Passwort erzeugen</value>
+  </data>
+  <data name="Invitations.Title" xml:space="preserve">
+    <value>Einladungen</value>
+  </data>
+  <data name="Invitations.Intro" xml:space="preserve">
+    <value>Ein Einladungscode ist einmal verwendbar und {0} Tage gültig. Geben Sie den Code selbst weiter; die Person erstellt ihr Konto über den Link auf der Anmeldeseite.</value>
+  </data>
+  <data name="Invitations.New" xml:space="preserve">
+    <value>Neue Einladung</value>
+  </data>
+  <data name="Invitations.Create" xml:space="preserve">
+    <value>Einladung erstellen</value>
+  </data>
+  <data name="Invitations.Code" xml:space="preserve">
+    <value>Einladungscode</value>
+  </data>
+  <data name="Invitations.CodeText" xml:space="preserve">
+    <value>Sie sehen diesen Code nur jetzt. Er ist gültig bis {0}.</value>
+  </data>
+  <data name="Invitations.Pending" xml:space="preserve">
+    <value>Ausstehende Einladungen</value>
+  </data>
+  <data name="Invitations.None" xml:space="preserve">
+    <value>Keine ausstehenden Einladungen.</value>
+  </data>
+  <data name="Invitations.Details" xml:space="preserve">
+    <value>Erstellt von {0} · gültig bis {1}</value>
+  </data>
+  <data name="Invitations.AllLibraries" xml:space="preserve">
+    <value>Alle Bibliotheken</value>
+  </data>
+  <data name="Invitations.NoLibraries" xml:space="preserve">
+    <value>Kein Bibliothekszugriff</value>
+  </data>
+  <data name="Invitations.MaxAge" xml:space="preserve">
+    <value>Bis {0}+</value>
+  </data>
+  <data name="Invitations.Revoke" xml:space="preserve">
+    <value>Widerrufen</value>
+  </data>
+  <data name="Invitations.Revoked" xml:space="preserve">
+    <value>Einladung widerrufen.</value>
+  </data>
+</root>

@@ -21,7 +21,8 @@ namespace MediaManager.Web.Security;
 /// <item><c>Administrator</c> politikası: yalnızca SuperAdmin ve Admin (ör. <c>/health</c>).</item>
 /// <item>Oturumsuz sayfa isteği giriş sayfasına, API isteği 401'e gider.</item>
 /// <item>Security stamp 1 dakikada bir doğrulanır: parola değişimi ve hesap kapatma diğer oturumları düşürür.</item>
-/// <item>Giriş formu gönderimi IP başına dakikada 10 ile sınırlıdır (429).</item>
+/// <item>Giriş ve davetle kayıt formu gönderimi IP başına dakikada 10 ile sınırlıdır (429).</item>
+/// <item><c>ManageUsers</c> politikası: SuperAdmin, Admin ve FamilyAdmin (kullanıcı yönetimi ekranları).</item>
 /// </list>
 /// </summary>
 internal static class AuthenticationSetup
@@ -31,12 +32,16 @@ internal static class AuthenticationSetup
     internal const string LogoutPath = "/account/logout";
     internal const string PasswordPath = "/account/password";
     internal const string SessionsPath = "/account/sessions";
+    internal const string RegisterPath = "/account/register";
 
     /// <summary>Kalıcı cihaz çerezi: aynı tarayıcıdan yapılan girişler aynı cihaz kaydına bağlanır.</summary>
     internal const string DeviceCookieName = "mm.device";
 
     /// <summary>Yalnızca SuperAdmin ve Admin (sunucu bilgisi, yönetim uçları).</summary>
     internal const string AdministratorPolicy = "Administrator";
+
+    /// <summary>Kullanıcı yönetimi ekranları: SuperAdmin, Admin ve FamilyAdmin (kapsam servis katmanında daraltılır).</summary>
+    internal const string ManageUsersPolicy = "ManageUsers";
     internal const int LoginPermitsPerMinute = 10;
     internal static readonly TimeSpan PersistentLifetime = TimeSpan.FromDays(30);
     internal static readonly TimeSpan SecurityStampInterval = TimeSpan.FromMinutes(1);
@@ -81,6 +86,7 @@ internal static class AuthenticationSetup
         {
             options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
             options.AddPolicy(AdministratorPolicy, policy => policy.RequireRole(AppRoles.SuperAdmin, AppRoles.Admin));
+            options.AddPolicy(ManageUsersPolicy, policy => policy.RequireRole(AppRoles.SuperAdmin, AppRoles.Admin, AppRoles.FamilyAdmin));
         });
         services.AddCascadingAuthenticationState();
 
@@ -90,7 +96,7 @@ internal static class AuthenticationSetup
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context => IsLoginSubmission(context.Request)
+            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context => IsThrottledSubmission(context.Request)
                 ? RateLimitPartition.GetFixedWindowLimiter(
                     context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                     _ => new FixedWindowRateLimiterOptions { PermitLimit = LoginPermitsPerMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 })
@@ -130,8 +136,10 @@ internal static class AuthenticationSetup
         }
     }
 
-    internal static bool IsLoginSubmission(HttpRequest request) =>
-        HttpMethods.IsPost(request.Method) && request.Path.Equals(LoginPath, StringComparison.OrdinalIgnoreCase);
+    /// <summary>Giriş ve davetle kayıt formu gönderimleri (parola ve kod deneme saldırılarına karşı).</summary>
+    internal static bool IsThrottledSubmission(HttpRequest request) =>
+        HttpMethods.IsPost(request.Method)
+        && (request.Path.Equals(LoginPath, StringComparison.OrdinalIgnoreCase) || request.Path.Equals(RegisterPath, StringComparison.OrdinalIgnoreCase));
 
     private static Task RedirectOrStatus(HttpContext context, string? redirectUri, int apiStatus)
     {

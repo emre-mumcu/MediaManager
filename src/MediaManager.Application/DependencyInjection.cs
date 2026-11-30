@@ -7,6 +7,7 @@ using MediaManager.Application.Playback;
 using MediaManager.Application.Scanning;
 using MediaManager.Application.Security;
 using MediaManager.Application.Setup;
+using MediaManager.Application.Users;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace MediaManager.Application;
@@ -29,6 +30,8 @@ public static class DependencyInjection
         services.AddScoped<SessionService>();
         services.AddScoped<MediaAccess>();
         services.AddScoped<PasswordService>();
+        services.AddScoped<UserManagementService>();
+        services.AddScoped<InvitationService>();
         services.AddMemoryCache();
         services.AddSingleton<SetupState>();
 

@@ -118,7 +118,7 @@ Phase 1 ✔ ─► 2 Foundation ─► 3 Walking Skeleton ─► 4 UI Foundation
 | 5.3 | Giriş/çıkış, kilitleme, rate limit, `UserSession` + `UserDevice`, aktif oturumlar sayfası, zorunlu parola değişikliği | O |
 | 5.4 | Policy'ler, resource handler'lar, `AccessibleItems`, ebeveyn filtresi, **endpoint tarama testi** (ADR-0015) | O |
 | 5.5 | Kullanıcı yönetimi, davet kodları, FamilyAdmin kapsamı, admin tarafından parola ve 2FA sıfırlama | O |
-| 5.6 | TOTP 2FA: QR (QRCoder SVG), manuel anahtar, recovery code'lar, güvenilir cihaz, yeni cihaz bildirimi, admin için zorunlu 2FA, yeniden kimlik doğrulama policy'si | O |
+| 5.6 | TOTP 2FA: QR (QRCoder SVG), manuel anahtar, recovery code'lar, güvenilir cihaz, yeni cihaz bildirimi, admin için zorunlu 2FA, yeniden kimlik doğrulama policy'si, kullanıcı silme (yeniden kimlik doğrulamayla) | O |
 | 5.7 | `reset-admin` CLI | K |
 | 5.8 | HTTPS: sertifika üretimi, `.cer` indirme, yerel ağda dinleme, güvenlik başlıkları ve CSP, `X-MM-Request` CSRF başlığı. `docs/Security.md`, `Authentication.md`, `Two-Factor-Authentication.md`, `Installation.md` (sertifika, port, güvenlik duvarı, yönetici kurtarma) | O |
 

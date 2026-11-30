@@ -90,4 +90,10 @@
   <data name="Nav.ManageLibraries" xml:space="preserve">
     <value>Bibliotheken verwalten</value>
   </data>
+  <data name="Error.ForbiddenTitle" xml:space="preserve">
+    <value>Sie haben keinen Zugriff auf diese Seite</value>
+  </data>
+  <data name="Error.ForbiddenText" xml:space="preserve">
+    <value>Ihr Konto darf diese Seite nicht öffnen. Wenden Sie sich an Ihren Administrator, wenn Sie Zugriff benötigen.</value>
+  </data>
 </root>

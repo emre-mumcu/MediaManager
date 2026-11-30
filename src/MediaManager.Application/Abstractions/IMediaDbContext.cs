@@ -40,5 +40,7 @@ public interface IMediaDbContext
 
     DbSet<ContentRating> ContentRatings { get; }
 
+    DbSet<Invitation> Invitations { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

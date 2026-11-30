@@ -1,0 +1,109 @@
+@page "/account/register"
+@layout MinimalLayout
+@attribute [AllowAnonymous]
+@using MediaManager.Application.Abstractions
+@using MediaManager.Application.Users
+@using MediaManager.Web.Security
+@inject InvitationService Invitations
+@inject IStringLocalizer<AccountText> T
+@inject IStringLocalizer<EnumText> E
+
+@* Davet koduyla kayıt (P0 §5, Architecture §5.6). Açık kayıt yoktur; kod geçersiz, kullanılmış veya süresi dolmuşsa
+   aynı mesaj verilir. Gönderim IP başına dakikada 10 ile sınırlıdır (giriş formuyla aynı). Parola sayfaya geri yazılmaz.
+   Hesap arayüz dili olarak sayfanın o anki dilini alır. *@
+<PageTitle>@T["Register.Title"]</PageTitle>
+
+<div class="mm-auth mx-auto">
+    <h1 class="h2 mb-2">@T["Register.Title"]</h1>
+
+    @if (_registered)
+    {
+        <div class="alert alert-success" role="status">@T["Register.Done"]</div>
+        <a class="btn btn-mm rounded-pill px-4 w-100" href="@AuthenticationSetup.LoginPath.TrimStart('/')">@T["Register.SignIn"]</a>
+    }
+    else
+    {
+        <p class="text-body-secondary mb-4">@T["Register.Intro"]</p>
+        <EditForm Model="Form" FormName="register" OnSubmit="RegisterAsync" method="post" Enhance>
+            @if (_errors.Count > 0)
+            {
+                <div class="alert alert-danger" role="alert">
+                    @foreach (var error in _errors)
+                    {
+                        <div>@E.Display(error)</div>
+                    }
+                </div>
+            }
+            <div class="mb-3">
+                <label class="form-label" for="register-code">@T["Register.Code"]</label>
+                <InputText id="register-code" class="form-control font-monospace" @bind-Value="Form.Code" autocomplete="off"
+                           autocapitalize="characters" spellcheck="false" required />
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="register-username">@T["Login.UserName"]</label>
+                <InputText id="register-username" class="form-control" @bind-Value="Form.UserName" autocomplete="username"
+                           maxlength="@AccountLimits.MaxUserNameLength" required />
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="register-displayname">@T["Register.DisplayName"]</label>
+                <InputText id="register-displayname" class="form-control" @bind-Value="Form.DisplayName" autocomplete="name"
+                           maxlength="@AccountLimits.MaxDisplayNameLength" required />
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="register-password">@T["Register.Password"]</label>
+                <InputText id="register-password" type="password" class="form-control" @bind-Value="Form.Password" autocomplete="new-password"
+                           minlength="@AccountLimits.MinimumPasswordLength" required aria-describedby="register-password-help" />
+                <div id="register-password-help" class="form-text">@T["Password.Help", AccountLimits.MinimumPasswordLength]</div>
+            </div>
+            <div class="mb-4">
+                <label class="form-label" for="register-confirm">@T["Password.Confirm"]</label>
+                <InputText id="register-confirm" type="password" class="form-control" @bind-Value="Form.Confirm" autocomplete="new-password"
+                           minlength="@AccountLimits.MinimumPasswordLength" required />
+            </div>
+            <button type="submit" class="btn btn-mm rounded-pill px-4 w-100">@T["Register.Submit"]</button>
+        </EditForm>
+    }
+</div>
+
+@code {
+    private IReadOnlyList<AccountError> _errors = [];
+    private bool _registered;
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromForm(FormName = "register")]
+    private RegisterForm Form { get; set; } = null!;
+
+    protected override void OnInitialized() => Form ??= new RegisterForm();
+
+    private async Task RegisterAsync()
+    {
+        _errors = await Invitations.RegisterAsync(
+            new RegisterRequest(
+                Form.Code ?? string.Empty,
+                Form.UserName ?? string.Empty,
+                Form.DisplayName ?? string.Empty,
+                Form.Password ?? string.Empty,
+                Form.Confirm ?? string.Empty,
+                CultureInfo.CurrentUICulture.Name),
+            HttpContext?.Connection.RemoteIpAddress?.ToString(),
+            CancellationToken.None);
+        _registered = _errors.Count == 0;
+        Form.Password = null;
+        Form.Confirm = null;
+    }
+
+    private sealed class RegisterForm
+    {
+        public string? Code { get; set; }
+
+        public string? UserName { get; set; }
+
+        public string? DisplayName { get; set; }
+
+        public string? Password { get; set; }
+
+        public string? Confirm { get; set; }
+    }
+}

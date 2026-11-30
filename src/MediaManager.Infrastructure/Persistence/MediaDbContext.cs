@@ -42,6 +42,8 @@ public sealed class MediaDbContext(DbContextOptions<MediaDbContext> options)
 
     public DbSet<ContentRating> ContentRatings => Set<ContentRating>();
 
+    public DbSet<Invitation> Invitations => Set<Invitation>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

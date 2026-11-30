@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-30
 **Güncel faz:** Phase 5 — Identity & Security
-**Güncel adım:** İB 5.4 tamamlandı (commit onayı bekleniyor); sıradaki İB 5.5
+**Güncel adım:** İB 5.5 tamamlandı (commit onayı bekleniyor); sıradaki İB 5.6
 
 ---
 
@@ -477,8 +477,8 @@ Yok.
 | 5.2 | İlk kurulum sihirbazı + `SetupGateMiddleware` (yalnızca loopback) | ✔ (5be9a72) |
 | 5.3a | Giriş/çıkış, kimlik çerezi, varsayılan yetkilendirme politikası, kilitleme, giriş hız sınırı; `LocalDevelopmentUser` kaldırıldı ve verisi aktarılıyor; kullanıcı yabancı anahtarları | ✔ (47b6a50) |
 | 5.3b | `UserSession` + `UserDevice`, aktif oturumlar sayfası, parola değiştirme ve zorunlu parola değişikliği | ✔ (25c56c8) |
-| 5.4 | `MediaAccess` (AccessibleItems), kütüphane erişimi, ebeveyn filtresi, `Administrator` policy'si, endpoint tarama testi | ✔ |
-| 5.5 | Kullanıcı yönetimi, davet kodları, FamilyAdmin kapsamı, admin tarafından sıfırlama | ☐ |
+| 5.4 | `MediaAccess` (AccessibleItems), kütüphane erişimi, ebeveyn filtresi, `Administrator` policy'si, endpoint tarama testi | ✔ (b2d2ee1) |
+| 5.5 | Kullanıcı yönetimi, davet kodları ve kayıt, FamilyAdmin kapsamı, admin tarafından parola sıfırlama | ✔ |
 | 5.6 | TOTP 2FA (QRCoder SVG), recovery code'lar, güvenilir cihaz, yeni cihaz bildirimi, yeniden kimlik doğrulama | ☐ |
 | 5.7 | `reset-admin` CLI | ☐ |
 | 5.8 | HTTPS, yerel ağda dinleme, güvenlik başlıkları ve CSP, `X-MM-Request`; güvenlik dokümanları | ☐ |
@@ -619,6 +619,49 @@ Yok.
 - **Not (geliştirme):** Derleme çıktısı `--no-launch-profile` ile (Production) çalıştırılırsa CSS boş gelir ve `blazor.web.js` 500 döner. Sıkıştırılmış ve framework varlıkları yalnızca publish çıktısında bulunur. Yayımlanmış uygulamada sorun yoktur (doğrulandı); bu bir hata değildir.
 - Test sonucu: 622 test; 621 başarılı, 1 atlandı; 0 uyarı. 2 ardışık tam çalıştırma yeşil.
 
+### İB 5.5 notları
+
+- **Kararlar (2026-11-30, kullanıcı):**
+  - İB tek parça yapıldı (bölünmedi).
+  - Kullanıcı silme, yeniden kimlik doğrulamayla birlikte İB 5.6'ya kaldı. 5.5'te hesaplar pasifleştirilir.
+  - Kullanıcı oluşturma ve parola sıfırlamada geçici parolayı sistem üretir; yönetici parola yazmaz.
+  - P0 §5, Roadmap (5.6) ve Architecture §5.6'ya işlendi.
+- Domain: `Invitation` (tek kullanımlık, 7 gün; kütüphaneler JSON sütununda; ebeveyn kontrolü de davette taşınır). Migration `P5_5_Invitations`; elle düzenlenmedi.
+- Application (`Users/`):
+  - `UserManagementPolicy`: yetki tablosu (K2) saf kurallar olarak.
+  - `UserManagementService`: listeleme, oluşturma, düzenleme, pasifleştirme, parola sıfırlama.
+  - `InvitationService`: oluşturma, listeleme, iptal, kayıt.
+  - `SecretCodes`: davet kodu (`ABCD-EFGH-JKLM`, SHA-256 özeti) ve 16 karakterlik geçici parola.
+  - `SessionService.RevokeAllAsync`, `MediaAccess.Invalidate`, yeni denetim eylemleri (`user.*`, `invitation.*`).
+- Infrastructure: `IUserAccounts` yeni üyeler: `ListAsync`, `FindAsync`, `UpdateAsync`, `SetTemporaryPasswordAsync`, `DeleteAsync` (yalnızca davetle kaydın geri alınması için).
+- Web:
+  - `ManageUsers` policy'si.
+  - Sayfalar: `/admin/users`, `/admin/users/new`, `/admin/users/{id}`, `/admin/invitations`, `/account/register` (oturumsuz, hız sınırlı).
+  - Kullanıcı menüsünde "Kullanıcılar"; giriş sayfasında davet bağlantısı.
+  - 403 için ayrı hata metni.
+  - "Kütüphaneleri yönet" bağlantısı ve ana sayfadaki "Kütüphane ekle" eylemi yalnızca yöneticilere.
+  - Yeni `UsersText` kaynağı (tr/en/de).
+- **Kararlar (gerekçeli):**
+  - "Son SuperAdmin" denetimi eklenmedi. Kimse kendi hesabını yönetim ekranından değiştiremediği için en az bir etkin SuperAdmin her zaman kalır; denetim hiç tetiklenemeyecek ölü kod olurdu. Silme gelince (5.6) yeniden ele alınacak.
+  - Davet, Database-Design'daki alanlara ek olarak ebeveyn kontrolü (yaş sınırı, derecesizleri gizle) taşır. Aksi halde davetle açılan Child hesabı ilk anda sınırsız olurdu. Database-Design'a işlendi.
+  - 2FA sıfırlama 2FA ile birlikte İB 5.6'da gelecek.
+- Phase 5 kabul kriteri 5 (FamilyAdmin yetki tablosu testleri):
+  - Kullanıcı oluşturma ve davet, parola sıfırlama, kütüphane erişimi ve ebeveyn kontrolü satırları test ediliyor (`UserManagementPolicyTests`, `UserManagementTests`, `InvitationTests`).
+  - Metadata (Phase 6), izleme geçmişi ve transcoding (Phase 7) ile sunucu ayarları (Phase 10) satırları o özelliklerle birlikte test edilecek.
+- Gerçek tarayıcı (headless Edge, Development):
+  - Kurulum → iki kütüphane → Child oluşturma (geçici parola gösterildi) → kullanıcı listesi.
+  - Davet oluşturma (kod gösterildi, bekleyenlerde göründü) → çıkış → küçük harfle kodla kayıt.
+  - Yeni kullanıcı yalnızca davetteki kütüphaneyi görüyor; kullanıcı yönetimi bağlantısı yok; `/admin/users` "Bu sayfaya erişiminiz yok" gösteriyor.
+  - Geçici parolalı Child girişte `/account/password`'a yönlendirildi.
+- Yeni testler (+55):
+  - Domain: `InvitationTests` (4).
+  - Application: `UserManagementPolicyTests`, `SecretCodesTests`.
+  - Infrastructure: `UserAccountsTests` (+4).
+  - Web: `UserManagementTests` (9), `InvitationTests` (5).
+  - Endpoint taraması: yeni anonim rota (`/account/register`) ve kimlikli yönetim rotası listeye eklendi.
+- Mutasyon kontrolü: FamilyAdmin kütüphane süzgeci kaldırılınca test kırılıyor.
+- Test sonucu: 677 test; 676 başarılı, 1 atlandı; 0 uyarı. 2 ardışık tam çalıştırma yeşil.
+
 ## Sıradaki adım
 
-İB 5.5: kullanıcı yönetimi (oluşturma, düzenleme, pasifleştirme, rol ve kütüphane erişimi, yaş sınırı), davet kodları, FamilyAdmin kapsamı (Architecture §5.5 yetki tablosu ve testleri), admin tarafından parola ve 2FA sıfırlama.
+İB 5.6: TOTP 2FA (QRCoder SVG; paket ve lisans kontrolü, onay gerekir), recovery code'lar, güvenilir cihaz, yeni cihaz bildirimi, admin için zorunlu 2FA ayarı (varsayılan kapalı), yeniden kimlik doğrulama policy'si, admin tarafından 2FA sıfırlama ve kullanıcı silme.

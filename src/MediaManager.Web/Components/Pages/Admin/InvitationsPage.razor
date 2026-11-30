@@ -1,0 +1,166 @@
+@page "/admin/invitations"
+@attribute [Authorize(Policy = AuthenticationSetup.ManageUsersPolicy)]
+@using MediaManager.Application.Abstractions
+@using MediaManager.Application.Users
+@using MediaManager.Domain.Accounts
+@using MediaManager.Web.Security
+@inject UserManagementService Users
+@inject InvitationService Invitations
+@inject NavigationManager Navigation
+@inject IStringLocalizer<UsersText> T
+@inject IStringLocalizer<EnumText> E
+
+@* Davet kodları (P0 §5, Architecture §5.6). Kod tek kullanımlık ve 7 gün geçerlidir; yalnızca oluşturulduğu yanıtta
+   gösterilir, veritabanında özeti durur. Yönetici kodu kişiye kendisi iletir (e-posta yok). *@
+<PageTitle>@T["Invitations.Title"]</PageTitle>
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="admin/users">@T["Users.Title"]</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@T["Invitations.Title"]</li>
+    </ol>
+</nav>
+
+<h1 class="h2 mb-2">@T["Invitations.Title"]</h1>
+<p class="text-body-secondary mb-4">@T["Invitations.Intro", Invitation.DefaultLifetime.Days]</p>
+
+@if (_created is { } created)
+{
+    <div class="alert alert-warning" role="status">
+        <h2 class="h6 mb-2">@T["Invitations.Code"]</h2>
+        <p class="font-monospace fs-4 mb-2 user-select-all" data-mm-invitation-code>@created.Code</p>
+        <p class="small mb-0">@T["Invitations.CodeText", DisplayFormat.Date(created.ExpiresAt)]</p>
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-xl-7">
+        @if (_options is not null)
+        {
+            <EditForm Model="Form" FormName="create-invitation" OnSubmit="CreateAsync" method="post" Enhance class="card">
+                <div class="card-body">
+                    <h2 class="h5 card-title mb-3">@T["Invitations.New"]</h2>
+                    @if (_errors.Count > 0)
+                    {
+                        <div class="alert alert-danger" role="alert">
+                            @foreach (var error in _errors)
+                            {
+                                <div>@E.Display(error)</div>
+                            }
+                        </div>
+                    }
+                    <UserAccessFields Options="_options" Model="Form" IdPrefix="invite" />
+                    <button type="submit" class="btn btn-mm rounded-pill px-4 mt-4">@T["Invitations.Create"]</button>
+                </div>
+            </EditForm>
+        }
+    </div>
+    <div class="col-xl-5">
+        <section aria-labelledby="pending-heading">
+            <h2 id="pending-heading" class="h5 mb-3">@T["Invitations.Pending"]</h2>
+            @if (_pending.Count == 0)
+            {
+                <p class="text-body-secondary">@T["Invitations.None"]</p>
+            }
+            else
+            {
+                <form method="post" @formname="revoke-invitation" @onsubmit="RevokeAsync" data-enhance>
+                    <AntiforgeryToken />
+                    <ul class="list-group">
+                        @foreach (var invitation in _pending)
+                        {
+                            <li class="list-group-item d-flex align-items-start gap-3">
+                                <div class="me-auto">
+                                    <div class="fw-semibold">@T[$"Role.{invitation.Role}"]</div>
+                                    <div class="small">@LibrariesText(invitation)</div>
+                                    @if (invitation.MaxContentRatingAge is { } age)
+                                    {
+                                        <div class="small">@T["Invitations.MaxAge", age]</div>
+                                    }
+                                    <div class="small text-body-secondary">
+                                        @T["Invitations.Details", invitation.CreatedBy, DisplayFormat.Date(invitation.ExpiresAt)]
+                                    </div>
+                                </div>
+                                <button type="submit" name="InvitationId" value="@invitation.Id" class="btn btn-sm btn-outline-primary text-nowrap">
+                                    @T["Invitations.Revoke"]
+                                </button>
+                            </li>
+                        }
+                    </ul>
+                </form>
+            }
+        </section>
+    </div>
+</div>
+
+@if (_notice is not null)
+{
+    <Toast Message="@_notice" Variant="ToastVariant.Success" />
+}
+
+@code {
+    private UserFormOptions? _options;
+    private IReadOnlyList<InvitationSummary> _pending = [];
+    private IReadOnlyList<AccountError> _errors = [];
+    private InvitationCreated? _created;
+    private string? _notice;
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromForm(FormName = "create-invitation")]
+    private UserAccessForm Form { get; set; } = null!;
+
+    [SupplyParameterFromForm(FormName = "revoke-invitation")]
+    private Guid? InvitationId { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Form ??= new UserAccessForm();
+        _options = await Users.GetOptionsAsync(CancellationToken);
+        if (_options is null)
+        {
+            Navigation.NotFound();
+            return;
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync() => _pending = await Invitations.ListPendingAsync(CancellationToken);
+
+    private async Task CreateAsync()
+    {
+        var result = await Invitations.CreateAsync(
+            new CreateInvitationRequest(Form.Role, Form.SelectedLibraryIds, Form.MaxAge, Form.HideUnrated, Form.ManagedBy),
+            Ip,
+            CancellationToken.None);
+        _errors = result.Errors;
+        _created = result.Invitation;
+        if (result.Succeeded)
+        {
+            Form = new UserAccessForm();
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task RevokeAsync()
+    {
+        if (InvitationId is { } id && await Invitations.RevokeAsync(id, Ip, CancellationToken.None))
+        {
+            _notice = T["Invitations.Revoked"];
+        }
+
+        await LoadAsync();
+    }
+
+    private string LibrariesText(InvitationSummary invitation) =>
+        !UserManagementPolicy.HasRestrictedAccess(invitation.Role) ? T["Invitations.AllLibraries"]
+        : invitation.Libraries.Count == 0 ? T["Invitations.NoLibraries"]
+        : string.Join(", ", invitation.Libraries);
+
+    private CancellationToken CancellationToken => HttpContext?.RequestAborted ?? CancellationToken.None;
+
+    private string? Ip => HttpContext?.Connection.RemoteIpAddress?.ToString();
+}

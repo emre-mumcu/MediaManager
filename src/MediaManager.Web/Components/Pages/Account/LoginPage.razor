@@ -39,7 +39,8 @@
         </div>
         <button type="submit" class="btn btn-mm rounded-pill px-4 w-100">@T["Login.Submit"]</button>
     </EditForm>
-    <p class="text-body-secondary small mt-4 mb-0">@T["Login.NoAccount"]</p>
+    <p class="text-body-secondary small mt-4 mb-1">@T["Login.NoAccount"]</p>
+    <p class="small mb-0"><a href="@AuthenticationSetup.RegisterPath.TrimStart('/')">@T["Login.HaveInvitation"]</a></p>
 </div>
 
 @code {

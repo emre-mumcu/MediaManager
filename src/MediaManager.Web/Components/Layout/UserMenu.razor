@@ -3,7 +3,7 @@
 @using MediaManager.Web.Security
 @inject IStringLocalizer<AccountText> T
 
-@* Kullanıcı menüsü (üst çubuk): görünen ad ve çıkış. Çıkış, antiforgery korumalı POST formudur (GET ile çıkış yok).
+@* Kullanıcı menüsü (üst çubuk): görünen ad, hesap sayfaları, (yetkiliyse) kullanıcı yönetimi ve çıkış. Çıkış, antiforgery korumalı POST formudur (GET ile çıkış yok).
 *@
 @if (_displayName is not null)
 {
@@ -25,6 +25,13 @@
             <a class="dropdown-item d-flex align-items-center gap-2" href="@AuthenticationSetup.PasswordPath.TrimStart('/')">
                 <i class="bi bi-key" aria-hidden="true"></i>@T["UserMenu.Password"]
             </a>
+            @if (_canManageUsers)
+            {
+                <div class="dropdown-divider"></div>
+                <a class="dropdown-item d-flex align-items-center gap-2" href="admin/users">
+                    <i class="bi bi-people" aria-hidden="true"></i>@T["UserMenu.Users"]
+                </a>
+            }
             <div class="dropdown-divider"></div>
             <form method="post" action="@AuthenticationSetup.LogoutPath.TrimStart('/')">
                 <AntiforgeryToken />
@@ -40,6 +47,7 @@
     private string? _displayName;
     private string? _userName;
     private string _initial = string.Empty;
+    private bool _canManageUsers;
 
     [CascadingParameter]
     private HttpContext? HttpContext { get; set; }
@@ -53,6 +61,7 @@
         }
 
         _userName = user.Identity.Name;
+        _canManageUsers = user.IsInRole(AppRoles.SuperAdmin) || user.IsInRole(AppRoles.Admin) || user.IsInRole(AppRoles.FamilyAdmin);
         _displayName = user.FindFirstValue(AppClaimTypes.DisplayName) ?? _userName;
         _initial = string.IsNullOrEmpty(_displayName)
             ? string.Empty

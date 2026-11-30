@@ -129,5 +129,28 @@ public sealed class SessionService(IMediaDbContext db, IMemoryCache cache, TimeP
         return others.Count;
     }
 
+    /// <summary>
+    /// Kullanıcının bütün oturumlarını kapatır (yönetici pasifleştirme veya parola sıfırlama). <paramref name="actorUserId"/>
+    /// işlemi yapan yöneticidir.
+    /// </summary>
+    public async Task<int> RevokeAllAsync(Guid userId, Guid actorUserId, string? ipAddress, CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var sessions = await db.UserSessions.Where(s => s.UserId == userId && s.RevokedAt == null).ToListAsync(cancellationToken);
+        foreach (var session in sessions)
+        {
+            session.Revoke(now);
+            cache.Remove(CacheKey(session.Id));
+        }
+
+        if (sessions.Count > 0)
+        {
+            db.AuditLog.Add(AuditEntry.Create(AuditActor.User, AuditActions.SessionRevoked, now, actorUserId, "User", userId.ToString(), ipAddress));
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        return sessions.Count;
+    }
+
     private static string CacheKey(Guid sessionId) => $"mm:session:{sessionId:N}";
 }

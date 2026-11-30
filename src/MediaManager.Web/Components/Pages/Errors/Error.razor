@@ -4,12 +4,13 @@
 @attribute [AllowAnonymous]
 @inject IStringLocalizer<UiText> T
 
-@* Merkezi hata sayfası (CLAUDE.md §4): işlenmeyen istisnalar (UseExceptionHandler) ve 404 dışındaki durum kodları.
+@* Merkezi hata sayfası (CLAUDE.md §4): işlenmeyen istisnalar (UseExceptionHandler) ve 404 dışındaki durum kodları; 403 için ayrı başlık ve açıklama.
    Kullanıcıya yığın izi veya iç ayrıntı gösterilmez; yalnızca loglardaki kayda karşılık gelen korelasyon kimliği
    gösterilir. Düzen veritabanına erişmez: hata veritabanından kaynaklansa da sayfa çizilebilir. *@
-<PageTitle>@T["Error.Title"]</PageTitle>
+<PageTitle>@(Forbidden ? T["Error.ForbiddenTitle"] : T["Error.Title"])</PageTitle>
 
-<EmptyState Icon="bi-exclamation-octagon" Title="@T["Error.Title"]" Description="@T["Error.Text"]" HeadingLevel="1">
+<EmptyState Icon="@(Forbidden ? "bi-shield-lock" : "bi-exclamation-octagon")" Title="@(Forbidden ? T["Error.ForbiddenTitle"] : T["Error.Title"])"
+            Description="@(Forbidden ? T["Error.ForbiddenText"] : T["Error.Text"])" HeadingLevel="1">
     <Actions>
         <a class="btn btn-mm rounded-pill px-4" href="">@T["Error.BackHome"]</a>
     </Actions>
@@ -38,4 +39,7 @@
 
     [CascadingParameter]
     private HttpContext? HttpContext { get; set; }
+
+    /// <summary>403: yetkisiz sayfa isteği hata değildir; kullanıcıya ayrı bir açıklama gösterilir.</summary>
+    private bool Forbidden => StatusCode == StatusCodes.Status403Forbidden;
 }

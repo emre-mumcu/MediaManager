@@ -37,7 +37,7 @@
     <value>Giriş yap</value>
   </data>
   <data name="Login.Throttled" xml:space="preserve">
-    <value>Çok fazla giriş denemesi yapıldı. Bir dakika sonra yeniden deneyin.</value>
+    <value>Çok fazla deneme yapıldı. Bir dakika sonra yeniden deneyin.</value>
   </data>
   <data name="Login.Title" xml:space="preserve">
     <value>Giriş yap</value>
@@ -107,5 +107,35 @@
   </data>
   <data name="UserMenu.SignOut" xml:space="preserve">
     <value>Çıkış yap</value>
+  </data>
+  <data name="UserMenu.Users" xml:space="preserve">
+    <value>Kullanıcılar</value>
+  </data>
+  <data name="Login.HaveInvitation" xml:space="preserve">
+    <value>Davet kodunuz varsa hesabınızı oluşturun.</value>
+  </data>
+  <data name="Register.Title" xml:space="preserve">
+    <value>Hesap oluştur</value>
+  </data>
+  <data name="Register.Intro" xml:space="preserve">
+    <value>Yöneticinizin verdiği davet koduyla hesabınızı oluşturun.</value>
+  </data>
+  <data name="Register.Code" xml:space="preserve">
+    <value>Davet kodu</value>
+  </data>
+  <data name="Register.DisplayName" xml:space="preserve">
+    <value>Görünen ad</value>
+  </data>
+  <data name="Register.Password" xml:space="preserve">
+    <value>Parola</value>
+  </data>
+  <data name="Register.Submit" xml:space="preserve">
+    <value>Hesabı oluştur</value>
+  </data>
+  <data name="Register.Done" xml:space="preserve">
+    <value>Hesabınız oluşturuldu. Şimdi giriş yapabilirsiniz.</value>
+  </data>
+  <data name="Register.SignIn" xml:space="preserve">
+    <value>Giriş yap</value>
   </data>
 </root>

@@ -9,4 +9,10 @@ public static class AuditActions
     public const string Logout = "auth.logout";
     public const string SessionRevoked = "auth.session.revoked";
     public const string PasswordChanged = "auth.password.changed";
+    public const string UserCreated = "user.created";
+    public const string UserUpdated = "user.updated";
+    public const string UserPasswordReset = "user.password.reset";
+    public const string InvitationCreated = "invitation.created";
+    public const string InvitationRevoked = "invitation.revoked";
+    public const string InvitationRedeemed = "invitation.redeemed";
 }

@@ -15,12 +15,71 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129232349_P5_4_Access";
+    public override string LastMigrationId => "20261130122852_P5_5_Invitations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder.HasAnnotation("ProductVersion", "11.0.0");
+
+        modelBuilder.Entity("MediaManager.Domain.Accounts.Invitation", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("CodeHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("CreatedByUserId")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("ExpiresAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("HideUnratedContent")
+                    .HasColumnType("INTEGER");
+
+                b.PrimitiveCollection<string>("LibraryIds")
+                    .IsRequired()
+                    .HasColumnType("TEXT")
+                    .HasColumnName("LibraryIdsJson");
+
+                b.Property<Guid?>("ManagedByUserId")
+                    .HasColumnType("TEXT");
+
+                b.Property<int?>("MaxContentRatingAge")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Role")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime?>("UsedAt")
+                    .IsConcurrencyToken()
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("UsedByUserId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CodeHash")
+                    .IsUnique();
+
+                b.HasIndex("CreatedByUserId");
+
+                b.HasIndex("ManagedByUserId");
+
+                b.HasIndex("UsedByUserId");
+
+                b.ToTable("Invitation");
+            });
 
         modelBuilder.Entity("MediaManager.Domain.Accounts.UserDevice", b =>
             {
@@ -956,6 +1015,25 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                 b.HasBaseType("MediaManager.Domain.Media.MediaItem");
 
                 b.HasDiscriminator().HasValue(5);
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Accounts.Invitation", b =>
+            {
+                b.HasOne("MediaManager.Infrastructure.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedByUserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("MediaManager.Infrastructure.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("ManagedByUserId")
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                b.HasOne("MediaManager.Infrastructure.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("UsedByUserId")
+                    .OnDelete(DeleteBehavior.SetNull);
             });
 
         modelBuilder.Entity("MediaManager.Domain.Accounts.UserDevice", b =>

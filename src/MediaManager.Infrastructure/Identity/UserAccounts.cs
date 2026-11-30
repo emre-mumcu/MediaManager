@@ -2,6 +2,7 @@ using MediaManager.Application.Abstractions;
 using MediaManager.Application.Security;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using MediaManager.Infrastructure.Persistence;
 using Microsoft.Extensions.Logging;
 
 namespace MediaManager.Infrastructure.Identity;
@@ -12,6 +13,7 @@ namespace MediaManager.Infrastructure.Identity;
 /// </summary>
 internal sealed class UserAccounts(
     UserManager<ApplicationUser> users,
+    MediaDbContext db,
     TimeProvider timeProvider,
     ILogger<UserAccounts> logger) : IUserAccounts
 {
@@ -45,6 +47,10 @@ internal sealed class UserAccounts(
             DisplayName = displayName,
             PreferredCulture = account.Culture,
             CreatedAt = timeProvider.GetUtcNow().UtcDateTime,
+            ManagedByUserId = account.ManagedByUserId,
+            MaxContentRatingAge = account.MaxContentRatingAge,
+            HideUnratedContent = account.HideUnratedContent,
+            MustChangePassword = account.MustChangePassword,
         };
 
         var created = await users.CreateAsync(user, account.Password);
@@ -99,6 +105,123 @@ internal sealed class UserAccounts(
         logger.LogInformation("Parola değiştirildi: {UserId}", user.Id);
         return [];
     }
+
+    public async Task<IReadOnlyList<UserAccountInfo>> ListAsync(CancellationToken cancellationToken) =>
+        await QueryInfo(db.Users.AsNoTracking()).ToListAsync(cancellationToken);
+
+    public async Task<UserAccountInfo?> FindAsync(Guid userId, CancellationToken cancellationToken) =>
+        await QueryInfo(db.Users.AsNoTracking().Where(user => user.Id == userId)).SingleOrDefaultAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<AccountError>> UpdateAsync(Guid userId, UserAccountUpdate update, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(update);
+        var user = await users.FindByIdAsync(userId.ToString());
+        if (user is null)
+        {
+            return [AccountError.NotFound];
+        }
+
+        var displayName = update.DisplayName.Trim();
+        if (displayName.Length is 0 or > ApplicationUser.MaxDisplayNameLength)
+        {
+            return [AccountError.DisplayNameInvalid];
+        }
+
+        var currentRoles = await users.GetRolesAsync(user);
+        var roleChanged = !(currentRoles.Count == 1 && string.Equals(currentRoles[0], update.Role, StringComparison.Ordinal));
+        var deactivated = user.IsActive && !update.IsActive;
+
+        user.DisplayName = displayName;
+        user.IsActive = update.IsActive;
+        user.ManagedByUserId = update.ManagedByUserId;
+        user.MaxContentRatingAge = update.MaxContentRatingAge;
+        user.HideUnratedContent = update.HideUnratedContent;
+        var updated = await users.UpdateAsync(user);
+        if (!updated.Succeeded)
+        {
+            return Map(updated.Errors);
+        }
+
+        if (roleChanged)
+        {
+            var removed = await users.RemoveFromRolesAsync(user, currentRoles);
+            var added = removed.Succeeded ? await users.AddToRoleAsync(user, update.Role) : removed;
+            if (!added.Succeeded)
+            {
+                return Map(added.Errors);
+            }
+        }
+
+        if (roleChanged || deactivated)
+        {
+            // Rol ve etkinlik çerezdeki claim'lerde de durur; yeni stamp eski çerezleri en geç 1 dakikada geçersiz kılar.
+            await users.UpdateSecurityStampAsync(user);
+        }
+
+        logger.LogInformation("Kullanıcı güncellendi: {UserId} ({Role}, etkin: {IsActive})", user.Id, update.Role, update.IsActive);
+        return [];
+    }
+
+    public async Task<IReadOnlyList<AccountError>> SetTemporaryPasswordAsync(Guid userId, string password, CancellationToken cancellationToken)
+    {
+        var user = await users.FindByIdAsync(userId.ToString());
+        if (user is null)
+        {
+            return [AccountError.NotFound];
+        }
+
+        foreach (var validator in users.PasswordValidators)
+        {
+            var valid = await validator.ValidateAsync(users, user, password);
+            if (!valid.Succeeded)
+            {
+                return Map(valid.Errors);
+            }
+        }
+
+        // RemovePasswordAsync security stamp'i yeniler.
+        var removed = await users.RemovePasswordAsync(user);
+        var added = removed.Succeeded ? await users.AddPasswordAsync(user, password) : removed;
+        if (!added.Succeeded)
+        {
+            return Map(added.Errors);
+        }
+
+        user.MustChangePassword = true;
+        await users.UpdateAsync(user);
+        await users.SetLockoutEndDateAsync(user, null);
+        await users.ResetAccessFailedCountAsync(user);
+        logger.LogInformation("Geçici parola atandı: {UserId}", user.Id);
+        return [];
+    }
+
+    public async Task DeleteAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        if (await users.FindByIdAsync(userId.ToString()) is { } user)
+        {
+            await users.DeleteAsync(user);
+            logger.LogInformation("Kullanıcı silindi: {UserId}", userId);
+        }
+    }
+
+    /// <summary>Kullanıcı ve (tek) rolü; rolü olmayan hesap boş rol adıyla gelir.</summary>
+    private IQueryable<UserAccountInfo> QueryInfo(IQueryable<ApplicationUser> source) =>
+        from user in source
+        let role = (from userRole in db.UserRoles
+                    join r in db.Roles on userRole.RoleId equals r.Id
+                    where userRole.UserId == user.Id
+                    select r.Name).FirstOrDefault()
+        select new UserAccountInfo(
+            user.Id,
+            user.UserName!,
+            user.DisplayName,
+            role ?? string.Empty,
+            user.IsActive,
+            user.ManagedByUserId,
+            user.MaxContentRatingAge,
+            user.HideUnratedContent,
+            user.CreatedAt,
+            user.LastLoginAt);
 
     private List<AccountError> Map(IEnumerable<IdentityError> identityErrors)
     {

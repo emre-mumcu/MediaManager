@@ -6,7 +6,41 @@ namespace MediaManager.Application.Abstractions;
 /// <param name="Password">Parola; yalnızca hash'i saklanır.</param>
 /// <param name="Culture">Arayüz dili (ör. <c>tr-TR</c>).</param>
 /// <param name="Role">Rol adı (<see cref="Users.AppRoles"/>).</param>
-public sealed record NewUserAccount(string UserName, string DisplayName, string Password, string Culture, string Role);
+public sealed record NewUserAccount(string UserName, string DisplayName, string Password, string Culture, string Role)
+{
+    /// <summary>FamilyAdmin'e bağlı hesap (Architecture §5.5).</summary>
+    public Guid? ManagedByUserId { get; init; }
+
+    /// <summary>Ebeveyn kontrolü: izin verilen en yüksek yaş sınırı; <see langword="null"/> sınırsız.</summary>
+    public int? MaxContentRatingAge { get; init; }
+
+    public bool HideUnratedContent { get; init; }
+
+    /// <summary>Geçici parola: ilk girişte değiştirilmesi zorunludur.</summary>
+    public bool MustChangePassword { get; init; }
+}
+
+/// <summary>Yönetim ekranındaki hesap bilgisi. Her kullanıcının tek bir rolü vardır.</summary>
+public sealed record UserAccountInfo(
+    Guid Id,
+    string UserName,
+    string DisplayName,
+    string Role,
+    bool IsActive,
+    Guid? ManagedByUserId,
+    int? MaxContentRatingAge,
+    bool HideUnratedContent,
+    DateTime CreatedAt,
+    DateTime? LastLoginAt);
+
+/// <summary>Yöneticinin değiştirebildiği hesap alanları.</summary>
+public sealed record UserAccountUpdate(
+    string DisplayName,
+    string Role,
+    bool IsActive,
+    Guid? ManagedByUserId,
+    int? MaxContentRatingAge,
+    bool HideUnratedContent);
 
 /// <summary>Hesap oluşturma hatası; arayüz kendi dilinde gösterir (ADR-0031).</summary>
 public enum AccountError
@@ -23,6 +57,18 @@ public enum AccountError
 
     /// <summary>Yeni parola ve tekrarı eşleşmiyor.</summary>
     PasswordMismatch,
+
+    /// <summary>İşlem bu kullanıcıya açık değil (Architecture §5.5 yetki tablosu).</summary>
+    Forbidden,
+
+    /// <summary>Hesap bulunamadı veya görülemez.</summary>
+    NotFound,
+
+    /// <summary>Bu rol atanamaz.</summary>
+    RoleNotAllowed,
+
+    /// <summary>Davet kodu geçersiz, kullanılmış veya süresi dolmuş (ayrım yapılmaz).</summary>
+    InvitationInvalid,
 }
 
 /// <summary>Hesap işleminin sonucu.</summary>
@@ -49,4 +95,21 @@ public interface IUserAccounts
 
     /// <summary>Parolayı değiştirir (security stamp yenilenir, zorunlu değişiklik bayrağı kalkar); başarılıysa boş liste.</summary>
     Task<IReadOnlyList<AccountError>> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<UserAccountInfo>> ListAsync(CancellationToken cancellationToken);
+
+    Task<UserAccountInfo?> FindAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Hesabı günceller. Rol değişirse veya hesap pasifleşirse security stamp yenilenir (çerezler en geç 1 dakikada düşer).
+    /// </summary>
+    Task<IReadOnlyList<AccountError>> UpdateAsync(Guid userId, UserAccountUpdate update, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Geçici parola atar: ilk girişte değiştirme zorunlu olur, kilit kaldırılır, security stamp yenilenir.
+    /// </summary>
+    Task<IReadOnlyList<AccountError>> SetTemporaryPasswordAsync(Guid userId, string password, CancellationToken cancellationToken);
+
+    /// <summary>Hesabı siler (davetle kayıt tamamlanamazsa geri alma için).</summary>
+    Task DeleteAsync(Guid userId, CancellationToken cancellationToken);
 }

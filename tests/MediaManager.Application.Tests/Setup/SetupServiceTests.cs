@@ -180,6 +180,18 @@ public sealed class SetupServiceTests
         public Task<IReadOnlyList<AccountError>> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword, CancellationToken cancellationToken) =>
             throw new NotSupportedException("Kurulum testlerinde kullanılmaz.");
 
+        public Task<IReadOnlyList<UserAccountInfo>> ListAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<UserAccountInfo?> FindAsync(Guid userId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<AccountError>> UpdateAsync(Guid userId, UserAccountUpdate update, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<IReadOnlyList<AccountError>> SetTemporaryPasswordAsync(Guid userId, string password, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task DeleteAsync(Guid userId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public Task<MediaManager.Application.Security.AccessProfile?> GetAccessProfileAsync(Guid userId, CancellationToken cancellationToken) =>
             throw new NotSupportedException("Kurulum testlerinde kullanılmaz.");
 

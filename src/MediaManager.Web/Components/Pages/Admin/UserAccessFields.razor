@@ -1,0 +1,85 @@
+@using MediaManager.Application.Users
+@inject IStringLocalizer<UsersText> T
+
+@* Rol, kütüphane erişimi, ebeveyn kontrolü ve bağlı aile yöneticisi alanları. Alan adları sayfanın form modeline
+   (Form.*) eşlenir; seçenekler yalnızca geçerli kullanıcının atayabildikleridir (UserManagementPolicy). *@
+<div class="row g-3">
+    <div class="col-md-6">
+        <label class="form-label" for="@($"{IdPrefix}-role")">@T["Form.Role"]</label>
+        <select id="@($"{IdPrefix}-role")" class="form-select" name="Form.Role">
+            @foreach (var role in Options.Roles)
+            {
+                <option value="@role" selected="@(role == Model.Role)">@T[$"Role.{role}"]</option>
+            }
+        </select>
+    </div>
+    @if (Options.Managers.Count > 0)
+    {
+        <div class="col-md-6">
+            <label class="form-label" for="@($"{IdPrefix}-manager")">@T["Form.Manager"]</label>
+            <select id="@($"{IdPrefix}-manager")" class="form-select" name="Form.ManagedBy" aria-describedby="@($"{IdPrefix}-manager-help")">
+                <option value="">@T["Form.Manager.None"]</option>
+                @foreach (var manager in Options.Managers)
+                {
+                    <option value="@manager.Id" selected="@(manager.Id == Model.ManagedBy)">@manager.Name</option>
+                }
+            </select>
+            <div id="@($"{IdPrefix}-manager-help")" class="form-text">@T["Form.ManagerHelp"]</div>
+        </div>
+    }
+</div>
+
+<fieldset class="mt-4">
+    <legend class="h6 text-uppercase text-body-secondary">@T["Form.Libraries"]</legend>
+    <p class="form-text mt-0">@T["Form.LibrariesHelp"]</p>
+    @if (Options.Libraries.Count == 0)
+    {
+        <p class="text-body-secondary">@T["Form.NoLibraries"]</p>
+    }
+    @for (var i = 0; i < Options.Libraries.Count; i++)
+    {
+        var library = Options.Libraries[i];
+        var id = $"{IdPrefix}-library-{i}";
+        <div class="form-check">
+            <input type="hidden" name="@($"Form.Libraries[{i}].Id")" value="@library.Id" />
+            <input id="@id" class="form-check-input" type="checkbox" name="@($"Form.Libraries[{i}].Selected")" value="true"
+                   checked="@Model.IsSelected(library.Id)" />
+            <label class="form-check-label" for="@id">@library.Name</label>
+        </div>
+    }
+</fieldset>
+
+<fieldset class="mt-4">
+    <legend class="h6 text-uppercase text-body-secondary">@T["Form.Parental"]</legend>
+    <div class="row g-3 align-items-end">
+        <div class="col-md-6">
+            <label class="form-label" for="@($"{IdPrefix}-max-age")">@T["Form.MaxAge"]</label>
+            <select id="@($"{IdPrefix}-max-age")" class="form-select" name="Form.MaxAge">
+                <option value="">@T["Form.MaxAge.None"]</option>
+                @foreach (var age in Options.RatingAges)
+                {
+                    <option value="@age" selected="@(age == Model.MaxAge)">@($"{age}+")</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-6">
+            <div class="form-check">
+                <input id="@($"{IdPrefix}-hide-unrated")" class="form-check-input" type="checkbox" name="Form.HideUnrated" value="true"
+                       checked="@Model.HideUnrated" />
+                <label class="form-check-label" for="@($"{IdPrefix}-hide-unrated")">@T["Form.HideUnrated"]</label>
+            </div>
+        </div>
+    </div>
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired]
+    public UserFormOptions Options { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public UserAccessForm Model { get; set; } = null!;
+
+    /// <summary>Etiket–alan bağları için benzersiz öntakı.</summary>
+    [Parameter]
+    public string IdPrefix { get; set; } = "user";
+}

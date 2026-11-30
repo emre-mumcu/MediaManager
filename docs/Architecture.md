@@ -288,6 +288,15 @@ Resource-based handler'lar:
   - FFmpeg klasörü: denetlenir, `appsettings.Local.json` dosyasına yazılır ve `FfmpegEnvironment.Reconfigure` ile yeniden başlatmadan uygulanır.
   - Veri dizinleri yalnızca gösterilir (kullanıcı kararı). Parola alanları hata sonrası sayfaya geri yazılmaz.
 - **Davet kodu:** 12 karakterlik base32 rastgele değer; veritabanında SHA-256 hash olarak saklanır. Varsayılan süre 7 gün, tek kullanımlık. Rol, kütüphane erişimleri ve (FamilyAdmin oluşturduysa) `ManagedByUserId` önceden atanır.
+- **Uygulama (İB 5.5):**
+  - `Users/UserManagementPolicy` yetki tablosunu (K2) saf kurallar olarak tutar. `UserManagementService` ve `InvitationService` buna göre çalışır. Sayfalar `ManageUsers` policy'si (SuperAdmin, Admin, FamilyAdmin) ile korunur; kapsam servis katmanında daraltılır ve yönetilemeyen hesap 404 döner.
+  - Kimse kendi hesabını yönetim ekranından değiştiremez. Bu yüzden en az bir etkin SuperAdmin her zaman kalır; ayrıca "son SuperAdmin" denetimi gerekmez. Silme gelince (İB 5.6) bu kural yeniden ele alınır.
+  - Kullanıcı oluşturma ve parola sıfırlamada 16 karakterlik geçici parola (karıştırılabilen karakterler yok) üretilir ve yalnızca o yanıtta gösterilir; `MustChangePassword` açılır.
+  - Pasifleştirme ve parola sıfırlama kullanıcının bütün sunucu tarafı oturumlarını hemen kapatır. Rol değişimi ve pasifleştirme security stamp'i yeniler; erişim bağlamı önbelleği (`MediaAccess`) hemen silinir.
+  - FamilyAdmin yalnızca kendi erişebildiği kütüphaneleri atar. Başka bir yöneticinin verdiği erişimlere dokunamaz.
+  - Davet, ebeveyn kontrolü ayarlarını da taşır. Kod gösterilirken `ABCD-EFGH-JKLM` biçimindedir; karşılaştırmada tire, boşluk ve harf büyüklüğü yok sayılır (kültürden bağımsız).
+  - Geçersiz, kullanılmış ve süresi dolmuş kodlar aynı mesajı alır. `/account/register` gönderimi giriş formuyla aynı hız sınırındadır (IP başına dakikada 10).
+  - Kayıt başarısız olursa (ör. kullanıcı adı alınmış) kod kullanılmış sayılmaz.
 
 ### 5.7 `reset-admin` (CLI)
 

@@ -22,7 +22,7 @@
         </NavLink>
 
         <div class="mm-nav-section" id="mm-nav-libraries">@T["Nav.Libraries"]</div>
-        <LibraryNavLinks Libraries="_libraries" />
+        <LibraryNavLinks Libraries="_libraries" ShowManageLink="_canManageLibraries" />
 
         <button type="button" class="mm-nav-link mm-sidebar-toggle mt-auto"
                 data-mm-sidebar-toggle
@@ -72,7 +72,7 @@
             <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="@T["Common.Close"]"></button>
         </div>
         <nav class="offcanvas-body d-flex flex-column gap-1" aria-labelledby="mm-library-menu-title">
-            <LibraryNavLinks Libraries="_libraries" FullPageNavigation="true" />
+            <LibraryNavLinks Libraries="_libraries" ShowManageLink="_canManageLibraries" FullPageNavigation="true" />
         </nav>
     </div>
 </div>
@@ -80,6 +80,7 @@
 @code {
     private IReadOnlyList<LibraryLink> _libraries = [];
     private bool _collapsed;
+    private bool _canManageLibraries;
     private string _productName = string.Empty;
     private string _toggleLabel = string.Empty;
     private string _skipLinkHref = "#main-content";
@@ -93,9 +94,11 @@
         _collapsed = SidebarState.IsCollapsed(HttpContext);
         _toggleLabel = _collapsed ? T["Shell.ExpandSidebar"] : T["Shell.CollapseSidebar"];
         // Oturumsuz ziyaretçi (ör. bulunamadı sayfası) kütüphane adlarını görmez.
-        _libraries = HttpContext?.User.Identity?.IsAuthenticated == true
-            ? await LibraryService.ListLinksAsync(HttpContext.RequestAborted)
-            : [];
+        if (HttpContext?.User.Identity?.IsAuthenticated == true)
+        {
+            _libraries = await LibraryService.ListLinksAsync(HttpContext.RequestAborted);
+            _canManageLibraries = await LibraryService.CanManageAsync(HttpContext.RequestAborted);
+        }
     }
 
     protected override void OnParametersSet()

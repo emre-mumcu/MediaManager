@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Users.Title" xml:space="preserve">
+    <value>Kullanıcılar</value>
+  </data>
+  <data name="Users.Intro" xml:space="preserve">
+    <value>Hesapları, rolleri, kütüphane erişimlerini ve ebeveyn kontrolünü yönetin.</value>
+  </data>
+  <data name="Users.New" xml:space="preserve">
+    <value>Yeni kullanıcı</value>
+  </data>
+  <data name="Users.Invitations" xml:space="preserve">
+    <value>Davetler</value>
+  </data>
+  <data name="Users.Column.Name" xml:space="preserve">
+    <value>Ad</value>
+  </data>
+  <data name="Users.Column.Role" xml:space="preserve">
+    <value>Rol</value>
+  </data>
+  <data name="Users.Column.Status" xml:space="preserve">
+    <value>Durum</value>
+  </data>
+  <data name="Users.Column.LastLogin" xml:space="preserve">
+    <value>Son giriş</value>
+  </data>
+  <data name="Users.Column.Manager" xml:space="preserve">
+    <value>Bağlı olduğu</value>
+  </data>
+  <data name="Users.Active" xml:space="preserve">
+    <value>Etkin</value>
+  </data>
+  <data name="Users.Inactive" xml:space="preserve">
+    <value>Pasif</value>
+  </data>
+  <data name="Users.Never" xml:space="preserve">
+    <value>Hiç</value>
+  </data>
+  <data name="Users.Edit" xml:space="preserve">
+    <value>Düzenle</value>
+  </data>
+  <data name="Users.Edit.Label" xml:space="preserve">
+    <value>{0} hesabını düzenle</value>
+  </data>
+  <data name="Users.Empty" xml:space="preserve">
+    <value>Henüz yönetebileceğiniz bir kullanıcı yok.</value>
+  </data>
+  <data name="Role.SuperAdmin" xml:space="preserve">
+    <value>Süper yönetici</value>
+  </data>
+  <data name="Role.Admin" xml:space="preserve">
+    <value>Yönetici</value>
+  </data>
+  <data name="Role.FamilyAdmin" xml:space="preserve">
+    <value>Aile yöneticisi</value>
+  </data>
+  <data name="Role.User" xml:space="preserve">
+    <value>Kullanıcı</value>
+  </data>
+  <data name="Role.Child" xml:space="preserve">
+    <value>Çocuk</value>
+  </data>
+  <data name="Form.UserName" xml:space="preserve">
+    <value>Kullanıcı adı</value>
+  </data>
+  <data name="Form.DisplayName" xml:space="preserve">
+    <value>Görünen ad</value>
+  </data>
+  <data name="Form.Role" xml:space="preserve">
+    <value>Rol</value>
+  </data>
+  <data name="Form.Active" xml:space="preserve">
+    <value>Hesap etkin</value>
+  </data>
+  <data name="Form.ActiveHelp" xml:space="preserve">
+    <value>Pasif hesap giriş yapamaz; açık oturumları hemen kapanır.</value>
+  </data>
+  <data name="Form.Libraries" xml:space="preserve">
+    <value>Kütüphane erişimi</value>
+  </data>
+  <data name="Form.LibrariesHelp" xml:space="preserve">
+    <value>Yöneticiler bütün kütüphanelere erişir; bu seçim diğer roller için geçerlidir.</value>
+  </data>
+  <data name="Form.NoLibraries" xml:space="preserve">
+    <value>Atayabileceğiniz bir kütüphane yok.</value>
+  </data>
+  <data name="Form.Parental" xml:space="preserve">
+    <value>Ebeveyn kontrolü</value>
+  </data>
+  <data name="Form.MaxAge" xml:space="preserve">
+    <value>En yüksek yaş sınırı</value>
+  </data>
+  <data name="Form.MaxAge.None" xml:space="preserve">
+    <value>Sınırsız</value>
+  </data>
+  <data name="Form.HideUnrated" xml:space="preserve">
+    <value>Yaş sınırı belirtilmemiş içeriği gizle</value>
+  </data>
+  <data name="Form.Manager" xml:space="preserve">
+    <value>Bağlı aile yöneticisi</value>
+  </data>
+  <data name="Form.Manager.None" xml:space="preserve">
+    <value>Yok</value>
+  </data>
+  <data name="Form.ManagerHelp" xml:space="preserve">
+    <value>Aile yöneticisi yalnızca kendine bağlı kullanıcı ve çocuk hesaplarını yönetir.</value>
+  </data>
+  <data name="Create.Title" xml:space="preserve">
+    <value>Yeni kullanıcı</value>
+  </data>
+  <data name="Create.Intro" xml:space="preserve">
+    <value>Parola sistem tarafından üretilir ve yalnızca bir kez gösterilir. Kullanıcı ilk girişte parolasını değiştirmek zorundadır.</value>
+  </data>
+  <data name="Create.Submit" xml:space="preserve">
+    <value>Kullanıcıyı oluştur</value>
+  </data>
+  <data name="Create.Done" xml:space="preserve">
+    <value>{0} oluşturuldu.</value>
+  </data>
+  <data name="TempPassword.Title" xml:space="preserve">
+    <value>Geçici parola</value>
+  </data>
+  <data name="TempPassword.Text" xml:space="preserve">
+    <value>Bu parolayı kullanıcıya kendiniz iletin. Yalnızca şimdi gösterilir; kullanıcı ilk girişte değiştirmek zorundadır.</value>
+  </data>
+  <data name="Edit.Save" xml:space="preserve">
+    <value>Kaydet</value>
+  </data>
+  <data name="Edit.Saved" xml:space="preserve">
+    <value>Değişiklikler kaydedildi.</value>
+  </data>
+  <data name="Edit.Account" xml:space="preserve">
+    <value>Hesap</value>
+  </data>
+  <data name="Edit.Created" xml:space="preserve">
+    <value>Oluşturulma: {0} · Son giriş: {1}</value>
+  </data>
+  <data name="Edit.Reset.Title" xml:space="preserve">
+    <value>Parola sıfırlama</value>
+  </data>
+  <data name="Edit.Reset.Text" xml:space="preserve">
+    <value>Yeni bir geçici parola üretilir ve kullanıcının bütün oturumları kapatılır.</value>
+  </data>
+  <data name="Edit.Reset.Submit" xml:space="preserve">
+    <value>Geçici parola üret</value>
+  </data>
+  <data name="Invitations.Title" xml:space="preserve">
+    <value>Davetler</value>
+  </data>
+  <data name="Invitations.Intro" xml:space="preserve">
+    <value>Davet kodu tek kullanımlıktır ve {0} gün geçerlidir. Kodu davet ettiğiniz kişiye kendiniz iletin; kişi giriş sayfasındaki bağlantıyla hesabını oluşturur.</value>
+  </data>
+  <data name="Invitations.New" xml:space="preserve">
+    <value>Yeni davet</value>
+  </data>
+  <data name="Invitations.Create" xml:space="preserve">
+    <value>Davet oluştur</value>
+  </data>
+  <data name="Invitations.Code" xml:space="preserve">
+    <value>Davet kodu</value>
+  </data>
+  <data name="Invitations.CodeText" xml:space="preserve">
+    <value>Bu kodu yalnızca şimdi görebilirsiniz. {0} tarihine kadar geçerlidir.</value>
+  </data>
+  <data name="Invitations.Pending" xml:space="preserve">
+    <value>Bekleyen davetler</value>
+  </data>
+  <data name="Invitations.None" xml:space="preserve">
+    <value>Bekleyen davet yok.</value>
+  </data>
+  <data name="Invitations.Details" xml:space="preserve">
+    <value>{0} oluşturdu · {1} tarihine kadar geçerli</value>
+  </data>
+  <data name="Invitations.AllLibraries" xml:space="preserve">
+    <value>Bütün kütüphaneler</value>
+  </data>
+  <data name="Invitations.NoLibraries" xml:space="preserve">
+    <value>Kütüphane erişimi yok</value>
+  </data>
+  <data name="Invitations.MaxAge" xml:space="preserve">
+    <value>En fazla {0}+</value>
+  </data>
+  <data name="Invitations.Revoke" xml:space="preserve">
+    <value>İptal et</value>
+  </data>
+  <data name="Invitations.Revoked" xml:space="preserve">
+    <value>Davet iptal edildi.</value>
+  </data>
+</root>

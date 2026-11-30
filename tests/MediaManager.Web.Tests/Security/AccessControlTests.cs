@@ -26,6 +26,7 @@ public sealed partial class AccessControlTests
     private static readonly string[] AnonymousRoutes =
     [
         "/account/login",
+        "/account/register",
         "/setup",
         "/error",
         "/error/404",
@@ -45,6 +46,15 @@ public sealed partial class AccessControlTests
         "/libraries/{Id:guid}",
         "/api/img/{itemId:guid}/{type}",
         "/api/stream/{fileId:guid}",
+    ];
+
+    /// <summary>
+    /// Kimlikle hesap açan yönetim rotaları; <c>UserManagementTests</c> bunları yetkisiz kullanıcı ve kapsam dışı FamilyAdmin
+    /// senaryolarıyla çağırır.
+    /// </summary>
+    internal static readonly string[] ManagementRoutes =
+    [
+        "/admin/users/{Id:guid}",
     ];
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -76,7 +86,7 @@ public sealed partial class AccessControlTests
             .Distinct()
             .Order(StringComparer.Ordinal);
 
-        Assert.Equal(ContentRoutes.Order(StringComparer.Ordinal), idRoutes);
+        Assert.Equal(ContentRoutes.Concat(ManagementRoutes).Order(StringComparer.Ordinal), idRoutes);
     }
 
     [Fact]

@@ -37,7 +37,7 @@
     <value>Sign in</value>
   </data>
   <data name="Login.Throttled" xml:space="preserve">
-    <value>Too many sign-in attempts. Try again in a minute.</value>
+    <value>Too many attempts. Try again in a minute.</value>
   </data>
   <data name="Login.Title" xml:space="preserve">
     <value>Sign in</value>
@@ -107,5 +107,35 @@
   </data>
   <data name="UserMenu.SignOut" xml:space="preserve">
     <value>Sign out</value>
+  </data>
+  <data name="UserMenu.Users" xml:space="preserve">
+    <value>Users</value>
+  </data>
+  <data name="Login.HaveInvitation" xml:space="preserve">
+    <value>Have an invitation code? Create your account.</value>
+  </data>
+  <data name="Register.Title" xml:space="preserve">
+    <value>Create account</value>
+  </data>
+  <data name="Register.Intro" xml:space="preserve">
+    <value>Create your account with the invitation code from your administrator.</value>
+  </data>
+  <data name="Register.Code" xml:space="preserve">
+    <value>Invitation code</value>
+  </data>
+  <data name="Register.DisplayName" xml:space="preserve">
+    <value>Display name</value>
+  </data>
+  <data name="Register.Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Register.Submit" xml:space="preserve">
+    <value>Create account</value>
+  </data>
+  <data name="Register.Done" xml:space="preserve">
+    <value>Your account has been created. You can sign in now.</value>
+  </data>
+  <data name="Register.SignIn" xml:space="preserve">
+    <value>Sign in</value>
   </data>
 </root>

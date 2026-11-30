@@ -1,0 +1,110 @@
+@page "/admin/users/new"
+@attribute [Authorize(Policy = AuthenticationSetup.ManageUsersPolicy)]
+@using MediaManager.Application.Abstractions
+@using MediaManager.Application.Users
+@using MediaManager.Web.Security
+@inject UserManagementService Users
+@inject NavigationManager Navigation
+@inject IStringLocalizer<UsersText> T
+@inject IStringLocalizer<EnumText> E
+
+@* Yeni kullanıcı (P0 §5). Parolayı sistem üretir ve bir kez gösterir (kullanıcı kararı, 2026-11-30); ilk girişte
+   değiştirmek zorunludur. FamilyAdmin'in oluşturduğu hesap ona bağlanır. *@
+<PageTitle>@T["Create.Title"]</PageTitle>
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="admin/users">@T["Users.Title"]</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@T["Create.Title"]</li>
+    </ol>
+</nav>
+
+<h1 class="h2 mb-2">@T["Create.Title"]</h1>
+<p class="text-body-secondary mb-4">@T["Create.Intro"]</p>
+
+@if (_created is { } created)
+{
+    <div class="alert alert-success" role="status">@T["Create.Done", created.Name]</div>
+    <TemporaryPasswordPanel Password="@created.Password" />
+}
+
+@if (_options is not null)
+{
+    <EditForm Model="Form" FormName="create-user" OnSubmit="CreateAsync" method="post" Enhance class="card">
+        <div class="card-body">
+            @if (_errors.Count > 0)
+            {
+                <div class="alert alert-danger" role="alert">
+                    @foreach (var error in _errors)
+                    {
+                        <div>@E.Display(error)</div>
+                    }
+                </div>
+            }
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <label class="form-label" for="user-username">@T["Form.UserName"]</label>
+                    <InputText id="user-username" class="form-control" @bind-Value="Form.UserName" autocomplete="off"
+                               maxlength="@AccountLimits.MaxUserNameLength" required />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="user-displayname">@T["Form.DisplayName"]</label>
+                    <InputText id="user-displayname" class="form-control" @bind-Value="Form.DisplayName" autocomplete="off"
+                               maxlength="@AccountLimits.MaxDisplayNameLength" required />
+                </div>
+            </div>
+            <UserAccessFields Options="_options" Model="Form" IdPrefix="create" />
+            <button type="submit" class="btn btn-mm rounded-pill px-4 mt-4">@T["Create.Submit"]</button>
+        </div>
+    </EditForm>
+}
+
+@code {
+    private UserFormOptions? _options;
+    private IReadOnlyList<AccountError> _errors = [];
+    private (string Name, string Password)? _created;
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromForm(FormName = "create-user")]
+    private CreateUserForm Form { get; set; } = null!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Form ??= new CreateUserForm();
+        _options = await Users.GetOptionsAsync(HttpContext?.RequestAborted ?? CancellationToken.None);
+        if (_options is null)
+        {
+            Navigation.NotFound();
+        }
+    }
+
+    private async Task CreateAsync()
+    {
+        var result = await Users.CreateAsync(
+            new CreateUserRequest(
+                Form.UserName ?? string.Empty,
+                Form.DisplayName ?? string.Empty,
+                Form.Role,
+                Form.SelectedLibraryIds,
+                Form.MaxAge,
+                Form.HideUnrated,
+                Form.ManagedBy),
+            HttpContext?.Connection.RemoteIpAddress?.ToString(),
+            CancellationToken.None);
+        _errors = result.Errors;
+        if (result.Succeeded)
+        {
+            _created = (Form.DisplayName!.Trim(), result.TemporaryPassword!);
+            Form = new CreateUserForm();
+        }
+    }
+
+    private sealed class CreateUserForm : UserAccessForm
+    {
+        public string? UserName { get; set; }
+
+        public string? DisplayName { get; set; }
+    }
+}

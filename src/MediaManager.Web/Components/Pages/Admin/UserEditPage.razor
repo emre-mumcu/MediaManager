@@ -1,0 +1,173 @@
+@page "/admin/users/{Id:guid}"
+@attribute [Authorize(Policy = AuthenticationSetup.ManageUsersPolicy)]
+@using MediaManager.Application.Abstractions
+@using MediaManager.Application.Users
+@using MediaManager.Web.Security
+@inject UserManagementService Users
+@inject NavigationManager Navigation
+@inject IStringLocalizer<UsersText> T
+@inject IStringLocalizer<EnumText> E
+
+@* Kullanıcı düzenleme ve parola sıfırlama (P0 §5, Architecture §5.5). Yönetilemeyen hesap 404'tür. Pasifleştirme ve
+   parola sıfırlama kullanıcının bütün oturumlarını hemen kapatır. Silme, yeniden kimlik doğrulamayla İB 5.6'da gelir. *@
+@if (_editor is null)
+{
+    return;
+}
+
+<PageTitle>@_editor.User.DisplayName</PageTitle>
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="admin/users">@T["Users.Title"]</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@_editor.User.DisplayName</li>
+    </ol>
+</nav>
+
+<h1 class="h2 mb-1">@_editor.User.DisplayName</h1>
+<p class="text-body-secondary mb-4">
+    @_editor.User.UserName ·
+    @T["Edit.Created", DisplayFormat.Date(_editor.User.CreatedAt), _editor.User.LastLoginAt is { } last ? DisplayFormat.Date(last) : T["Users.Never"]]
+</p>
+
+@if (_password is not null)
+{
+    <TemporaryPasswordPanel Password="@_password" />
+}
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <EditForm Model="Form" FormName="update-user" OnSubmit="UpdateAsync" method="post" Enhance class="card">
+            <div class="card-body">
+                <h2 class="h5 card-title mb-3">@T["Edit.Account"]</h2>
+                @if (_errors.Count > 0)
+                {
+                    <div class="alert alert-danger" role="alert">
+                        @foreach (var error in _errors)
+                        {
+                            <div>@E.Display(error)</div>
+                        }
+                    </div>
+                }
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label" for="edit-displayname">@T["Form.DisplayName"]</label>
+                        <InputText id="edit-displayname" class="form-control" @bind-Value="Form.DisplayName"
+                                   maxlength="@AccountLimits.MaxDisplayNameLength" required />
+                    </div>
+                    <div class="col-md-6 d-flex align-items-end">
+                        <div class="form-check">
+                            <input id="edit-active" class="form-check-input" type="checkbox" name="Form.IsActive" value="true"
+                                   checked="@Form.IsActive" aria-describedby="edit-active-help" />
+                            <label class="form-check-label" for="edit-active">@T["Form.Active"]</label>
+                            <div id="edit-active-help" class="form-text">@T["Form.ActiveHelp"]</div>
+                        </div>
+                    </div>
+                </div>
+                <UserAccessFields Options="_editor.Options" Model="Form" IdPrefix="edit" />
+                <button type="submit" class="btn btn-mm rounded-pill px-4 mt-4">@T["Edit.Save"]</button>
+            </div>
+        </EditForm>
+    </div>
+    <div class="col-xl-4">
+        <section class="card" aria-labelledby="reset-heading">
+            <div class="card-body">
+                <h2 id="reset-heading" class="h5 card-title">@T["Edit.Reset.Title"]</h2>
+                <p class="text-body-secondary">@T["Edit.Reset.Text"]</p>
+                <form method="post" @formname="reset-password" @onsubmit="ResetAsync" data-enhance>
+                    <AntiforgeryToken />
+                    <button type="submit" class="btn btn-outline-primary">@T["Edit.Reset.Submit"]</button>
+                </form>
+            </div>
+        </section>
+    </div>
+</div>
+
+@if (_saved)
+{
+    <Toast Message="@T["Edit.Saved"]" Variant="ToastVariant.Success" />
+}
+
+@code {
+    private UserEditor? _editor;
+    private IReadOnlyList<AccountError> _errors = [];
+    private string? _password;
+    private bool _saved;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromForm(FormName = "update-user")]
+    private EditUserForm Form { get; set; } = null!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync(keepPostedForm: true);
+        if (_editor is null)
+        {
+            Navigation.NotFound();
+        }
+    }
+
+    /// <summary>Kayıtlı değerleri yükler; gönderilen form (hata durumunda) kullanıcının girdisiyle korunur.</summary>
+    private async Task LoadAsync(bool keepPostedForm)
+    {
+        _editor = await Users.GetEditorAsync(Id, HttpContext?.RequestAborted ?? CancellationToken.None);
+        // Form yalnızca bu formun gönderiminde dolu gelir; diğer isteklerde kayıtlı değerlerden kurulur.
+        if (_editor is null || (keepPostedForm && Form is not null))
+        {
+            return;
+        }
+
+        var user = _editor.User;
+        Form = new EditUserForm
+        {
+            DisplayName = user.DisplayName,
+            IsActive = user.IsActive,
+            Role = user.Role,
+            ManagedBy = user.ManagedByUserId,
+            MaxAge = user.MaxContentRatingAge,
+            HideUnrated = user.HideUnratedContent,
+            Libraries = _editor.LibraryIds.Select(id => new LibraryChoice { Id = id, Selected = true }).ToList(),
+        };
+    }
+
+    private async Task UpdateAsync()
+    {
+        var result = await Users.UpdateAsync(
+            Id,
+            new UpdateUserRequest(
+                Form.DisplayName ?? string.Empty,
+                Form.Role,
+                Form.IsActive,
+                Form.SelectedLibraryIds,
+                Form.MaxAge,
+                Form.HideUnrated,
+                Form.ManagedBy),
+            Ip,
+            CancellationToken.None);
+        _errors = result.Errors;
+        _saved = result.Succeeded;
+        await LoadAsync(keepPostedForm: !result.Succeeded);
+    }
+
+    private async Task ResetAsync()
+    {
+        var result = await Users.ResetPasswordAsync(Id, Ip, CancellationToken.None);
+        _errors = result.Errors;
+        _password = result.TemporaryPassword;
+        await LoadAsync(keepPostedForm: false);
+    }
+
+    private string? Ip => HttpContext?.Connection.RemoteIpAddress?.ToString();
+
+    private sealed class EditUserForm : UserAccessForm
+    {
+        public string? DisplayName { get; set; }
+
+        public bool IsActive { get; set; }
+    }
+}

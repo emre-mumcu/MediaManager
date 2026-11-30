@@ -120,5 +120,8 @@ public sealed class MediaAccess(IMediaDbContext db, ICurrentUser currentUser, IU
         return new UserAccessContext(userId, false, false, libraryIds, profile.MaxContentRatingAge, profile.HideUnratedContent);
     }
 
+    /// <summary>Hesap, rol veya kütüphane erişimi değişince bağlamı hemen yeniden yükletir.</summary>
+    public static void Invalidate(IMemoryCache cache, Guid userId) => cache.Remove(CacheKey(userId));
+
     private static string CacheKey(Guid userId) => $"mm:access:{userId:N}";
 }
