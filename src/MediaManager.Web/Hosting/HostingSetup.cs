@@ -8,9 +8,9 @@ internal static class HostingSetup
 {
     /// <summary>
     /// Veri dizinlerini çözümler ve oluşturur, <c>appsettings.Local.json</c> dosyasını yapılandırmaya ekler
-    /// ve <see cref="AppPaths"/> nesnesini DI'a kaydeder.
+    /// ve <see cref="AppPaths"/> nesnesini DI'a kaydeder. Web uygulaması ve <c>reset-admin</c> aracı aynı çözümlemeyi kullanır.
     /// </summary>
-    public static AppPaths AddMediaManagerPaths(this WebApplicationBuilder builder)
+    public static AppPaths AddMediaManagerPaths(this IHostApplicationBuilder builder)
     {
         // Veri kökü Local dosyası eklenmeden önce okunur: Local dosyası bu kökün içindedir.
         var dataRoot = builder.Configuration.GetSection(StorageOptions.SectionName)[nameof(StorageOptions.DataRoot)];

@@ -34,6 +34,7 @@ public static class DependencyInjection
         services.AddScoped<InvitationService>();
         services.AddScoped<TwoFactorService>();
         services.AddScoped<SecuritySettings>();
+        services.AddScoped<AdminRecoveryService>();
         services.AddMemoryCache();
         services.AddSingleton<SetupState>();
 

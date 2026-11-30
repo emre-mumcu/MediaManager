@@ -317,6 +317,13 @@ Resource-based handler'lar:
 - Ön koşul: Windows yönetici yetkisi (`WindowsPrincipal.IsInRole(Administrator)`). Değilse çıkış kodu 2 ile ve açıklayıcı bir mesajla sonlanır.
 - Yaptıkları: 16 karakterlik geçici parola, `MustChangePassword = true`, 2FA kapatılır (authenticator key ve recovery code'lar silinir), kilit kaldırılır, security stamp yenilenir, tüm `UserSession` kayıtları iptal edilir, audit kaydı yazılır.
 - Servis çalışırken de güvenle kullanılabilir (WAL + `busy_timeout`).
+- **Uygulama (İB 5.7):**
+  - `Program.cs` ilk argümanı denetler; `Hosting/AdminRecoveryCommand` `Host.CreateApplicationBuilder` ile minimal host kurar.
+  - Bu host yalnızca `AddMediaManagerAccountStore` içerir (veritabanı, Data Protection, Identity); arka plan servisi, FFmpeg veya iş kuyruğu yoktur. Veri dizini web uygulamasıyla aynı çözümlenir (`AddMediaManagerPaths`).
+  - Veritabanı yoksa veya bekleyen migration varsa hiçbir şeyi değiştirmez (çıkış kodu 1); migration'ı sunucu uygular.
+  - İş `Application/Accounts/AdminRecoveryService`'tedir. Denetim kaydı `cli.reset_admin`, `AuditActor.Cli`.
+  - Çıkış kodları: 0 başarılı, 1 hata, 2 yönetici yetkisi yok. Konsol metinleri `CliText` kaynağından (tr/en/de) gelir; çıktı UTF-8'dir.
+  - Kullanım: `docs/Installation.md`.
 
 ### 5.8 Data Protection
 

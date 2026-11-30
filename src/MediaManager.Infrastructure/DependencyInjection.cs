@@ -32,16 +32,8 @@ public static class DependencyInjection
         AppPaths paths,
         IConfiguration configuration)
     {
-        var databasePath = Path.Combine(paths.Data, SqliteDatabase.FileName);
-
-        services.AddSingleton(TimeProvider.System);
-        services.AddMediaManagerDataProtection(paths);
-
-        services.AddDbContext<MediaDbContext>(options => SqliteDatabase.Configure(options, databasePath));
-        services.AddScoped<IMediaDbContext>(provider => provider.GetRequiredService<MediaDbContext>());
+        services.AddMediaManagerAccountStore(paths);
         services.AddScoped<DatabaseMigrator>();
-        services.AddMediaManagerIdentity();
-        services.AddScoped<IUserAccounts, UserAccounts>();
         services.AddSingleton<IDbWriteGate, DbWriteGate>();
 
         services.AddSingleton<IMediaFileSystem, LocalMediaFileSystem>();
@@ -72,6 +64,22 @@ public static class DependencyInjection
             .AddCheck<NvencHealthCheck>(HealthCheckNames.Nvenc)
             .AddCheck<DiskSpaceHealthCheck>(HealthCheckNames.DiskSpace);
 
+        return services;
+    }
+
+    /// <summary>
+    /// Veritabanı, Data Protection ve Identity (kullanıcı hesapları, 2FA). Web uygulaması ve <c>reset-admin</c> komut satırı
+    /// aracı (Architecture §5.7) ortak kullanır; arka plan servisi, FFmpeg veya iş kuyruğu içermez.
+    /// </summary>
+    public static IServiceCollection AddMediaManagerAccountStore(this IServiceCollection services, AppPaths paths)
+    {
+        var databasePath = Path.Combine(paths.Data, SqliteDatabase.FileName);
+        services.AddSingleton(TimeProvider.System);
+        services.AddMediaManagerDataProtection(paths);
+        services.AddDbContext<MediaDbContext>(options => SqliteDatabase.Configure(options, databasePath));
+        services.AddScoped<IMediaDbContext>(provider => provider.GetRequiredService<MediaDbContext>());
+        services.AddMediaManagerIdentity();
+        services.AddScoped<IUserAccounts, UserAccounts>();
         return services;
     }
 

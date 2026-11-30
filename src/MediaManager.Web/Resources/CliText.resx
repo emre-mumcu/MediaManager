@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Usage" xml:space="preserve">
+    <value>Kullanım: {0} reset-admin --user &lt;kullanıcı adı&gt; | --list</value>
+  </data>
+  <data name="NotElevated" xml:space="preserve">
+    <value>Bu komut yönetici olarak çalıştırılmalıdır. Komut istemini "Yönetici olarak çalıştır" ile açıp yeniden deneyin.</value>
+  </data>
+  <data name="DatabaseNotReady" xml:space="preserve">
+    <value>Veritabanı bulunamadı veya güncel değil. Sunucuyu bir kez başlatıp kurulumu tamamlayın, sonra yeniden deneyin.</value>
+  </data>
+  <data name="DataRoot" xml:space="preserve">
+    <value>Veri dizini: {0}</value>
+  </data>
+  <data name="ListHeader" xml:space="preserve">
+    <value>Süper yönetici hesapları:</value>
+  </data>
+  <data name="ListEmpty" xml:space="preserve">
+    <value>Süper yönetici hesabı yok.</value>
+  </data>
+  <data name="UserNotFound" xml:space="preserve">
+    <value>Kullanıcı bulunamadı: {0}. Süper yöneticileri görmek için --list kullanın.</value>
+  </data>
+  <data name="NotSuperAdmin" xml:space="preserve">
+    <value>{0} bir süper yönetici değil. Bu araç yalnızca süper yönetici hesaplarını kurtarır.</value>
+  </data>
+  <data name="Succeeded" xml:space="preserve">
+    <value>{0} hesabı sıfırlandı: iki adımlı doğrulama kapatıldı, kilit kaldırıldı, bütün oturumlar kapatıldı.</value>
+  </data>
+  <data name="TemporaryPassword" xml:space="preserve">
+    <value>Geçici parola (ilk girişte değiştirmeniz istenecek): {0}</value>
+  </data>
+</root>

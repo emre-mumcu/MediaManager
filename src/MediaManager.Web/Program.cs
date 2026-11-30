@@ -14,6 +14,14 @@ using System.Text.Unicode;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Serilog;
 
+// Yönetici hesabı kurtarma (Architecture §5.7): web host'u başlatmadan çalışır ve çıkış koduyla döner.
+if (args is [AdminRecoveryCommand.Name, .. var commandArgs])
+{
+    // Türkçe ve Almanca karakterler eski OEM kod sayfasında bozulur; Windows 10+ konsolu UTF-8 çıktıyı doğru gösterir.
+    Console.OutputEncoding = System.Text.Encoding.UTF8;
+    return await AdminRecoveryCommand.RunAsync(commandArgs, AdminRecoveryCommand.IsWindowsAdministrator, Console.Out);
+}
+
 Log.Logger = LoggingSetup.CreateBootstrapLogger();
 
 try
@@ -94,3 +102,5 @@ finally
 {
     await Log.CloseAndFlushAsync();
 }
+
+return 0;

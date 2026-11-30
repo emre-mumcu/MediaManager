@@ -40,6 +40,13 @@ public sealed class DatabaseMigrator(
         return backupPath;
     }
 
+    /// <summary>
+    /// Veritabanı var ve bütün migration'lar uygulanmış mı. Komut satırı aracı (<c>reset-admin</c>) şemayı değiştirmez; eski şemayla
+    /// çalışmayı reddeder. Dosya yoksa oluşturulmaz.
+    /// </summary>
+    public async Task<bool> IsCurrentAsync(CancellationToken cancellationToken) =>
+        DatabaseFileHasContent() && !(await context.Database.GetPendingMigrationsAsync(cancellationToken)).Any();
+
     private bool DatabaseFileHasContent()
     {
         var file = new FileInfo(new SqliteConnectionStringBuilder(context.Database.GetConnectionString()).DataSource);

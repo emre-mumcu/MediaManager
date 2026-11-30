@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-30
 **Güncel faz:** Phase 5 — Identity & Security
-**Güncel adım:** İB 5.6 tamamlandı (commit onayı bekleniyor); sıradaki İB 5.7
+**Güncel adım:** İB 5.7 tamamlandı (commit onayı bekleniyor); sıradaki İB 5.8
 
 ---
 
@@ -479,8 +479,8 @@ Yok.
 | 5.3b | `UserSession` + `UserDevice`, aktif oturumlar sayfası, parola değiştirme ve zorunlu parola değişikliği | ✔ (25c56c8) |
 | 5.4 | `MediaAccess` (AccessibleItems), kütüphane erişimi, ebeveyn filtresi, `Administrator` policy'si, endpoint tarama testi | ✔ (b2d2ee1) |
 | 5.5 | Kullanıcı yönetimi, davet kodları ve kayıt, FamilyAdmin kapsamı, admin tarafından parola sıfırlama | ✔ (2d46e1d) |
-| 5.6 | TOTP 2FA (QRCoder SVG), recovery code'lar, güvenilir cihaz, yeni cihaz bildirimi, yeniden kimlik doğrulama, zorunlu 2FA ayarı, admin 2FA sıfırlama, kullanıcı silme | ✔ |
-| 5.7 | `reset-admin` CLI | ☐ |
+| 5.6 | TOTP 2FA (QRCoder SVG), recovery code'lar, güvenilir cihaz, yeni cihaz bildirimi, yeniden kimlik doğrulama, zorunlu 2FA ayarı, admin 2FA sıfırlama, kullanıcı silme | ✔ (a8001a0) |
+| 5.7 | `reset-admin` CLI | ✔ |
 | 5.8 | HTTPS, yerel ağda dinleme, güvenlik başlıkları ve CSP, `X-MM-Request`; güvenlik dokümanları | ☐ |
 
 ### İB 5.1 notları
@@ -711,6 +711,28 @@ Yok.
   - Test yardımcısı `Totp` (RFC 6238).
 - Test sonucu: 704 test; 703 başarılı, 1 atlandı; 0 uyarı. 2 ardışık tam çalıştırma yeşil.
 
+### İB 5.7 notları
+
+- `MediaManager.exe reset-admin --user <ad> | --list` (Architecture §5.7):
+  - Web host'u başlatmaz; minimal host yalnızca veritabanı, Data Protection ve Identity içerir.
+  - Windows yönetici yetkisi yoksa çıkış kodu 2.
+  - Veritabanı yoksa veya şeması eskiyse hiçbir şeyi değiştirmez (çıkış kodu 1).
+- Yaptıkları: 16 karakterlik geçici parola (yalnızca konsola), zorunlu parola değişikliği, 2FA kapatma (anahtar ve kodlar silinir), kilidi kaldırma, security stamp yenileme, bütün oturumları iptal, denetim kaydı (`cli.reset_admin`, `Cli`). Yalnızca SuperAdmin hesapları için.
+- Infrastructure:
+  - `AddMediaManagerAccountStore` ayrıldı; web uygulaması da kullanıyor.
+  - `DatabaseMigrator.IsCurrentAsync` eklendi.
+  - `IUserAccounts.FindByUserNameAsync` (Türkçe katlamalı normalleştirme).
+- Konsol çıktısı UTF-8; metinler `CliText` (tr/en/de). Usage satırında ürün adı değil, çalışan dosyanın adı gösterilir.
+- Doküman: yeni `docs/Installation.md`, "Yönetici hesabı kurtarma" bölümü (P0 §5). Diğer kurulum bölümleri Phase 11'de.
+- Phase 5 kabul kriteri 8 karşılanıyor (`AdminRecoveryCommandTests`). Araç, çalışan bir test sunucusunun veritabanında, sunucu açıkken çalıştırılıyor.
+- Gerçek yürütme (bu ortamda yükseltilmemiş kabuk):
+  - `reset-admin --list` çıkış kodu 2 ve Türkçe mesaj doğru.
+  - Hatalı kullanım çıkış kodu 1.
+  - UTF-8 düzeltmesinden önce Türkçe karakterler OEM kod sayfasında bozuluyordu.
+  - Yükseltilmiş kabukta gerçek sıfırlama, geliştirme veritabanındaki hesabı değiştireceği için yapılmadı; otomatik testler geçici veritabanlarında çalışıyor.
+- Yeni testler (+12): `AdminRecoveryCommandTests` (11: argüman ayrıştırma 7 olgu, yetki, eksik veritabanı, tam sıfırlama, yalnızca SuperAdmin ve liste) ve kaynak dosyası tamlık testinin yeni `CliText` olgusu.
+- Test sonucu: 716 test; 715 başarılı, 1 atlandı; 0 uyarı. 2 ardışık tam çalıştırma yeşil.
+
 ## Sıradaki adım
 
-İB 5.7: `reset-admin` CLI (Architecture §5.7): web host'u başlatmayan minimal host, Windows yönetici yetkisi denetimi (çıkış kodu 2), geçici parola, 2FA ve kilit sıfırlama, oturumları kapatma, denetim kaydı, `--list`; `docs/Installation.md` "Yönetici hesabı kurtarma" bölümü.
+İB 5.8: HTTPS (yerel sertifika, ADR-0025), yerel ağda dinleme, güvenlik başlıkları ve CSP (yalnızca `self`), `X-MM-Request` denetiminin bütün durum değiştiren API'lere yayılması, güvenlik dokümanları. Sertifika üretimi ve güvenilir köke ekleme kullanıcı onayı gerektirebilir.

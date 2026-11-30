@@ -112,6 +112,12 @@ internal sealed class UserAccounts(
     public async Task<UserAccountInfo?> FindAsync(Guid userId, CancellationToken cancellationToken) =>
         await QueryInfo(db.Users.AsNoTracking().Where(user => user.Id == userId)).SingleOrDefaultAsync(cancellationToken);
 
+    public async Task<UserAccountInfo?> FindByUserNameAsync(string userName, CancellationToken cancellationToken)
+    {
+        var normalized = users.NormalizeName(userName.Trim());
+        return await QueryInfo(db.Users.AsNoTracking().Where(user => user.NormalizedUserName == normalized)).SingleOrDefaultAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<AccountError>> UpdateAsync(Guid userId, UserAccountUpdate update, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(update);

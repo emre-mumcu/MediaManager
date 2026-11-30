@@ -37,6 +37,8 @@ public static class TestAccess
 
         public Task<UserAccountInfo?> FindAsync(Guid userId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
+        public Task<UserAccountInfo?> FindByUserNameAsync(string userName, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public Task<IReadOnlyList<AccountError>> UpdateAsync(Guid userId, UserAccountUpdate update, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 

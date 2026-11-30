@@ -101,6 +101,9 @@ public interface IUserAccounts
 
     Task<UserAccountInfo?> FindAsync(Guid userId, CancellationToken cancellationToken);
 
+    /// <summary>Kullanıcı adıyla (Türkçe katlamalı normalleştirme, ADR-0032) arar.</summary>
+    Task<UserAccountInfo?> FindByUserNameAsync(string userName, CancellationToken cancellationToken);
+
     /// <summary>
     /// Hesabı günceller. Rol değişirse veya hesap pasifleşirse security stamp yenilenir (çerezler en geç 1 dakikada düşer).
     /// </summary>

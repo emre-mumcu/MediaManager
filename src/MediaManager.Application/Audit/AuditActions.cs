@@ -24,4 +24,5 @@ public static class AuditActions
     public const string UserTwoFactorReset = "user.2fa.reset";
     public const string UserDeleted = "user.deleted";
     public const string SecuritySettingsChanged = "settings.security.changed";
+    public const string AdminRecovered = "cli.reset_admin";
 }
