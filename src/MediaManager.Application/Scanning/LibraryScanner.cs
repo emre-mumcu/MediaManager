@@ -59,7 +59,8 @@ public sealed class LibraryScanner(
 
             foreach (var entry in fileSystem.EnumerateFiles(folder.Path, cancellationToken))
             {
-                if (!VideoFileExtensions.IsVideo(entry.RelativePath))
+                var parsed = MediaPathParser.Parse(entry.RelativePath, library.Kind);
+                if (parsed.Kind == MediaPathKind.Ignored)
                 {
                     continue;
                 }
@@ -73,7 +74,7 @@ public sealed class LibraryScanner(
                         pending++;
                     }
                 }
-                else if (TryCreateItem(library, folder, entry, now) is { } item)
+                else if (TryCreateItem(library, folder, entry, parsed, now) is { } item)
                 {
                     db.MediaItems.Add(item);
                     added++;
@@ -103,12 +104,20 @@ public sealed class LibraryScanner(
         return summary;
     }
 
-    private MediaItem? TryCreateItem(MediaLibrary library, LibraryFolder folder, FileEntry entry, DateTime now)
+    /// <summary>
+    /// Yeni dosya için öğe. Ekstralar (fragman, kamera arkası …) ayrı film olarak eklenmez; ait oldukları içeriğe bağlanmaları
+    /// ExtraType alanıyla birlikte İB 6.3'te gelir. Dizi bölümleri TV kütüphanesi taramasıyla (İB 6.3–6.4) gelir.
+    /// </summary>
+    private MediaItem? TryCreateItem(MediaLibrary library, LibraryFolder folder, FileEntry entry, ParsedMediaPath parsed, DateTime now)
     {
+        if (parsed.Kind is MediaPathKind.Extra or MediaPathKind.Episode)
+        {
+            return null;
+        }
+
         try
         {
-            var parsed = MovieNameParser.Parse(entry.RelativePath);
-            MediaItem item = library.Kind == LibraryKind.Movies && parsed.Year is not null
+            MediaItem item = parsed.Kind == MediaPathKind.Movie
                 ? new Movie(library.Id, parsed.Title, parsed.Year, now)
                 : new Video(library.Id, parsed.Title, now);
             item.AddFile(folder.Id, entry.RelativePath, entry.SizeBytes, entry.ModifiedAtUtc);

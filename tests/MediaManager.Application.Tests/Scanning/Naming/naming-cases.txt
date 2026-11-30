@@ -1,0 +1,307 @@
+# Dosya adı ayrıştırıcı test seti (İB 6.2, Phase 6 kabul kriteri 2; docs/Media-Naming.md).
+# Biçim:  kütüphane | kütüphaneye göreli yol | beklenen
+#   kütüphane: movies, tv, videos, photos, sub (altyazı)
+#   beklenen:  movie title=".." year=N [version=".."] [part=N]
+#              episode series=".." [year=N] [season=N] [episode=N] [end=N] [date=yyyy-MM-dd] [eptitle=".."]
+#              video title=".." | unmatched title=".." | ignored
+#              extra type=Trailer|BehindTheScenes|Deleted|Other owner=".." title=".."
+#              subtitle base=".." format=srt [lang=xxx] [forced] [default] [hi] | notsubtitle
+# Belirtilmeyen alanların boş olması beklenir.
+
+# --- Filmler: temel biçimler
+movies | Inception (2010)\Inception (2010).mkv | movie title="Inception" year=2010
+movies | Inception (2010).mkv | movie title="Inception" year=2010
+movies | The Matrix [1999].mp4 | movie title="The Matrix" year=1999
+movies | The.Matrix.1999.1080p.BluRay.x264.mkv | movie title="The Matrix" year=1999
+movies | Inception_2010_720p.mkv | movie title="Inception" year=2010
+movies | Blade Runner 2049 (2017).mkv | movie title="Blade Runner 2049" year=2017
+movies | Blade.Runner.2049.2017.1080p.mkv | movie title="Blade Runner 2049" year=2017
+movies | Wonder Woman 1984 (2020).mkv | movie title="Wonder Woman 1984" year=2020
+movies | 1917.2019.1080p.WEB-DL.mkv | movie title="1917" year=2019
+movies | 2001 A Space Odyssey (1968).mkv | movie title="2001 A Space Odyssey" year=1968
+movies | Ölümlü Dünya - 2018.mkv | movie title="Ölümlü Dünya" year=2018
+movies | Eşkıya (1996)\esk.avi | movie title="Eşkıya" year=1996
+movies | Babam ve Oğlum (2005)\Babam ve Oğlum (2005).mkv | movie title="Babam ve Oğlum" year=2005
+movies | Harry Potter and the Deathly Hallows Part 1 (2010).mkv | movie title="Harry Potter and the Deathly Hallows Part 1" year=2010
+movies | Kill Bill Vol. 1 (2003).mkv | movie title="Kill Bill Vol. 1" year=2003
+movies | Back to the Future Part II (1989)\Back to the Future Part II (1989).mkv | movie title="Back to the Future Part II" year=1989
+movies | The.Dark.Knight.2008.REMUX.2160p.mkv | movie title="The Dark Knight" year=2008
+movies | Dune.Part.Two.2024.2160p.WEB-DL.mkv | movie title="Dune Part Two" year=2024
+movies | Up (2009).mkv | movie title="Up" year=2009
+movies | It (2017).mkv | movie title="It" year=2017
+movies | It.2017.1080p.mkv | movie title="It" year=2017
+movies | M (1931).mkv | movie title="M" year=1931
+movies | Se7en (1995).mkv | movie title="Se7en" year=1995
+movies | Amélie (2001).mkv | movie title="Amélie" year=2001
+movies | Leon The Professional 1994 BluRay 1080p.mkv | movie title="Leon The Professional" year=1994
+movies | [Group] Movie Name (2015).mkv | movie title="Movie Name" year=2015
+movies | Movie Name (2015) [1080p] [x265].mkv | movie title="Movie Name" year=2015
+movies | Filmler\Aksiyon\Heat (1995)\Heat (1995).mkv | movie title="Heat" year=1995
+movies | Heat (1995) (1080p).mkv | movie title="Heat" year=1995
+movies | Kurtlar Vadisi Irak (2006).mkv | movie title="Kurtlar Vadisi Irak" year=2006
+movies | G.O.R.A. (2004).mkv | movie title="G.O.R.A." year=2004
+movies | Star Wars Episode IV - A New Hope (1977).mkv | movie title="Star Wars Episode IV - A New Hope" year=1977
+movies | Ayla (2017)\Ayla - The Daughter of War (2017).mkv | movie title="Ayla - The Daughter of War" year=2017
+movies | Kış Uykusu (2014).mkv | movie title="Kış Uykusu" year=2014
+movies | Organize İşler (2005).mkv | movie title="Organize İşler" year=2005
+movies | Çiçek Abbas (1982).avi | movie title="Çiçek Abbas" year=1982
+movies | Şaban Oğlu Şaban (1977).mp4 | movie title="Şaban Oğlu Şaban" year=1977
+movies | Nuri Bilge Ceylan\Uzak (2002)\Uzak.mkv | movie title="Uzak" year=2002
+movies | Klasikler\Tosun Paşa (1976)\TOSUN PASA.avi | movie title="Tosun Paşa" year=1976
+movies | Das Boot (1981).mkv | movie title="Das Boot" year=1981
+movies | Lola rennt (1998).mkv | movie title="Lola rennt" year=1998
+movies | Interstellar.2014.IMAX.2160p.UHD.BluRay.x265.mkv | movie title="Interstellar" year=2014
+movies | Joker.2019.HDR.2160p.WEB.H265.mkv | movie title="Joker" year=2019
+movies | the.shawshank.redemption.1994.mkv | movie title="the shawshank redemption" year=1994
+movies | Pulp Fiction 1994.mkv | movie title="Pulp Fiction" year=1994
+movies | Alien.1979.Directors.Cut.1080p.mkv | movie title="Alien" year=1979
+movies | 3 Idiots (2009).mkv | movie title="3 Idiots" year=2009
+movies | 300 (2006).mkv | movie title="300" year=2006
+movies | 21 (2008).mkv | movie title="21" year=2008
+movies | 2012 (2009).mkv | movie title="2012" year=2009
+movies | 1408.2007.mkv | movie title="1408" year=2007
+movies | Sets\Matrix Collection\The Matrix Reloaded (2003).mkv | movie title="The Matrix Reloaded" year=2003
+movies | Gladiator (2000)\gladiator.mkv | movie title="Gladiator" year=2000
+movies | Gladiator.2000.mkv | movie title="Gladiator" year=2000
+movies | Gladiator_(2000).mkv | movie title="Gladiator" year=2000
+movies | Gladiator - (2000).mkv | movie title="Gladiator" year=2000
+movies | Gladiator 2000 1080p.mp4 | movie title="Gladiator" year=2000
+movies | Mr. & Mrs. Smith (2005).mkv | movie title="Mr. & Mrs. Smith" year=2005
+movies | Ocean's Eleven (2001).mkv | movie title="Ocean's Eleven" year=2001
+movies | WALL·E (2008).mkv | movie title="WALL·E" year=2008
+movies | Léon (1994).mkv | movie title="Léon" year=1994
+movies | Yol (1982)\Yol.1982.DVDRip.avi | movie title="Yol" year=1982
+movies | Ağır Roman (1997).mkv | movie title="Ağır Roman" year=1997
+movies | Ice Age (2002).m4v | movie title="Ice Age" year=2002
+movies | Toy Story 3 (2010).mov | movie title="Toy Story 3" year=2010
+movies | Toy.Story.3.2010.mkv | movie title="Toy Story 3" year=2010
+
+# --- Filmler: sürümler
+movies | Film (2010)\Film (2010) - 1080p.mkv | movie title="Film" year=2010 version="1080p"
+movies | Film (2010)\Film (2010) - 4K.mkv | movie title="Film" year=2010 version="4K"
+movies | Film (2010)\Film (2010) - Director's Cut.mkv | movie title="Film" year=2010 version="Director's Cut"
+movies | Film (2010) [Extended Edition].mkv | movie title="Film" year=2010 version="Extended Edition"
+movies | Avatar (2009) - Extended.mkv | movie title="Avatar" year=2009 version="Extended"
+movies | Alien (1979) - Directors Cut.mkv | movie title="Alien" year=1979 version="Directors Cut"
+movies | Ad Astra (2019) [2160p].mkv | movie title="Ad Astra" year=2019 version="2160p"
+movies | Hababam Sınıfı (1975) - Restorasyon.mkv | movie title="Hababam Sınıfı" year=1975 version="Restorasyon"
+movies | Vizontele (2001) [Yönetmen Kurgusu].mkv | movie title="Vizontele" year=2001 version="Yönetmen Kurgusu"
+movies | Der Untergang (2004) - Extended.mkv | movie title="Der Untergang" year=2004 version="Extended"
+movies | Film (2010)\Film (2010) - 720p.mp4 | movie title="Film" year=2010 version="720p"
+movies | Film [2010] - 3D.mkv | movie title="Film" year=2010 version="3D"
+
+# --- Filmler: çok parçalı dosyalar
+movies | Film (2010) - 1080p - cd1.mkv | movie title="Film" year=2010 version="1080p" part=1
+movies | Film (2010) cd1.avi | movie title="Film" year=2010 part=1
+movies | Film (2010) cd2.avi | movie title="Film" year=2010 part=2
+movies | Film (2010)\cd1.avi | movie title="Film" year=2010 part=1
+movies | Film (2010)\CD2.avi | movie title="Film" year=2010 part=2
+movies | Film (2010) - part1.mkv | movie title="Film" year=2010 part=1
+movies | Film (2010) - part2.mkv | movie title="Film" year=2010 part=2
+movies | Film (2010).disc2.mkv | movie title="Film" year=2010 part=2
+movies | Film (2010) [DVD1].mkv | movie title="Film" year=2010 part=1
+movies | Film.2010.CD1.avi | movie title="Film" year=2010 part=1
+movies | Film (2010) pt 3.mkv | movie title="Film" year=2010 part=3
+movies | Film (2010)\Film disk1.avi | movie title="Film" year=2010 part=1
+
+# --- Filmler: tanınmayanlar (yıl yok)
+movies | Unknown\random_clip.mp4 | unmatched title="random clip"
+movies | holiday.mkv | unmatched title="holiday"
+movies | Some.Movie.1080p.BluRay.mkv | unmatched title="Some Movie"
+movies | 1984.mp4 | unmatched title="1984"
+movies | Film (1850).mkv | unmatched title="Film (1850)"
+movies | Uzak.mkv | unmatched title="Uzak"
+movies | Film cd1.avi | unmatched title="Film"
+movies | Film (20101).mkv | unmatched title="Film (20101)"
+
+# --- Filmler: ekstralar
+movies | Film (2010)\Extras\Making of.mkv | extra type=Other owner="Film (2010)" title="Making of"
+movies | Film (2010)\Trailers\Trailer 1.mkv | extra type=Trailer owner="Film (2010)" title="Trailer 1"
+movies | Film (2010)\Featurettes\Effects.mkv | extra type=BehindTheScenes owner="Film (2010)" title="Effects"
+movies | Film (2010)\Behind The Scenes\Set.mkv | extra type=BehindTheScenes owner="Film (2010)" title="Set"
+movies | Film (2010)\Deleted Scenes\Scene 3.mkv | extra type=Deleted owner="Film (2010)" title="Scene 3"
+movies | Film (2010)\Interviews\Director.mkv | extra type=BehindTheScenes owner="Film (2010)" title="Director"
+movies | Film (2010)\Shorts\Short.mkv | extra type=Other owner="Film (2010)" title="Short"
+movies | Film (2010)\Film (2010)-trailer.mkv | extra type=Trailer owner="Film (2010)" title="Film (2010)"
+movies | Film (2010)\Film (2010)-featurette.mp4 | extra type=BehindTheScenes owner="Film (2010)" title="Film (2010)"
+movies | Film (2010)\Film (2010)-deleted.mkv | extra type=Deleted owner="Film (2010)" title="Film (2010)"
+movies | Film (2010)\Film (2010)-behindthescenes.mkv | extra type=BehindTheScenes owner="Film (2010)" title="Film (2010)"
+movies | Film (2010)\Film (2010)-interview.mkv | extra type=BehindTheScenes owner="Film (2010)" title="Film (2010)"
+movies | Film (2010)\Film (2010)-other.mkv | extra type=Other owner="Film (2010)" title="Film (2010)"
+movies | Film (2010)-trailer.mkv | extra type=Trailer owner="" title="Film (2010)"
+movies | Film (2010)\Extras\Trailers\Teaser.mkv | extra type=Trailer owner="Film (2010)" title="Teaser"
+movies | Film (2010)\Fragmanlar\Fragman.mkv | extra type=Trailer owner="Film (2010)" title="Fragman"
+movies | Film (2010)\Ekstralar\Kamera.mkv | extra type=Other owner="Film (2010)" title="Kamera"
+movies | Film (2010)\trailer\t.mkv | extra type=Trailer owner="Film (2010)" title="t"
+movies | Aksiyon\Film (2010)\Extras\x.mkv | extra type=Other owner="Aksiyon\Film (2010)" title="x"
+
+# --- Yok sayılanlar
+movies | Film (2010)\Film (2010)-sample.mkv | ignored
+movies | Film (2010)\Sample\sample.mkv | ignored
+movies | Film (2010)\sample.mkv | ignored
+movies | Film (2010)\Film.Sample.mkv | ignored
+movies | Film (2010) - Sample.mkv | ignored
+movies | Film (2010)\Film (2010).srt | ignored
+movies | Film (2010)\poster.jpg | ignored
+movies | Film (2010)\movie.nfo | ignored
+movies | @eaDir\Film (2010).mkv\SYNOFILE_THUMB.mkv | ignored
+movies | $RECYCLE.BIN\x.mkv | ignored
+movies | .hidden\Film (2010).mkv | ignored
+movies | Film (2010)\.Film (2010).mkv | ignored
+movies | System Volume Information\x.mkv | ignored
+movies | #recycle\Film (2010).mkv | ignored
+movies | lost+found\Film (2010).mkv | ignored
+movies | The Sample Collector (2015).mkv | movie title="The Sample Collector" year=2015
+movies | Example (2015).mkv | movie title="Example" year=2015
+
+# --- Diziler: SxxEyy
+tv | Dizi Adı (2015)\Season 01\Dizi Adı S01E02.mkv | episode series="Dizi Adı" year=2015 season=1 episode=2
+tv | Breaking Bad\Season 1\Breaking.Bad.S01E01.720p.mkv | episode series="Breaking Bad" season=1 episode=1
+tv | Breaking Bad\Season 1\Breaking Bad - S01E02 - Cat's in the Bag.mkv | episode series="Breaking Bad" season=1 episode=2 eptitle="Cat's in the Bag"
+tv | Breaking Bad\Season 01\S01E03.mkv | episode series="Breaking Bad" season=1 episode=3
+tv | Breaking Bad\S01E04.mkv | episode series="Breaking Bad" season=1 episode=4
+tv | Breaking.Bad.S02E05.1080p.WEB-DL.mkv | episode series="Breaking Bad" season=2 episode=5
+tv | Breaking Bad\Season 1\s01e06.mkv | episode series="Breaking Bad" season=1 episode=6
+tv | Show\Season 1\Show.S1E1.mkv | episode series="Show" season=1 episode=1
+tv | Show\Show.S01.E02.mkv | episode series="Show" season=1 episode=2
+tv | Show\Show s01 e02.mkv | episode series="Show" season=1 episode=2
+tv | Show\Season 1\show_s01e02_title.mkv | episode series="Show" season=1 episode=2 eptitle="title"
+tv | Show\Season 10\Show S10E100.mkv | episode series="Show" season=10 episode=100
+tv | Show\Season 1\Show.S01E01.720p.HDTV.x264-GROUP.mkv | episode series="Show" season=1 episode=1
+tv | Show\Season 1\Show.S01E01.The.Title.720p.mkv | episode series="Show" season=1 episode=1 eptitle="The Title"
+tv | Show\Season 1\Show S01E02 - 3 Days.mkv | episode series="Show" season=1 episode=2 eptitle="3 Days"
+tv | Show\Season 1\Show S01E02-1080p.mkv | episode series="Show" season=1 episode=2
+tv | Lost\Lost.S01E01.Pilot.Part.1.mkv | episode series="Lost" season=1 episode=1 eptitle="Pilot Part 1"
+tv | Show (2019)\Show (2019) - S01E01.mkv | episode series="Show" year=2019 season=1 episode=1
+tv | Show 2019\Season 1\Show 2019 S01E01.mkv | episode series="Show" year=2019 season=1 episode=1
+tv | 24\Season 1\24.S01E01.mkv | episode series="24" season=1 episode=1
+tv | 1923 (2022)\Season 1\1923 (2022) - S01E01.mkv | episode series="1923" year=2022 season=1 episode=1
+tv | Show\Season 1\Show.2x03.mkv | episode series="Show" season=2 episode=3
+tv | Doctor Who (2005)\Season 01\Doctor Who (2005) - S01E01 - Rose.mkv | episode series="Doctor Who" year=2005 season=1 episode=1 eptitle="Rose"
+tv | Doctor.Who.2005.S01E02.mkv | episode series="Doctor Who" year=2005 season=1 episode=2
+tv | The Office (US)\Season 1\The.Office.US.S01E01.mkv | episode series="The Office (US)" season=1 episode=1
+tv | Dark\Staffel 1\Dark S01E01.mkv | episode series="Dark" season=1 episode=1
+tv | [SubsPlease] Show - S01E03 (1080p).mkv | episode series="Show" season=1 episode=3
+tv | Show\Season 1\SHOW.S01E05.MKV | episode series="Show" season=1 episode=5
+
+# --- Diziler: çok bölümlü dosyalar
+tv | Breaking Bad\Season 1\Breaking Bad S01E06E07.mkv | episode series="Breaking Bad" season=1 episode=6 end=7
+tv | Breaking Bad\Season 1\Breaking Bad S01E06-E07.mkv | episode series="Breaking Bad" season=1 episode=6 end=7
+tv | Breaking Bad\Season 1\Breaking Bad S01E06-07.mkv | episode series="Breaking Bad" season=1 episode=6 end=7
+tv | Breaking Bad\Season 1\Breaking Bad S01E06-S01E07.mkv | episode series="Breaking Bad" season=1 episode=6 end=7
+tv | Breaking Bad\Season 1\Breaking Bad S01E01-E03 - Pilot.mkv | episode series="Breaking Bad" season=1 episode=1 end=3 eptitle="Pilot"
+tv | Prison.Break.S01E01E02E03.mkv | episode series="Prison Break" season=1 episode=1 end=3
+tv | Show\Season 1\Show.S01E01-E02.720p.mkv | episode series="Show" season=1 episode=1 end=2
+tv | Show\Season 1\Show S01E02-E02.mkv | episode series="Show" season=1 episode=2
+
+# --- Diziler: 1x02
+tv | Breaking Bad\Season 1\Breaking Bad 1x08.mkv | episode series="Breaking Bad" season=1 episode=8
+tv | Breaking Bad\Season 1\Breaking Bad 1x08-09.mkv | episode series="Breaking Bad" season=1 episode=8 end=9
+tv | Breaking Bad\Season 1\Breaking Bad 1x08-1x09.mkv | episode series="Breaking Bad" season=1 episode=8 end=9
+tv | Breaking Bad\Season 2\Breaking Bad - 2x01 - Seven Thirty-Seven.mkv | episode series="Breaking Bad" season=2 episode=1 eptitle="Seven Thirty-Seven"
+tv | Show\Season_3\Show - 3x05.mkv | episode series="Show" season=3 episode=5
+tv | Show\Season 1\Show 720x480.mkv | unmatched title="Show 720x480"
+
+# --- Diziler: sözcüklerle ve sezon klasöründe
+tv | Breaking Bad\Season 1\Episode 9.mkv | episode series="Breaking Bad" season=1 episode=9
+tv | Breaking Bad\Season 1\E10.mkv | episode series="Breaking Bad" season=1 episode=10
+tv | Breaking Bad\Season 1\Ep 11 - Title.mkv | episode series="Breaking Bad" season=1 episode=11 eptitle="Title"
+tv | Kurtlar Vadisi\Sezon 1\Bölüm 3.mkv | episode series="Kurtlar Vadisi" season=1 episode=3
+tv | Kurtlar Vadisi\1. Sezon\Bölüm 4.mkv | episode series="Kurtlar Vadisi" season=1 episode=4
+tv | Kurtlar Vadisi\Sezon 2\5. Bölüm.mkv | episode series="Kurtlar Vadisi" season=2 episode=5
+tv | Kurtlar Vadisi\Kurtlar Vadisi 2. Sezon 5. Bölüm.mkv | episode series="Kurtlar Vadisi" season=2 episode=5
+tv | Diriliş Ertuğrul\Diriliş Ertuğrul Sezon 1 Bölüm 12.mkv | episode series="Diriliş Ertuğrul" season=1 episode=12
+tv | Show\Season 1\Show Season 1 Episode 2.mkv | episode series="Show" season=1 episode=2
+tv | Dark\Staffel 2\Folge 3.mkv | episode series="Dark" season=2 episode=3
+tv | Kurtlar Vadisi\Sezon 1\Kurtlar Vadisi 01. Bölüm.mkv | episode series="Kurtlar Vadisi" season=1 episode=1
+tv | Muhteşem Yüzyıl (2011)\Sezon 1\Muhteşem Yüzyıl 1. Sezon 1. Bölüm.mkv | episode series="Muhteşem Yüzyıl" year=2011 season=1 episode=1
+tv | Yeşilçam\1.Sezon\3.Bölüm.mkv | episode series="Yeşilçam" season=1 episode=3
+tv | Show\S1\Show E01.mkv | episode series="Show" season=1 episode=1
+tv | Show\Season.02\Show E05.mkv | episode series="Show" season=2 episode=5
+tv | Show\Saison 3\Episode 4.mkv | episode series="Show" season=3 episode=4
+tv | Show\Season 1\Bolum 7.mkv | episode series="Show" season=1 episode=7
+tv | Show\Episode 3.mkv | unmatched title="Episode 3"
+
+# --- Diziler: özel bölümler
+tv | Doctor Who\Specials\Doctor Who S00E01.mkv | episode series="Doctor Who" season=0 episode=1
+tv | Doctor Who\Specials\Episode 2.mkv | episode series="Doctor Who" season=0 episode=2
+tv | Doctor Who\Season 0\Doctor Who S00E03.mkv | episode series="Doctor Who" season=0 episode=3
+tv | Doctor Who\Özel Bölümler\Bölüm 4.mkv | episode series="Doctor Who" season=0 episode=4
+
+# --- Diziler: yayın tarihi
+tv | The Daily Show\The Daily Show 2024-01-15.mkv | episode series="The Daily Show" date=2024-01-15
+tv | The Daily Show\Season 2024\The Daily Show 2024.01.16 - Guest.mkv | episode series="The Daily Show" date=2024-01-16 eptitle="Guest"
+tv | News\News_2023_12_31.mp4 | episode series="News" date=2023-12-31
+tv | Show\Show 2024-13-45.mkv | unmatched title="Show 2024-13-45"
+
+# --- Diziler: mutlak numara (anime)
+tv | One Piece\One Piece - 001.mkv | episode series="One Piece" season=1 episode=1
+tv | One Piece\One Piece - 1000 - Title.mkv | episode series="One Piece" season=1 episode=1000 eptitle="Title"
+tv | One Piece\Season 2\One Piece - 078.mkv | episode series="One Piece" season=2 episode=78
+tv | One Piece\[SubsPlease] One Piece - 1071 (1080p) [ABCD].mkv | episode series="One Piece" season=1 episode=1071
+tv | Show\Season 1\Show - 01.mkv | episode series="Show" season=1 episode=1
+
+# --- Diziler: tanınmayanlar, ekstralar, yok sayılanlar
+tv | Show\random.mkv | unmatched title="random"
+tv | random.mkv | unmatched title="random"
+tv | Show\Season 1\Show 01.mkv | unmatched title="Show 01"
+tv | Show\Season 1\Extras\Blooper.mkv | extra type=Other owner="Show\Season 1" title="Blooper"
+tv | Show\Trailers\Season 1 Trailer.mkv | extra type=Trailer owner="Show" title="Season 1 Trailer"
+tv | Show\Show-trailer.mkv | extra type=Trailer owner="Show" title="Show"
+tv | Show\Season 1\Show S01E01-sample.mkv | ignored
+tv | Show\Season 1\Show S01E01.srt | ignored
+tv | Show\Season 1\Show S01E01.nfo | ignored
+
+# --- Kişisel videolar
+videos | Tatil 2023\IMG_0001.mp4 | video title="IMG 0001"
+videos | Doğum.Günü.Partisi.mp4 | video title="Doğum Günü Partisi"
+videos | Düğün (2019).mp4 | video title="Düğün (2019)"
+videos | VID_20240101_123456.mp4 | video title="VID 20240101 123456"
+videos | Extras\x.mp4 | video title="x"
+videos | Klip 1080p.mp4 | video title="Klip"
+videos | Okul Gösterisi - Part 1.mp4 | video title="Okul Gösterisi - Part 1"
+videos | sample.mp4 | ignored
+videos | .thumbnails\a.mp4 | ignored
+videos | a.jpg | ignored
+videos | Tatil\Gopro\GH010123.MP4 | video title="GH010123"
+photos | Telefon\VID_0001.mp4 | ignored
+
+# --- Altyazılar
+sub | Film.srt | subtitle base="Film" format=srt
+sub | Film.tr.srt | subtitle base="Film" format=srt lang=tur
+sub | Film.tur.srt | subtitle base="Film" format=srt lang=tur
+sub | Film.Turkish.srt | subtitle base="Film" format=srt lang=tur
+sub | Film.Türkçe.srt | subtitle base="Film" format=srt lang=tur
+sub | Film.en.srt | subtitle base="Film" format=srt lang=eng
+sub | Film.eng.forced.srt | subtitle base="Film" format=srt lang=eng forced
+sub | Film.en.forced.srt | subtitle base="Film" format=srt lang=eng forced
+sub | Film.en.sdh.srt | subtitle base="Film" format=srt lang=eng hi
+sub | Film.en.cc.srt | subtitle base="Film" format=srt lang=eng hi
+sub | Film.en.hi.srt | subtitle base="Film" format=srt lang=eng hi
+sub | Film.de.srt | subtitle base="Film" format=srt lang=ger
+sub | Film.deu.srt | subtitle base="Film" format=srt lang=ger
+sub | Film.ger.srt | subtitle base="Film" format=srt lang=ger
+sub | Film.German.srt | subtitle base="Film" format=srt lang=ger
+sub | Film.Deutsch.srt | subtitle base="Film" format=srt lang=ger
+sub | Film.fr.srt | subtitle base="Film" format=srt lang=fre
+sub | Film.pt-BR.srt | subtitle base="Film" format=srt lang=por
+sub | Film.zh.srt | subtitle base="Film" format=srt lang=chi
+sub | Film.es.srt | subtitle base="Film" format=srt lang=spa
+sub | Film.ru.srt | subtitle base="Film" format=srt lang=rus
+sub | Film.ja.srt | subtitle base="Film" format=srt lang=jpn
+sub | Film.ar.srt | subtitle base="Film" format=srt lang=ara
+sub | Film.tr.default.srt | subtitle base="Film" format=srt lang=tur default
+sub | Film.tr.default.forced.srt | subtitle base="Film" format=srt lang=tur forced default
+sub | Film.forced.tr.srt | subtitle base="Film" format=srt lang=tur forced
+sub | Film (2010).tr.srt | subtitle base="Film (2010)" format=srt lang=tur
+sub | The.Matrix.1999.en.srt | subtitle base="The.Matrix.1999" format=srt lang=eng
+sub | The.Matrix.1999.srt | subtitle base="The.Matrix.1999" format=srt
+sub | Film.ass | subtitle base="Film" format=ass
+sub | Film.TR.SRT | subtitle base="Film" format=srt lang=tur
+sub | Film.xyz.srt | subtitle base="Film.xyz" format=srt
+sub | Film.vtt | subtitle base="Film" format=vtt
+sub | Show S01E01.en.forced.ass | subtitle base="Show S01E01" format=ass lang=eng forced
+sub | Subs\Film.tr.srt | subtitle base="Film" format=srt lang=tur
+sub | tr.srt | subtitle base="tr" format=srt
+sub | Film.mkv | notsubtitle
+sub | Film.idx | notsubtitle

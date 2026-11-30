@@ -36,6 +36,28 @@ public sealed class LibraryScannerTests
     }
 
     [Fact]
+    public async Task Samples_and_system_folders_are_ignored_and_extras_are_not_added_as_movies()
+    {
+        using var database = await TestDatabase.CreateAsync();
+        var libraryId = await CreateLibraryAsync(database, LibraryKind.Movies, MoviesFolder);
+        var fileSystem = new FakeMediaFileSystem()
+            .AddFile(MoviesFolder, @"Film (2010)\Film (2010) - 4K.mkv")
+            .AddFile(MoviesFolder, @"Film (2010)\Film (2010)-sample.mkv")
+            .AddFile(MoviesFolder, @"Film (2010)\Trailers\Fragman.mkv")
+            .AddFile(MoviesFolder, @"Film (2010)\Film (2010)-trailer.mkv")
+            .AddFile(MoviesFolder, @"@eaDir\Film (2010).mkv\SYNOFILE.mkv")
+            .AddFile(MoviesFolder, @"$RECYCLE.BIN\Eski (1999).mkv");
+
+        var summary = await ScanAsync(database, fileSystem, libraryId);
+
+        // Ekstralar görüldü ama eklenmedi (İB 6.3'te ait oldukları filme bağlanacak); örnek ve sistem dosyaları hiç sayılmaz.
+        Assert.Equal(new ScanSummary(FilesSeen: 3, Added: 1, Changed: 0, Skipped: 2, OfflineFolders: 0), summary);
+        await using var context = database.CreateContext();
+        var movie = await context.MediaItems.OfType<Movie>().SingleAsync(Ct);
+        Assert.Equal(("Film", 2010), (movie.Title, movie.Year));
+    }
+
+    [Fact]
     public async Task Videos_library_never_creates_movies()
     {
         using var database = await TestDatabase.CreateAsync();

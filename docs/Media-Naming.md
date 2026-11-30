@@ -1,0 +1,138 @@
+# Medya Adlandırma Kuralları
+
+> Bu belge, medya klasörlerini düzenleyen kullanıcı ve projeye katkı veren geliştirici içindir. Tarayıcının dosya ve klasör
+> adlarından içeriği nasıl tanıdığını anlatır (P0 §6). Kurallar `Application/Scanning/Naming` altındaki ayrıştırıcılarda,
+> örnekler `tests/MediaManager.Application.Tests/Scanning/Naming/naming-cases.txt` test setindedir (250'den fazla olgu).
+> İB 6.2 itibarıyla günceldir. Tarayıcının bu bilgiyi nasıl kaydettiği İB 6.3'te bu belgeye eklenecek.
+
+Bütün kurallar büyük/küçük harfe duyarsızdır ve kültürden bağımsız çalışır. Dosya adında boşluk yoksa nokta ve alt çizgi
+sözcük ayracı sayılır (`The.Matrix.1999` → "The Matrix").
+
+## Filmler (Movies kütüphanesi)
+
+| Örnek | Sonuç |
+|---|---|
+| `Inception (2010)\Inception (2010).mkv` | Inception, 2010 |
+| `The Matrix [1999].mp4` | The Matrix, 1999 |
+| `The.Matrix.1999.1080p.BluRay.x264.mkv` | The Matrix, 1999 (sürüm etiketleri atılır) |
+| `Eşkıya (1996)\esk.avi` | Eşkıya, 1996 (yıl dosya adında yoksa klasörden) |
+| `Blade Runner 2049 (2017).mkv` | Blade Runner 2049, 2017 (parantezli yıl tercih edilir) |
+
+- **Yıl zorunludur.** Yılı bulunamayan video "eşleşmemiş içerik" olur; elle eşleştirilebilir (İB 6.7).
+- Baştaki yayın grubu etiketi atılır: `[Group] Film (2015)` → "Film".
+
+### Sürümler
+
+Parantezli yıldan sonra ` - Etiket` veya `[Etiket]`:
+
+- `Film (2010) - 1080p.mkv`, `Film (2010) - 4K.mkv`, `Film (2010) - Director's Cut.mkv`, `Film (2010) [Extended Edition].mkv`
+
+Aynı filmin sürümleri tek bir içerikte birleşir. Noktalı sürüm etiketleri (`Film.2010.1080p.BluRay`) sürüm adı sayılmaz.
+
+### Çok parçalı dosyalar
+
+`cd1`, `dvd1`, `part1`, `pt1`, `disc1`, `disk1` (ayraçlı, bitişik veya köşeli parantez içinde): `Film (2010) cd1.avi`,
+`Film (2010)\cd2.avi`, `Film (2010) [DVD1].mkv`.
+
+Parça yalnızca yıldan sonra (yıl yoksa adın sonunda) aranır. Böylece `Harry Potter and the Deathly Hallows Part 1 (2010)`
+başlığın parçası kalır.
+
+## Diziler (TV Shows kütüphanesi)
+
+Önerilen yapı: `Dizi Adı (2015)\Season 01\Dizi Adı S01E02 - Bölüm Adı.mkv`. Dizi adı kütüphane kökündeki ilk klasörden alınır;
+dosya kökteyse dosya adındaki bölüm kalıbından önceki metin kullanılır.
+
+Bölüm kalıpları, denenme sırasıyla:
+
+| Kalıp | Örnek |
+|---|---|
+| Sezon + bölüm | `S01E02`, `s1e2`, `S01.E02` |
+| Çok bölümlü | `S01E01-E02`, `S01E01E02`, `S01E01-02`, `S01E01-S01E02` (aralıkta boşluk olmaz) |
+| Çarpı biçimi | `1x02`, `1x02-03`, `1x02-1x03` |
+| Sözcüklerle | `Season 1 Episode 2`, `Sezon 1 Bölüm 2`, `Staffel 1 Folge 2`, `2. Sezon 5. Bölüm` |
+| Sezon klasöründe | `E02`, `Ep 2`, `Episode 2`, `Bölüm 2`, `5. Bölüm`, `Folge 2` |
+| Yayın tarihi | `Dizi 2024-01-15`, `Dizi 2024.01.15` (sezon ve bölüm numarası yok) |
+| Mutlak numara (anime) | `Dizi - 012`; sezon klasörden, yoksa 1 |
+
+**Sezon klasörleri:**
+- `Season 01`, `Season 1`, `Sezon 1`, `1. Sezon`, `S01`, `Staffel 1`, `Saison 1`, `Temporada 1`.
+- `Specials`, `Özel Bölümler` ve `Season 0` özel bölümlerdir (sezon 0).
+
+Bölüm kalıbından sonraki metin bölüm adıdır: `Breaking Bad - S01E02 - Cat's in the Bag.mkv`. Bölüm adındaki sürüm etiketleri atılır.
+
+Tanınmayan biçimler:
+- `Dizi 01.mkv`: tek başına sayı, ayraçsız. "Eşleşmemiş içerik" olur.
+- `Episode 3.mkv`: sezon klasörü dışında, yalnızca bölüm sözcüğü. "Eşleşmemiş içerik" olur.
+
+## Ekstralar ve fragmanlar
+
+| Yöntem | Örnek | Ait olduğu içerik |
+|---|---|---|
+| Klasör | `Film (2010)\Trailers\Fragman.mkv` | Klasörün üstündeki içerik |
+| Ek | `Film (2010)\Film (2010)-trailer.mkv` | Aynı klasördeki içerik |
+
+**Ekstra türleri:**
+
+| Tür | Klasör adları | Ekler |
+|---|---|---|
+| Fragman | `Trailers`, `Fragmanlar` | `-trailer` |
+| Kamera arkası | `Featurettes`, `Behind The Scenes`, `Making Of`, `Interviews`, `Kamera Arkası` | `-featurette`, `-behindthescenes`, `-interview` |
+| Silinen sahne | `Deleted Scenes`, `Silinen Sahneler` | `-deleted`, `-deletedscene` |
+| Diğer | `Extras`, `Ekstralar`, `Scenes`, `Shorts`, `Other`, `Bonus` | `-scene`, `-short`, `-other`, `-extra` |
+
+Ekstralar ana listelerde gösterilmez. Videos kütüphanesinde ekstra kuralı uygulanmaz.
+
+## Kişisel videolar (Videos kütüphanesi)
+
+Her video, sürüm etiketleri temizlenmiş dosya adıyla eklenir. Yıl, sürüm veya bölüm aranmaz.
+
+## Yok sayılan dosyalar
+
+Tarayıcı şunları hiç kaydetmez:
+- Örnek dosyalar: `sample` klasörü, `-sample` veya `.sample` eki, `sample.mkv`.
+- NAS ve Windows sistem klasörleri: `@eaDir`, `#recycle`, `#snapshot`, `$RECYCLE.BIN`, `System Volume Information`, `lost+found`, `.Trash`.
+- Nokta ile başlayan gizli klasör ve dosyalar.
+- Video olmayan dosyalar: altyazılar, görseller ve NFO ayrıca işlenir.
+
+`..` içeren güvensiz yollar yok sayılmaz, reddedilir ve tarama sorunu olarak kaydedilir.
+
+## Harici altyazılar
+
+Biçim: `<video adı>[.dil][.bayraklar].uzantı`. Uzantılar: `srt`, `ass`, `ssa`, `vtt`, `sub`, `smi`.
+
+| Örnek | Dil | Bayrak |
+|---|---|---|
+| `Film.srt` | — | — |
+| `Film.tr.srt`, `Film.tur.srt`, `Film.Turkish.srt`, `Film.Türkçe.srt` | tur | — |
+| `Film.en.forced.srt` | eng | zorunlu (yalnızca yabancı dil konuşmaları) |
+| `Film.en.sdh.srt`, `.cc`, `.hi` | eng | işitme engelliler için |
+| `Film.tr.default.srt` | tur | varsayılan |
+
+- **Dil kodları** ISO 639-1, ISO 639-2 (B ve T), İngilizce ad veya dilin kendi adıyla yazılabilir.
+- **Dillerin saklanma biçimi:** Diller **ISO 639-2/B** biçiminde saklanır (`tur`, `eng`, `ger`, `fre`, `chi`). Bu, FFmpeg ve Matroska'nın gömülü akışlarda bildirdiği biçimdir; harici ve gömülü altyazıların dili böylece karşılaştırılabilir. Bölge eki atılır (`pt-BR` → `por`).
+- **`hi` kısaltması:** `hi` Hintçe değil, işitme engelliler bayrağı sayılır.
+- **Altyazının bağlanacağı video:** Altyazı aynı klasördeki veya `Subs` alt klasöründeki, adı eşleşen videoya bağlanır.
+- **Dil sanılan sözcükler:** Video adının son sözcüğü bir dil koduna benziyorsa (`This.Is.srt`), tarayıcı önce tam adın bir videoyla eşleşip eşleşmediğine bakar (İB 6.3).
+
+## Yerel görseller ve NFO
+
+| Tür | Klasör geneli | Belirli bir video için |
+|---|---|---|
+| Poster | `poster`, `folder`, `cover`, `default`, `movie`, `show` | `<video adı>-poster` |
+| Arka plan | `backdrop`, `fanart`, `background`, `art` | `<video adı>-fanart` |
+| Yatay küçük görsel | `thumb`, `landscape` | `<video adı>-thumb`, `<video adı>.jpg` |
+| Sezon görseli | `season01-poster`, `season-specials-poster` | — |
+
+- Uzantılar: `jpg`, `jpeg`, `png`, `webp`.
+- Videoya özel görsel, yalnızca klasörde o adda bir video varsa o videoya bağlanır.
+- Logo ve banner henüz desteklenmez.
+- Görseller medya klasöründen okunur, yeniden kodlanıp önbelleğe yazılır; medya klasörüne hiçbir şey yazılmaz.
+
+| NFO | Kapsam |
+|---|---|
+| `movie.nfo` | Klasördeki film |
+| `tvshow.nfo` | Dizi |
+| `season.nfo` | Sezon |
+| `<video adı>.nfo` | Aynı addaki film veya bölüm |
+
+NFO içeriğinin okunması ve öncelik sırası (NFO > gömülü etiket > dosya adı) İB 6.5'te eklenecek.

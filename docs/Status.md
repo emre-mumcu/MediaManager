@@ -4,8 +4,8 @@
 > Her iş biriminin, turun ve fazın sonunda güncellenir (bkz. CLAUDE.md §0).
 
 **Son güncelleme:** 2026-11-30
-**Güncel faz:** Phase 5 — Identity & Security
-**Güncel adım:** Phase 5 tamamlandı (kullanıcı testleri bekliyor); sıradaki Phase 6
+**Güncel faz:** Phase 6 — Media Management
+**Güncel adım:** İB 6.2 tamamlandı (commit onayı bekleniyor); sıradaki İB 6.1
 
 ---
 
@@ -791,9 +791,53 @@ Yok.
 
 ---
 
+## Phase 6 iş birimleri
+
+**Karar (2026-11-30, kullanıcı):** Sıra 6.2 → 6.1 → 6.3 → 6.4 → 6.5 → 6.6 → 6.7/6.8 (önce saf ayrıştırıcılar, sonra kaynaklar ve tarayıcı).
+
+| İB | İçerik | Durum |
+|---|---|---|
+| 6.2 | Dosya adı ayrıştırıcıları (film sürüm/parça, dizi/sezon/bölüm, ekstralar, altyazı, yerel görsel ve NFO adları), ≥200 örnekli test seti | ✔ |
+| 6.1 | Medya kaynakları, `SourceHealthMonitor`, çevrimdışı rozeti, yeniden bağlanınca artımlı tarama | ☐ |
+| 6.3 | Tarayıcı: diff, parmak izi ile taşınma, Missing, ScanIssue, `FolderWatcher`, zamanlanmış tarama | ☐ |
+| 6.4 | Dizi, sezon, bölüm modeli ve sayfaları; "Sıradaki Bölüm" | ☐ |
+| 6.5 | Yerel metadata: NFO, gömülü etiketler, öncelik, elle düzenleme, alan kilitleme, toplu düzenleme | ☐ |
+| 6.6 | Görsel hattı: kaynak önceliği, aday kareler, HDR, elle kare seçimi, görsel yükleme, dizi/sezon kapakları | ☐ |
+| 6.7 | Eşleşmemiş içerik sayfası; içerik derecelendirmesi düzenleme | ☐ |
+| 6.8 | `Media-Naming.md` (tarayıcı bölümü), `Media-Processing.md`, hedef ölçek seed aracı | ☐ |
+
+### İB 6.2 notları
+
+- `Application/Scanning/Naming`:
+  - `MediaPathParser`: giriş noktası. Video yolu + kütüphane türü → Movie, Episode, Video, Extra, Unmatched veya Ignored.
+  - `MovieNameParser`: sürüm (` - 4K`, `[Director's Cut]`) ve parça (`cd1`, `part2`). Parça yalnızca yıldan sonra aranır.
+  - `EpisodeNameParser`: `S01E02`, çok bölümlü, `1x02`, sözcüklerle (Season/Sezon/Staffel …), sezon klasöründe `E02`/`Bölüm 2`/`2. Bölüm`, yayın tarihi, mutlak numara. Sezon klasörleri ve özel bölümler (sezon 0) de tanınır.
+  - `ExtraNames`: ekstra klasörleri ve ekleri → `ExtraType` (Domain'e eklendi; değerler Database-Design ile aynı).
+  - `SubtitleNameParser`, `LanguageCodes`, `LocalFileNames` (yerel görsel ve NFO adları), `NameText` (ortak temizleme, yıl, sürüm etiketleri).
+- **Varsayım (veri biçimini etkiler):** Harici altyazı dilleri **ISO 639-2/B** olarak saklanır (`tur`, `ger`, `fre`). Bu, FFmpeg/Matroska'nın gömülü akışlarda bildirdiği biçimdir. `Media-Naming.md`'ye işlendi.
+- Tarayıcı bağlantısı (kısmi, bilinçli):
+  - `LibraryScanner` artık `MediaPathParser` kullanıyor. Örnek dosyalar ve NAS/Windows sistem klasörleri taranmıyor.
+  - Ekstralar artık filmin ikinci kopyası olarak eklenmiyor. Ait oldukları filme bağlanmaları İB 6.3'te.
+  - `..` içeren güvensiz yollar domain doğrulamasına kadar gidiyor ve atlananlara sayılıyor.
+- **Henüz üretim kodunda kullanılmayanlar:**
+  - `SubtitleNameParser` ve bölüm sonucu: İB 6.3, harici altyazı ve TV taraması.
+  - `LocalFileNames`: İB 6.5 NFO ve İB 6.6 yerel görsel.
+  - Hepsi testli; ilgili İB'lerde bağlanacak.
+- **Bulunan ve düzeltilen hatalar:**
+  - `season-all-poster.jpg` gibi adlar var olmayan bir videoya bağlanıyordu. Videoya özel görsel artık yalnızca klasörde o adda video varsa sayılıyor.
+  - "Gizli klasör" kuralı `..` yollarını sessizce yutuyordu. Bu yollar artık domain doğrulamasına gidip tarama sorunu olarak raporlanıyor.
+- Doküman: yeni `docs/Media-Naming.md` (P0 §6). Tarayıcı davranışı İB 6.3/6.8'de eklenecek.
+- Yeni testler (+318):
+  - `NamingCasesTests`: `naming-cases.txt`, 267 olgu (≥200 kuralı ayrıca test ediliyor; Phase 6 kabul kriteri 2'nin ilk yarısı). Her satır ayrı test.
+  - `LocalFileNamesTests`, `LanguageCodesTests`.
+  - `LibraryScannerTests` (+1).
+- Test sonucu: 1055 test; 1054 başarılı, 1 atlandı; 0 uyarı. 2 ardışık tam çalıştırma yeşil.
+
+---
+
 ## Sıradaki adım
 
-Phase 6 (Media Management): Roadmap'teki iş birimleri ve kabul kriterleri ilk adımda okunup plan ve sorular sunulacak.
+İB 6.1: medya kaynakları ve sağlık izleme (çevrimdışı/çevrimiçi/erişim yok), çevrimdışı rozeti, yeniden bağlanınca artımlı tarama. Başlarken bölme ve karar noktaları sorulacak.
 
 Phase 5 için kullanıcı testleri:
 - Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.

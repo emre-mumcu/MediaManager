@@ -6,4 +6,9 @@
     <ProjectReference Include="..\MediaManager.Testing\MediaManager.Testing.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Dosya adı ayrıştırıcı test seti (İB 6.2); her satır bir test olgusu. -->
+    <EmbeddedResource Include="Scanning\Naming\naming-cases.txt" LogicalName="naming-cases.txt" />
+  </ItemGroup>
+
 </Project>
