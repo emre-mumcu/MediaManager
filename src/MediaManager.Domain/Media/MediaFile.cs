@@ -17,6 +17,8 @@ public enum MediaFileState
 public sealed class MediaFile
 {
     public const int MaxRelativePathLength = 1024;
+    public const int MaxFingerprintLength = 32;
+    public const int MaxVersionLabelLength = 50;
 
     private readonly List<MediaStream> _streams = [];
 
@@ -53,6 +55,15 @@ public sealed class MediaFile
 
     public DateTime? MissingSince { get; private set; }
 
+    /// <summary>Taşınan dosya tespiti için parmak izi: boyut + XxHash64 (ilk ve son 1 MB) (ADR-0018).</summary>
+    public string? Fingerprint { get; private set; }
+
+    /// <summary>Aynı filmin sürümü (<c>4K</c>, <c>Director's Cut</c>); dosya adından.</summary>
+    public string? VersionLabel { get; private set; }
+
+    /// <summary>Çok parçalı dosyanın parça numarası (<c>cd1</c> → 1).</summary>
+    public int? PartNumber { get; private set; }
+
     /// <summary>FFprobe <c>format_name</c> değeri (ör. <c>mov,mp4,m4a,3gp,3g2,mj2</c>).</summary>
     public string? Container { get; private set; }
 
@@ -81,6 +92,60 @@ public sealed class MediaFile
         ProbedAt = null;
         ProbeError = null;
         return true;
+    }
+
+    public void SetFingerprint(string fingerprint)
+    {
+        if (string.IsNullOrWhiteSpace(fingerprint) || fingerprint.Length > MaxFingerprintLength)
+        {
+            throw new DomainException($"Parmak izi 1–{MaxFingerprintLength} karakter olmalıdır.");
+        }
+
+        Fingerprint = fingerprint;
+    }
+
+    /// <summary>Sürüm etiketi ve parça numarası (dosya adından; ikisi de isteğe bağlı).</summary>
+    public void SetVersion(string? versionLabel, int? partNumber)
+    {
+        if (versionLabel is { Length: > MaxVersionLabelLength } || partNumber is < 1)
+        {
+            throw new DomainException("Geçersiz sürüm etiketi veya parça numarası.");
+        }
+
+        VersionLabel = versionLabel;
+        PartNumber = partNumber;
+    }
+
+    /// <summary>
+    /// Dosya diskte bulunamadı (Database-Design §4): kayıt silinmez, <see cref="MediaFileState.Missing"/> olur. Geri gelirse
+    /// veya taşındığı bulunursa kullanıcı verisi korunur. İlk kaybolma zamanı korunur.
+    /// </summary>
+    public void MarkMissing(DateTime nowUtc)
+    {
+        if (State != MediaFileState.Missing)
+        {
+            State = MediaFileState.Missing;
+            MissingSince = nowUtc;
+        }
+    }
+
+    /// <summary>Kayıp dosya aynı yerde yeniden bulundu.</summary>
+    public void MarkPresent()
+    {
+        State = MediaFileState.Present;
+        MissingSince = null;
+    }
+
+    /// <summary>
+    /// Dosya taşındı veya yeniden adlandırıldı (parmak izi eşleşmesi, ADR-0018): kayıt yeni konuma bağlanır, öğe ve kullanıcı
+    /// verisi korunur. İçerik aynı olduğu için analiz sonuçları geçerli kalır.
+    /// </summary>
+    public void Relocate(Guid libraryFolderId, string relativePath, long sizeBytes, DateTime modifiedAtUtc)
+    {
+        LibraryFolderId = libraryFolderId;
+        RelativePath = ValidateRelativePath(relativePath);
+        SetFileInfo(sizeBytes, modifiedAtUtc);
+        MarkPresent();
     }
 
     /// <summary>Başarılı FFprobe analizinin sonucunu kaydeder; önceki akışların yerini alır.</summary>

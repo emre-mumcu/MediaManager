@@ -60,6 +60,15 @@ public abstract class MediaItem
 
     public DateTime DateModified { get; private set; }
 
+    /// <summary>Ekstranın ait olduğu film veya dizi (Database-Design §3.2); ana içerikte <see langword="null"/>.</summary>
+    public Guid? ParentId { get; private set; }
+
+    /// <summary>Ekstra türü; ana içerikte <see langword="null"/>. Ekstralar ana listelerde gösterilmez.</summary>
+    public ExtraType? ExtraType { get; private set; }
+
+    /// <summary>Movies veya TV Shows kütüphanesinde dosya adından tanınamadı; "eşleşmemiş içerik" sayfasında listelenir (P0 §6).</summary>
+    public bool IsUnmatched { get; private set; }
+
     /// <summary>Yaş sınırı (ebeveyn kontrolü); <see langword="null"/> ise kütüphanenin varsayılanı geçerlidir (Database-Design §3.3).</summary>
     public Guid? ContentRatingId { get; private set; }
 
@@ -80,6 +89,25 @@ public abstract class MediaItem
         var file = new MediaFile(Id, libraryFolderId, relativePath, sizeBytes, modifiedAtUtc);
         _files.Add(file);
         return file;
+    }
+
+    /// <summary>Öğeyi bir film veya dizinin ekstrası yapar.</summary>
+    public void MarkAsExtra(Guid parentId, ExtraType extraType, DateTime nowUtc)
+    {
+        if (parentId == Id)
+        {
+            throw new DomainException("Öğe kendi ekstrası olamaz.");
+        }
+
+        ParentId = parentId;
+        ExtraType = extraType;
+        Touch(nowUtc);
+    }
+
+    public void SetUnmatched(bool unmatched, DateTime nowUtc)
+    {
+        IsUnmatched = unmatched;
+        Touch(nowUtc);
     }
 
     /// <summary>Sıralama başlığını üretir: baştaki İngilizce tanımlıklar ("The", "A", "An") atılır.</summary>

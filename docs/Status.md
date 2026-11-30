@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-30
 **Güncel faz:** Phase 6 — Media Management
-**Güncel adım:** İB 6.1 tamamlandı (commit onayı bekleniyor); sıradaki İB 6.3
+**Güncel adım:** İB 6.3b (FolderWatcher, zamanlanmış tarama, Missing temizliği, tarama sorunları arayüzü)
 
 ---
 
@@ -15,10 +15,10 @@
 |---|---|
 | Phase 1 — Analysis & Architecture | ✔ Tamamlandı (2026-11-29) |
 | Phase 2 — Foundation | ✔ Tamamlandı (2026-11-29); 7b (NVENC) ortam koşulu olarak kabul edildi |
-| Phase 3 — Walking Skeleton | ✔ Tamamlandı (2026-11-29); ScanIssue İB 6.3'e kaldı |
+| Phase 3 — Walking Skeleton | ✔ Tamamlandı (2026-11-29); ScanIssue İB 6.3a'da tamamlandı |
 | Phase 4 — UI Foundation | ✔ Tamamlandı (2026-11-29); kabul maddeleri 5 (375 px) ve 6 (Lighthouse) kullanıcı kontrolünde |
-| Phase 5 — Identity & Security | Devam ediyor |
-| Phase 6 — Media Management | Başlamadı |
+| Phase 5 — Identity & Security | ✔ Otomatik kriterler tamamlandı (2026-11-30); kriter 3 ve 9 telefonla kullanıcı testinde |
+| Phase 6 — Media Management | Devam ediyor: 6.2, 6.1, 6.3a tamamlandı |
 | Phase 7 — Playback | Başlamadı |
 | Phase 8 — Photo Gallery | Başlamadı |
 | Phase 9 — Advanced Features | Başlamadı |
@@ -274,7 +274,7 @@ Yok.
 | 3 | H.264/AAC MP4 tarayıcıda oynatılır ve sarılabilir (Range) | ✔ | Kullanıcı tarayıcıda doğruladı (2026-11-29);  `SkeletonUiTests` (206, Content-Range), gerçek dosyada `206 bytes 0-1023/153057147` |
 | 4 | %5 / %90 kuralları; kaldığı yerden devam | ✔ | Kullanıcı tarayıcıda doğruladı (2026-11-29);  `UserItemDataTests`, `PlaybackProgressServiceTests`, `ProgressApiTests`; gerçek uygulamada API ile |
 | 5 | Path traversal (`..`, mutlak yol, junction) | ✔ | `MediaItemAndFileTests`, `ResolveFullPathTests`, `LocalMediaFileSystemTests` (gerçek junction), `StreamableFilesTests`, `ImageEndpointTests` |
-| 6 | Bozuk dosya tarama işini düşürmez; ScanIssue kaydı oluşur | ◐ | İşi düşürmüyor ✔ (`ScanPipelineTests`); hata `MediaFile.ProbeError`'a yazılıyor. **ScanIssue tablosu İB 6.3'e kaldı** (sapma) |
+| 6 | Bozuk dosya tarama işini düşürmez; ScanIssue kaydı oluşur | ◐ | İşi düşürmüyor ✔ (`ScanPipelineTests`); hata `MediaFile.ProbeError`'a yazılıyor. **ScanIssue tablosu İB 6.3'e kaldı** (sapma) → İB 6.3a'da tamamlandı (okunamayan dosya `Unreadable`, geçersiz yol `InvalidPath`) |
 | 7 | Yalnızca localhost'tan erişilebilir | ✔ | `TcpPortProbeTests`, İB 2.3 çalıştırma doğrulaması |
 
 **Karar (2026-11-29):** Phase 3 kabul edildi. Madde 6'daki ScanIssue kaydı İB 6.3'te yapılacak.
@@ -798,8 +798,9 @@ Yok.
 | İB | İçerik | Durum |
 |---|---|---|
 | 6.2 | Dosya adı ayrıştırıcıları (film sürüm/parça, dizi/sezon/bölüm, ekstralar, altyazı, yerel görsel ve NFO adları), ≥200 örnekli test seti | ✔ (184332e) |
-| 6.1 | Medya kaynakları, `SourceHealthMonitor`, çevrimdışı rozeti, yeniden bağlanınca artımlı tarama; kütüphane adını düzenleme, klasör çıkarma, kütüphane silme | ✔ |
-| 6.3 | Tarayıcı: diff, parmak izi ile taşınma, Missing, ScanIssue, `FolderWatcher`, zamanlanmış tarama | ☐ |
+| 6.1 | Medya kaynakları, `SourceHealthMonitor`, çevrimdışı rozeti, yeniden bağlanınca artımlı tarama; kütüphane adını düzenleme, klasör çıkarma, kütüphane silme | ✔ (e2e81ee) |
+| 6.3a | Tarayıcı çekirdeği: diff, parmak izi ile taşınma, Missing, sürüm/parça, ekstralar, eşleşmemiş içerik, harici altyazılar, ScanIssue | ✔ (commit sonrası hash) |
+| 6.3b | `FolderWatcher`, zamanlanmış tarama, 30 günlük Missing temizliği, tarama sorunları arayüzü | ☐ |
 | 6.4 | Dizi, sezon, bölüm modeli ve sayfaları; "Sıradaki Bölüm" | ☐ |
 | 6.5 | Yerel metadata: NFO, gömülü etiketler, öncelik, elle düzenleme, alan kilitleme, toplu düzenleme | ☐ |
 | 6.6 | Görsel hattı: kaynak önceliği, aday kareler, HDR, elle kare seçimi, görsel yükleme, dizi/sezon kapakları | ☐ |
@@ -864,9 +865,75 @@ Yok.
 - Test sonucu: 1074 test; 1073 başarılı, 1 atlandı; 0 uyarı. 2 ardışık tam çalıştırma yeşil.
 - Not: İlk çalıştırmada bir test sıralama hatası yüzünden aralıklı başarısız oldu (aynı milisaniyede üretilen iki kimliğin sırası). Test düzeltildi; 5 ardışık çalıştırma yeşil.
 
+---
+
+### İB 6.3a notları
+
+- **Kararlar (2026-11-30, kullanıcı):**
+  - 6.3 ikiye bölündü. **6.3a:** tarayıcı çekirdeği ve veri modeli. **6.3b:** `FolderWatcher`, zamanlanmış tarama, 30 günlük Missing temizliği, tarama sorunları arayüzü.
+  - Aynı film için **tek öğe, çok dosya**: aynı ad ve yıldaki dosyalar tek `Movie` altında toplanır; `VersionLabel`/`PartNumber` dosyada tutulur. Sürüm etiketi ve parça numarası aynı olan ikinci dosya yine eklenir, ama `Duplicate` (Info) tarama sorunu olarak raporlanır.
+- **Veri modeli (migration `P6_3_Scanner`, Database-Design güncellendi):**
+  - `MediaItem`: `ParentId` (kendine FK, Cascade), `ExtraType`, `IsUnmatched`.
+  - `MediaFile`: `Fingerprint` (≤32), `VersionLabel` (≤50), `PartNumber`; kısmi indeks `IX_MediaFile_Fingerprint_Missing` (`State = 2`).
+  - Yeni tablolar:
+    - `ExternalSubtitle`: UX (MediaFileId, RelativePath NOCASE).
+    - `ScanIssue`: klasör ve iş silinince Cascade; IX (LibraryFolderId, CreatedAt).
+- **Paket:** `System.IO.Hashing` 11.0.0 (MIT), parmak izi için (ADR-0018). Third-Party-Licenses'a işlendi.
+- **`LibraryScanner` yeniden yazıldı (Architecture §6.3):**
+  - Kütüphane genelinde çalışır.
+  - Klasör yoklaması: çevrimdışı ise dokunulmaz; erişim yoksa `AccessDenied` sorunu yazılır.
+  - Fark: yeni, değişmiş, geri gelen (`Restored`) ve kaybolan dosyalar. Kaybolan dosya silinmez; `Missing` olur ve ilk kaybolma zamanı korunur.
+  - Taşınma: yeni dosyanın parmak izi kayıp bir dosyanınkiyle aynıysa kayıt yeni konuma bağlanır. Aynı taramada kaybolanlar ve önceki taramalardan beri kayıp olanlar aday olur; başka bir klasöre taşınma da dahil (kütüphane içinde). Öğe kimliği ve kullanıcı verisi korunur.
+  - Ekstralar filmlerden sonra işlenir. Sahip, ekstranın ait olduğu klasörde dosyası olan filmdir. Klasörde birden çok film varsa ekstra dosyasının adı hangi filmin adıyla başlıyorsa o seçilir (en uzun eşleşme). Sahip bulunamazsa ekstra eşleşmemiş içerik olarak eklenir ve `ExtraWithoutOwner` sorunu yazılır.
+  - Movies kütüphanesinde tanınmayan dosyalar `Video` + `IsUnmatched` olarak eklenir. Eşleşmemiş içerik sayfası İB 6.7'de.
+  - Harici altyazılar: videonun klasöründe veya `Subs`/`Subtitles`/`Altyazı`/`Altyazılar` alt klasöründe aranır. Eşleştirme sırası:
+    1. Tam ad (`This.Is.srt` → `This.Is.mkv`; bu durumda addaki dil ve bayraklar yok sayılır). Media-Naming.md'deki "dil sanılan sözcük" kuralı gereği.
+    2. Dil ve bayraklar çıkarılmış ad.
+    3. Klasördeki tek video.
+
+    Sahipsiz altyazı için `OrphanSubtitle` (Info) yazılır. Silinen altyazının kaydı kaldırılır; çevrimdışı klasörlerinkine dokunulmaz.
+  - Tarama sorunları: taranan (veya okunamayan) klasörlerin önceki sorunları silinir, bu taramanınkiler yazılır. Çevrimdışı klasörün sorunları korunur. Sorunlar tarama işine bağlanır.
+  - Kodlar: AccessDenied, InvalidPath, Duplicate, ExtraWithoutOwner, OrphanSubtitle, Unreadable.
+  - Parmak izi yeni ve değişen dosyalar için hesaplanır. 6.3 öncesinden kalan, parmak izi olmayan dosyalar için bir kez hesaplanır (ADR-0018'e not eklendi). Değişmeyen dosya yeniden okunmaz.
+  - Mevcut dosyaların sürüm/parça bilgisi dosya adına göre güncellenir.
+  - Özet: `Missing`, `Restored`, `Moved`, `Issues` alanları eklendi.
+- **Erişim (ADR-0015):** Ebeveyn kontrolünde öğenin yaş sınırı yoksa önce sahibinin (ekstralar için film), o da yoksa kütüphanenin varsayılanı geçerlidir. Böylece 18+ bir filmin fragmanı çocuk profiline açılmaz. Filtre tek bir COALESCE ifadesine sadeleşti.
+- **Diğer:**
+  - FFprobe yalnızca `Present` dosyaları analiz eder.
+  - Ekstralar kütüphane listesinde, "son eklenenler" şeridinde ve kütüphane öğe sayısında görünmez.
+  - `IMediaFileSystem.ComputeFingerprint`: baş ve son 1 MB + boyut, XxHash64. Dosya yalnızca okunur (`FileShare.ReadWrite|Delete`). Gizli, sistem veya reparse point ise ya da okunamıyorsa `null`.
+- **Web (içerik sayfası):**
+  - Sürüm/parça seçimi (`?file=`, sunucu tarafı bağlantı).
+  - Dosya kartlarında sürüm başlığı ve "Erişilemiyor" rozeti.
+  - Harici altyazı listesi.
+  - "Ekstralar" şeridi.
+  - Ekstra sayfasında sahibine dönüş bağlantısı ve ekstra türü.
+  - Yeni metinler (tr/en/de); `ExtraType` görünen adları.
+- **Gerçek çalıştırma (Edge, FFmpeg ile üretilen sentetik dosyalar, gerçek dosya sistemi):**
+  - Film + 4K sürümü tek öğe oldu. Sürüm seçimi doğru akışı oynattı.
+  - İki harici altyazı bağlandı (`Subs` klasöründeki dahil).
+  - Fragman filmin altında listelendi ve kütüphane listesinde görünmedi. Sahipsiz fragman ve tanınmayan dosya eşleşmemiş içerik oldu (2 sorun kaydı).
+  - Bir dosya başka klasöre taşınıp yeniden adlandırıldı ve "Tara" denildi: `Moved: 1`, `Added: 0`. Aynı öğe sayfası yeni yoldan oynatılabiliyor.
+  - Konsol ve CSP hatası yok.
+- **Bilinen konu (önceden vardı):** İçerik sayfası sorgusu (`Files` → `Streams` Include) EF Core'un "birden çok koleksiyon" uyarısını logluyor. `AsSplitQuery` Application katmanından çağrılamıyor (Relational paketi). Ele alınması önerilir: Infrastructure'da varsayılan sorgu bölme davranışı veya akışların ayrı yüklenmesi.
+- **Sınırlar:**
+  - 6.3 öncesinde aynı filmin sürümleri için ayrı ayrı oluşmuş öğeler birleştirilmez (kullanıcı verisi kararı gerektirir).
+  - TV Shows kütüphanesi taraması İB 6.4'te.
+- **Testler:**
+  - `LibraryScannerTests` (23):
+    - Sürüm/parça birleştirme, kopya sorunu.
+    - Ekstra sahibi (aynı klasörde çok film dahil), sahipsiz ekstra, eşleşmemiş içerik.
+    - Kaybolma/geri gelme, yeniden adlandırma ve klasörler arası taşınma, önceki taramadan beri kayıp dosyanın bulunması.
+    - Okunamayan dosya, harici altyazı eşleştirme/silme, erişimsiz klasör, sorunların değiştirilmesi, parmak izinin yeniden hesaplanmaması.
+  - `MediaAccessTests` (+2): ekstranın derecesinin sahibinden gelmesi, ekstraların listelerden gizlenmesi ve içerik sayfasında listelenmesi.
+  - `MediaProbeServiceTests` (+1): kayıp dosyalar analiz edilmez.
+  - `LocalMediaFileSystemTests` (+3): gerçek dosyalarla parmak izi (yalnızca baş ve son, boyut, gizli dosya, yazmak için açık dosya).
+  - `MediaPagesTests` (+1): sürüm seçimi, altyazılar, ekstralar.
+- Test sonucu: 1095 test; 1094 başarılı, 1 atlandı; 0 uyarı. 2 ardışık tam çalıştırma yeşil.
+
 ## Sıradaki adım
 
-İB 6.3: tarayıcı — diff, parmak izi ile taşınma tespiti, Missing durumu (30 gün), ScanIssue, `FolderWatcher`, zamanlanmış tarama; ekstraların filme bağlanması, harici altyazılar, TV kütüphanesi taramasının temeli. Başlarken bölme ve karar noktaları sorulacak.
+İB 6.3b: `FolderWatcher` (yerel klasörler, 30 sn debounce), zamanlanmış tarama (`ScanIntervalMinutes`, varsayılan 360), 30 günlük Missing temizlik işi, tarama sorunları arayüzü (kütüphane sayfası). Sonra İB 6.4 (dizi/sezon/bölüm).
 
 Phase 5 için kullanıcı testleri:
 - Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.

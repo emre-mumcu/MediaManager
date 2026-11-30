@@ -234,4 +234,25 @@
   <data name="Libraries.Deleted" xml:space="preserve">
     <value>The library was deleted.</value>
   </data>
+  <data name="Item.Extras" xml:space="preserve">
+    <value>Extras</value>
+  </data>
+  <data name="Item.Versions" xml:space="preserve">
+    <value>Versions</value>
+  </data>
+  <data name="Item.MainVersion" xml:space="preserve">
+    <value>Main version</value>
+  </data>
+  <data name="Item.Part" xml:space="preserve">
+    <value>Part {0}</value>
+  </data>
+  <data name="Item.ExternalSubtitles" xml:space="preserve">
+    <value>External subtitles</value>
+  </data>
+  <data name="Item.HearingImpaired" xml:space="preserve">
+    <value>For the hearing impaired</value>
+  </data>
+  <data name="Item.FileUnavailable" xml:space="preserve">
+    <value>Unavailable</value>
+  </data>
 </root>

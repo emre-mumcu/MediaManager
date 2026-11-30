@@ -3,7 +3,7 @@
 > Bu belge, medya klasörlerini düzenleyen kullanıcı ve projeye katkı veren geliştirici içindir. Tarayıcının dosya ve klasör
 > adlarından içeriği nasıl tanıdığını anlatır (P0 §6). Kurallar `Application/Scanning/Naming` altındaki ayrıştırıcılarda,
 > örnekler `tests/MediaManager.Application.Tests/Scanning/Naming/naming-cases.txt` test setindedir (250'den fazla olgu).
-> İB 6.2 itibarıyla günceldir. Tarayıcının bu bilgiyi nasıl kaydettiği İB 6.3'te bu belgeye eklenecek.
+> İB 6.3a itibarıyla günceldir (sürüm birleştirme, ekstra sahibi ve altyazı eşleştirme kuralları dahil).
 
 Bütün kurallar büyük/küçük harfe duyarsızdır ve kültürden bağımsız çalışır. Dosya adında boşluk yoksa nokta ve alt çizgi
 sözcük ayracı sayılır (`The.Matrix.1999` → "The Matrix").
@@ -27,7 +27,7 @@ Parantezli yıldan sonra ` - Etiket` veya `[Etiket]`:
 
 - `Film (2010) - 1080p.mkv`, `Film (2010) - 4K.mkv`, `Film (2010) - Director's Cut.mkv`, `Film (2010) [Extended Edition].mkv`
 
-Aynı filmin sürümleri tek bir içerikte birleşir. Noktalı sürüm etiketleri (`Film.2010.1080p.BluRay`) sürüm adı sayılmaz.
+Aynı filmin sürümleri tek bir içerikte birleşir. Birleştirme ölçütü ayrıştırılan ad ve yıldır; farklı klasörlerdeki dosyalar da birleşir. Sürüm etiketi ve parça numarası aynı olan ikinci dosya (ör. iki diskte aynı film) yine eklenir, ama "kopya" tarama sorunu olarak raporlanır. İçerik sayfasında sürüm seçilerek oynatılır. Noktalı sürüm etiketleri (`Film.2010.1080p.BluRay`) sürüm adı sayılmaz.
 
 ### Çok parçalı dosyalar
 
@@ -80,7 +80,9 @@ Tanınmayan biçimler:
 | Silinen sahne | `Deleted Scenes`, `Silinen Sahneler` | `-deleted`, `-deletedscene` |
 | Diğer | `Extras`, `Ekstralar`, `Scenes`, `Shorts`, `Other`, `Bonus` | `-scene`, `-short`, `-other`, `-extra` |
 
-Ekstralar ana listelerde gösterilmez. Videos kütüphanesinde ekstra kuralı uygulanmaz.
+Ekstralar ana listelerde gösterilmez; ait oldukları içeriğin sayfasında "Ekstralar" şeridinde listelenir. Videos kütüphanesinde ekstra kuralı uygulanmaz.
+
+**Sahibin bulunması (İB 6.3):** Ekstranın ait olduğu klasörde dosyası olan film sahibidir. Klasörde birden çok film varsa (`Alien (1979).mkv`, `Aliens (1986).mkv`, `Aliens (1986)-trailer.mkv`), ekstra dosyasının adı hangi filmin adıyla başlıyorsa o seçilir (en uzun eşleşme). Sahip bulunamazsa ekstra eşleşmemiş içerik olarak eklenir ve tarama sorunu yazılır. Ebeveyn kontrolünde ekstra, kendi derecesi yoksa sahibinin derecesini taşır.
 
 ## Kişisel videolar (Videos kütüphanesi)
 
@@ -111,8 +113,13 @@ Biçim: `<video adı>[.dil][.bayraklar].uzantı`. Uzantılar: `srt`, `ass`, `ssa
 - **Dil kodları** ISO 639-1, ISO 639-2 (B ve T), İngilizce ad veya dilin kendi adıyla yazılabilir.
 - **Dillerin saklanma biçimi:** Diller **ISO 639-2/B** biçiminde saklanır (`tur`, `eng`, `ger`, `fre`, `chi`). Bu, FFmpeg ve Matroska'nın gömülü akışlarda bildirdiği biçimdir; harici ve gömülü altyazıların dili böylece karşılaştırılabilir. Bölge eki atılır (`pt-BR` → `por`).
 - **`hi` kısaltması:** `hi` Hintçe değil, işitme engelliler bayrağı sayılır.
-- **Altyazının bağlanacağı video:** Altyazı aynı klasördeki veya `Subs` alt klasöründeki, adı eşleşen videoya bağlanır.
-- **Dil sanılan sözcükler:** Video adının son sözcüğü bir dil koduna benziyorsa (`This.Is.srt`), tarayıcı önce tam adın bir videoyla eşleşip eşleşmediğine bakar (İB 6.3).
+- **Altyazının bağlanacağı video:** Altyazı aynı klasördeki veya `Subs`, `Subtitles`, `Altyazı`, `Altyazılar` alt klasöründeki videoya bağlanır. Eşleştirme sırası (İB 6.3):
+  1. **Tam ad:** `This.Is.srt` → `This.Is.mkv`. Bu durumda addaki dil ve bayraklar yok sayılır, çünkü video adının parçasıdır.
+  2. **Dil ve bayraklar çıkarılmış ad:** `Film.tr.forced.srt` → `Film.mkv`.
+  3. **Klasördeki tek video:** `Film (2010)SubsTurkish.srt` → klasördeki tek video.
+
+  Hiçbiri tutmazsa altyazı kaydedilmez ve "sahipsiz altyazı" tarama sorunu yazılır.
+- **Dil sanılan sözcükler:** Video adının son sözcüğü bir dil koduna benziyorsa (`This.Is.srt`), tam ad eşleşmesi önce denendiği için doğru videoya bağlanır.
 
 ## Yerel görseller ve NFO
 

@@ -92,7 +92,7 @@ public sealed class LibraryService(IMediaDbContext db, IMediaFileSystem fileSyst
         var libraries = await (await access.LibrariesAsync(cancellationToken)).Include(l => l.Folders)
             .OrderBy(l => l.SortOrder).ThenBy(l => l.Name)
             .ToListAsync(cancellationToken);
-        var counts = await (await access.ItemsAsync(cancellationToken)).GroupBy(i => i.LibraryId)
+        var counts = await (await access.ItemsAsync(cancellationToken)).Where(i => i.ParentId == null).GroupBy(i => i.LibraryId)
             .Select(g => new { LibraryId = g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.LibraryId, x => x.Count, cancellationToken);
 
@@ -108,7 +108,7 @@ public sealed class LibraryService(IMediaDbContext db, IMediaFileSystem fileSyst
             return null;
         }
 
-        var count = await (await access.ItemsAsync(cancellationToken)).CountAsync(i => i.LibraryId == libraryId, cancellationToken);
+        var count = await (await access.ItemsAsync(cancellationToken)).CountAsync(i => i.LibraryId == libraryId && i.ParentId == null, cancellationToken);
         var canManage = await CanManageAsync(cancellationToken);
         var jobs = !canManage ? [] : await db.BackgroundJobs.AsNoTracking()
             .Where(j => j.TargetId == libraryId)

@@ -386,6 +386,8 @@ ScanWorker(library)
 ```
 
 - **Tanınmayan dosyalar:** Movies veya TV Shows kütüphanesinde ayrıştırılamayan video, `Video` türünde "eşleşmemiş" olarak kaydedilir ve Unmatched Media sayfasında listelenir.
+- **Uygulama (İB 6.3a):** `LibraryScanner` kütüphane genelinde çalışır: klasör yoklaması (çevrimdışı klasöre dokunulmaz, erişim yoksa sorun kaydı) → fark (yeni, değişmiş, geri gelen, kaybolan) → parmak iziyle taşınma → yeni dosyalar (aynı ad+yıl tek `Movie`, dosyada `VersionLabel`/`PartNumber`; ekstralar filmlerden sonra sahibine `ParentId` ile bağlanır) → harici altyazılar (`ExternalSubtitle`) → taranan klasörlerin `ScanIssue` kayıtlarının yenilenmesi. Kurallar: docs/Media-Naming.md. NFO (adım 5) İB 6.5, TV taraması İB 6.4, `FolderWatcher` ve zamanlanmış tarama İB 6.3b.
+- **Ekstralar ve erişim:** Ekstralar listelerde gösterilmez. Ebeveyn kontrolünde yaş sınırı sırası: öğe → sahibi (ParentId) → kütüphane varsayılanı.
 - **FFprobe:** `ffprobe -v error -print_format json -show_format -show_streams -show_chapters`. Sonuç `MediaFile` ve `MediaStream`'e yazılır. Boyut ve mtime değişmedikçe yeniden çalıştırılmaz.
 
 ### 6.4 Erişim kontrolü (ADR-0015)

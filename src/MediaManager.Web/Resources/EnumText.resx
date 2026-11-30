@@ -207,4 +207,16 @@
   <data name="LibraryError.FolderNotFound" xml:space="preserve">
     <value>Klasör bulunamadı.</value>
   </data>
+  <data name="ExtraType.Trailer" xml:space="preserve">
+    <value>Fragman</value>
+  </data>
+  <data name="ExtraType.BehindTheScenes" xml:space="preserve">
+    <value>Kamera arkası</value>
+  </data>
+  <data name="ExtraType.Deleted" xml:space="preserve">
+    <value>Silinmiş sahne</value>
+  </data>
+  <data name="ExtraType.Other" xml:space="preserve">
+    <value>Diğer</value>
+  </data>
 </root>

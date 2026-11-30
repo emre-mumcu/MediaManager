@@ -30,10 +30,11 @@ Tablolar ilgili fazda, yalnızca o fazın kullandığı sütunlarla eklenir (Roa
 | Migration | Tablolar | Not |
 |---|---|---|
 | `P2_4_SystemTables` | ServerSetting, BackgroundJob, AuditLog | Kullanıcı FK'leri İB 5.1'de |
-| `P3_1_MediaCore` | MediaLibrary, LibraryFolder, MediaItem (Movie, Video), MediaFile, MediaStream, Artwork, UserItemData | Aşağıdaki tablolardan şu sütunlar henüz yok: MediaLibrary.DefaultContentRatingId; MediaItem: ParentId, SeriesId, OriginalTitle, Overview, PremiereDate, IndexNumber(End), ContentRatingId, PersonalRating, IsUnmatched, ExtraType, LockedFields, DateTaken, PresentationKey; MediaFile: Fingerprint, VersionLabel, PartNumber; Artwork.SourceRelativePath; UserItemData: favori/izleme listesi/seçimler. `MediaFile.Bitrate` ve `MediaStream.Bitrate` `long` |
+| `P3_1_MediaCore` | MediaLibrary, LibraryFolder, MediaItem (Movie, Video), MediaFile, MediaStream, Artwork, UserItemData | Aşağıdaki tablolardan şu sütunlar henüz yok: MediaLibrary.DefaultContentRatingId; MediaItem: SeriesId, OriginalTitle, Overview, PremiereDate, IndexNumber(End), PersonalRating, LockedFields, DateTaken, PresentationKey; Artwork.SourceRelativePath; UserItemData: favori/izleme listesi/seçimler. `MediaFile.Bitrate` ve `MediaStream.Bitrate` `long` |
 | `P5_4_Access` | ContentRating (seed), UserLibraryAccess; MediaItem.ContentRatingId, MediaLibrary.DefaultContentRatingId | SQLite tablo yeniden oluşturma uyarısı (FK eklemek için) beklenen bir durumdur |
 | `P5_5_Invitations` | Invitation | Kod değil, SHA-256 özeti saklanır |
 | `P5_6_Notifications` | Notification | İB 5.6'dan itibaren yeni cihaz girişlerinde yazılır; zil İB 9.3'te |
+| `P6_3_Scanner` | ExternalSubtitle, ScanIssue; MediaItem: ParentId, ExtraType, IsUnmatched; MediaFile: Fingerprint, VersionLabel, PartNumber | İndeksler: IX (ParentId) (IndexNumber İB 6.4'te gelince (ParentId, IndexNumber) olur), kısmi IX_MediaFile_Fingerprint_Missing. IsUnmatched kısmi indeksi eşleşmemiş içerik sayfasıyla (İB 6.7) eklenir. MediaItem için SQLite tablo yeniden oluşturma uyarısı beklenen durumdur |
 
 ## 2. İlişki diyagramı (özet)
 
@@ -295,7 +296,7 @@ UX (MediaFileId, StreamIndex)
 | RelativePath | TEXT(1024) | Aynı LibraryFolder'a göreli |
 | Format | TEXT(10) | srt, ass, vtt, … |
 | Language | TEXT(3)? | Dosya adından (`Film.tr.srt`) |
-| IsForced / IsDefault | bool | |
+| IsForced / IsDefault / IsHearingImpaired | bool | Dosya adı bayraklarından (`forced`, `default`, `sdh`/`cc`/`hi`) |
 | SizeBytes / ModifiedAt | long / DateTime | Değişiklik tespiti |
 
 UX (MediaFileId, RelativePath COLLATE NOCASE)
@@ -430,7 +431,7 @@ Saklama süresi: 365 gün (ayarlanabilir). Daha eskiler bakım işi tarafından 
 
 Probe ve Artwork gibi dosya bazlı çok sayıdaki küçük iş için ayrı satır **açılmaz**. Bu işler `MediaFile.ProbedAt IS NULL` ve eksik `Artwork` sorgularından türetilir; tabloda yalnızca bunları yürüten toplu iş (batch job) görünür. Böylece 100.000 fotoğraflık taramada tablo şişmez.
 
-**ScanIssue**: Id · JobId FK (Cascade) · LibraryFolderId FK (Cascade) · RelativePath · Severity (Info, Warning, Error) · Code (AccessDenied, Unparseable, Corrupt, Unsupported, …) · Message · CreatedAt. IX (LibraryFolderId, CreatedAt).
+**ScanIssue**: Id · JobId? FK (Cascade; doğrudan çağrılan taramalarda boş) · LibraryFolderId FK (Cascade) · RelativePath? · Severity (Info=1, Warning=2, Error=3) · Code (AccessDenied=1, InvalidPath=2, Duplicate=3, ExtraWithoutOwner=4, OrphanSubtitle=5, Unreadable=6) · Detail? (≤500, teknik ayrıntı; arayüz metni koddan üretilir) · CreatedAt. IX (LibraryFolderId, CreatedAt), IX (JobId). Her tarama, taradığı klasörlerin önceki sorunlarını silip güncel durumu yazar.
 
 **ServerSetting**: Key TEXT(100) PK · ValueJson TEXT · UpdatedAt · UpdatedByUserId? · Version. Kurulum anahtarları (İB 5.2): `Setup.CompletedAt` (varlığı kurulumun tamamlandığını gösterir) ve `Localization.DefaultCulture`. Ayarlar bölümler halinde (`Playback`, `Transcoding`, `Artwork`, `Security`, `Scan`, `Setup`) JSON olarak saklanır ve Application'daki tipli modellere bağlanır. `appsettings.json` yalnızca başlangıç ayarlarını tutar (veri dizini, port, FFmpeg yolu, log seviyesi).
 

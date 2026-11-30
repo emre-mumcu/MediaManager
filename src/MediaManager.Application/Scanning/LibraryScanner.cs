@@ -1,21 +1,41 @@
+using System.Collections.Frozen;
 using MediaManager.Application.Abstractions;
 using MediaManager.Application.Jobs;
 using MediaManager.Application.Scanning.Naming;
 using MediaManager.Domain.Common;
 using MediaManager.Domain.Libraries;
 using MediaManager.Domain.Media;
+using MediaManager.Domain.Operations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace MediaManager.Application.Scanning;
 
 /// <summary>Bir taramanın özeti.</summary>
-public sealed record ScanSummary(int FilesSeen, int Added, int Changed, int Skipped, int OfflineFolders);
+/// <param name="FilesSeen">Çevrimiçi klasörlerde bulunan video dosyaları.</param>
+/// <param name="Added">Yeni kaydedilen video dosyaları (yeni öğe, mevcut filmin yeni sürümü veya ekstra).</param>
+/// <param name="Changed">Boyutu veya tarihi değişen, yeniden analiz edilecek dosyalar.</param>
+/// <param name="Skipped">Kaydedilemeyen dosyalar (geçersiz yol); her biri için tarama sorunu yazılır.</param>
+/// <param name="OfflineFolders">Taranamayan klasörler (çevrimdışı veya izin yok).</param>
+/// <param name="Missing">Bu taramada kaybolan dosyalar.</param>
+/// <param name="Restored">Kayıp durumundan geri gelen dosyalar.</param>
+/// <param name="Moved">Parmak iziyle yeni konumuna bağlanan dosyalar.</param>
+/// <param name="Issues">Yazılan tarama sorunları.</param>
+public sealed record ScanSummary(
+    int FilesSeen, int Added, int Changed, int Skipped, int OfflineFolders, int Missing, int Restored, int Moved, int Issues);
 
 /// <summary>
-/// Kütüphane klasörlerini tarar ve veritabanıyla karşılaştırır (Architecture §6.3, Phase 3 kapsamı):
-/// yeni video dosyaları için öğe oluşturur, değişen dosyaları yeniden analiz için işaretler.
-/// Çevrimdışı klasörlerin içeriğine dokunmaz. Kayıp dosya ve taşınma tespiti Phase 6'da (İB 6.3) gelir.
+/// Kütüphane klasörlerini tarar ve veritabanıyla karşılaştırır (Architecture §6.3):
+/// <list type="number">
+/// <item>Çevrimiçi klasörler listelenir; çevrimdışı klasörlerin kayıtlarına dokunulmaz.</item>
+/// <item>Fark: yeni, değişmiş, geri gelen ve kaybolan dosyalar. Kaybolan dosya silinmez, <see cref="MediaFileState.Missing"/> olur.</item>
+/// <item>Taşınma: yeni dosyanın parmak izi kayıp bir dosyanınkiyle aynıysa kayıt yeni konuma bağlanır (ADR-0018).</item>
+/// <item>Yeni dosyalar: aynı ad ve yıldaki filmler tek öğede toplanır (sürüm/parça), ekstralar sahibine bağlanır, tanınmayanlar
+/// eşleşmemiş içerik olur.</item>
+/// <item>Harici altyazılar videolara bağlanır.</item>
+/// <item>Sorunlar (<see cref="ScanIssue"/>) taranan klasörler için yeniden yazılır.</item>
+/// </list>
+/// Uygulama medya klasörlerine yazmaz; dosyalar yalnızca okunur.
 /// </summary>
 public sealed class LibraryScanner(
     IMediaDbContext db,
@@ -27,7 +47,22 @@ public sealed class LibraryScanner(
     /// <summary>Bir transaction'da kaydedilen en fazla yeni/değişen kayıt (ADR-0017).</summary>
     internal const int BatchSize = 500;
 
-    public async Task<ScanSummary> ScanAsync(Guid libraryId, IJobProgress progress, CancellationToken cancellationToken)
+    private IMediaDbContext Db => db;
+
+    private IMediaFileSystem FileSystem => fileSystem;
+
+    private ILogger Logger => logger;
+
+    /// <summary>Videonun yanındaki altyazı klasörleri (docs/Media-Naming.md): içindeki altyazılar üst klasördeki videolara aittir.</summary>
+    private static readonly FrozenSet<string> SubtitleFolders =
+        new[] { "Subs", "Subtitles", "Altyazı", "Altyazılar" }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Kütüphaneyi tarar.</summary>
+    /// <param name="libraryId">Taranacak kütüphane.</param>
+    /// <param name="jobId">Taramayı çalıştıran iş; sorunlar bu işe bağlanır. Doğrudan çağrılarda <see langword="null"/>.</param>
+    /// <param name="progress">İlerleme bildirimi.</param>
+    /// <param name="cancellationToken">İptal.</param>
+    public async Task<ScanSummary> ScanAsync(Guid libraryId, Guid? jobId, IJobProgress progress, CancellationToken cancellationToken)
     {
         var library = await db.MediaLibraries.Include(l => l.Folders).SingleOrDefaultAsync(l => l.Id == libraryId, cancellationToken)
             ?? throw new InvalidOperationException("Kütüphane bulunamadı.");
@@ -37,105 +72,499 @@ public sealed class LibraryScanner(
             throw new InvalidOperationException($"{library.Kind} türündeki kütüphanelerin taranması henüz desteklenmiyor.");
         }
 
-        int seen = 0, added = 0, changed = 0, skipped = 0, offline = 0, pending = 0;
-
-        foreach (var folder in library.Folders)
-        {
-            var now = timeProvider.GetUtcNow().UtcDateTime;
-            if (!fileSystem.DirectoryExists(folder.Path))
-            {
-                // Çevrimdışı kaynak içeriğin silindiği anlamına gelmez (P0 §6).
-                folder.UpdateStatus(SourceStatus.Offline, now, "Klasöre erişilemiyor.");
-                offline++;
-                logger.LogWarning("Klasör çevrimdışı, atlandı: {Folder}", folder.Path);
-                continue;
-            }
-
-            folder.UpdateStatus(SourceStatus.Online, now);
-
-            var existing = await db.MediaFiles
-                .Where(file => file.LibraryFolderId == folder.Id)
-                .ToDictionaryAsync(file => file.RelativePath, StringComparer.OrdinalIgnoreCase, cancellationToken);
-
-            foreach (var entry in fileSystem.EnumerateFiles(folder.Path, cancellationToken))
-            {
-                var parsed = MediaPathParser.Parse(entry.RelativePath, library.Kind);
-                if (parsed.Kind == MediaPathKind.Ignored)
-                {
-                    continue;
-                }
-
-                seen++;
-                if (existing.TryGetValue(entry.RelativePath, out var file))
-                {
-                    if (file.UpdateFileInfo(entry.SizeBytes, entry.ModifiedAtUtc))
-                    {
-                        changed++;
-                        pending++;
-                    }
-                }
-                else if (TryCreateItem(library, folder, entry, parsed, now) is { } item)
-                {
-                    db.MediaItems.Add(item);
-                    added++;
-                    pending++;
-                }
-                else
-                {
-                    skipped++;
-                }
-
-                if (pending >= BatchSize)
-                {
-                    await SaveBatchAsync(cancellationToken);
-                    pending = 0;
-                    progress.Report(0, JobMessage.Of(JobMessageKind.ScanProgress, seen, added));
-                }
-            }
-
-            folder.MarkScanned(timeProvider.GetUtcNow().UtcDateTime);
-        }
-
-        library.MarkScanned(timeProvider.GetUtcNow().UtcDateTime);
-        await SaveBatchAsync(cancellationToken);
-
-        var summary = new ScanSummary(seen, added, changed, skipped, offline);
+        var run = new ScanRun(this, library, jobId, progress, timeProvider.GetUtcNow().UtcDateTime);
+        var summary = await run.ExecuteAsync(cancellationToken);
         logger.LogInformation("Kütüphane tarandı: {Library} {@Summary}", library.Name, summary);
         return summary;
     }
 
-    /// <summary>
-    /// Yeni dosya için öğe. Ekstralar (fragman, kamera arkası …) ayrı film olarak eklenmez; ait oldukları içeriğe bağlanmaları
-    /// ExtraType alanıyla birlikte İB 6.3'te gelir. Dizi bölümleri TV kütüphanesi taramasıyla (İB 6.3–6.4) gelir.
-    /// </summary>
-    private MediaItem? TryCreateItem(MediaLibrary library, LibraryFolder folder, FileEntry entry, ParsedMediaPath parsed, DateTime now)
-    {
-        if (parsed.Kind is MediaPathKind.Extra or MediaPathKind.Episode)
-        {
-            return null;
-        }
-
-        try
-        {
-            MediaItem item = parsed.Kind == MediaPathKind.Movie
-                ? new Movie(library.Id, parsed.Title, parsed.Year, now)
-                : new Video(library.Id, parsed.Title, now);
-            item.AddFile(folder.Id, entry.RelativePath, entry.SizeBytes, entry.ModifiedAtUtc);
-            return item;
-        }
-        catch (DomainException exception)
-        {
-            // Ayrıntılı tarama sorunları (ScanIssue) Phase 6'da kaydedilir.
-            logger.LogWarning("Dosya atlandı: {Folder} / {RelativePath}: {Reason}", folder.Path, entry.RelativePath, exception.Message);
-            return null;
-        }
-    }
-
-    private async Task SaveBatchAsync(CancellationToken cancellationToken)
+    private async Task SaveAsync(CancellationToken cancellationToken)
     {
         await using (await writeGate.AcquireAsync(cancellationToken))
         {
             await db.SaveChangesAsync(cancellationToken);
         }
+    }
+
+    private static string Key(Guid folderId, string relativePath) => $"{folderId:N}|{relativePath}";
+
+    private static string DirectoryOf(string relativePath) => Path.GetDirectoryName(relativePath) ?? string.Empty;
+
+    private static bool SameLabel(string? a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Taramada bulunan, veritabanında karşılığı olmayan video dosyası.</summary>
+    private sealed record NewFile(LibraryFolder Folder, FileEntry Entry, ParsedMediaPath Parsed)
+    {
+        public string? Fingerprint { get; set; }
+    }
+
+    /// <summary>Tek bir taramanın durumu.</summary>
+    private sealed class ScanRun(LibraryScanner scanner, MediaLibrary library, Guid? jobId, IJobProgress progress, DateTime now)
+    {
+        private readonly IMediaDbContext _db = scanner.Db;
+        private readonly IMediaFileSystem _fileSystem = scanner.FileSystem;
+        private readonly List<ScanIssue> _issues = [];
+        private readonly List<LibraryFolder> _scanned = [];
+        private readonly HashSet<Guid> _reportedFolders = [];
+        private readonly HashSet<MediaFile> _seen = [];
+        private readonly HashSet<MediaFile> _markedMissing = [];
+        private readonly List<NewFile> _new = [];
+        private readonly List<(LibraryFolder Folder, FileEntry Entry)> _subtitles = [];
+        private List<MediaFile> _files = [];
+        private List<MediaItem> _items = [];
+        private int _filesSeen, _added, _changed, _skipped, _offline, _missing, _restored, _moved, _pending;
+
+        public async Task<ScanSummary> ExecuteAsync(CancellationToken cancellationToken)
+        {
+            CheckFolders();
+
+            var folderIds = library.Folders.Select(folder => folder.Id).ToList();
+            _items = await _db.MediaItems.Where(item => item.LibraryId == library.Id).ToListAsync(cancellationToken);
+            _files = await _db.MediaFiles.Where(file => folderIds.Contains(file.LibraryFolderId)).ToListAsync(cancellationToken);
+
+            await DiffAsync(cancellationToken);
+            await RelocateAsync(cancellationToken);
+            await AddNewFilesAsync(cancellationToken);
+            await SyncSubtitlesAsync(cancellationToken);
+            await ReplaceIssuesAsync(cancellationToken);
+
+            foreach (var folder in _scanned)
+            {
+                folder.MarkScanned(now);
+            }
+
+            library.MarkScanned(now);
+            await scanner.SaveAsync(cancellationToken);
+
+            return new ScanSummary(_filesSeen, _added, _changed, _skipped, _offline, _missing, _restored, _moved, _issues.Count);
+        }
+
+        /// <summary>Klasörlerin erişilebilirliği. Çevrimdışı kaynak içeriğin silindiği anlamına gelmez (P0 §6).</summary>
+        private void CheckFolders()
+        {
+            foreach (var folder in library.Folders)
+            {
+                switch (_fileSystem.ProbeFolder(folder.Path))
+                {
+                    case SourceStatus.Online:
+                        folder.UpdateStatus(SourceStatus.Online, now);
+                        _scanned.Add(folder);
+                        _reportedFolders.Add(folder.Id);
+                        break;
+                    case SourceStatus.AccessDenied:
+                        folder.UpdateStatus(SourceStatus.AccessDenied, now, "Klasör okunamıyor.");
+                        _reportedFolders.Add(folder.Id);
+                        Issue(folder, null, ScanIssueSeverity.Error, ScanIssueCode.AccessDenied);
+                        _offline++;
+                        break;
+                    default:
+                        folder.UpdateStatus(SourceStatus.Offline, now, "Klasöre erişilemiyor.");
+                        _offline++;
+                        scanner.Logger.LogWarning("Klasör çevrimdışı, atlandı: {Folder}", folder.Path);
+                        break;
+                }
+            }
+        }
+
+        /// <summary>Dosya listesi ile kayıtların farkı: değişen, geri gelen, kaybolan ve yeni dosyalar.</summary>
+        private async Task DiffAsync(CancellationToken cancellationToken)
+        {
+            var byPath = _files.ToDictionary(file => Key(file.LibraryFolderId, file.RelativePath), StringComparer.OrdinalIgnoreCase);
+            var needsFingerprint = new List<(LibraryFolder Folder, MediaFile File)>();
+
+            foreach (var folder in _scanned)
+            {
+                foreach (var entry in _fileSystem.EnumerateFiles(folder.Path, cancellationToken))
+                {
+                    if (SubtitleNameParser.IsSubtitle(entry.RelativePath))
+                    {
+                        if (!MediaPathParser.IsIgnored(entry.RelativePath))
+                        {
+                            _subtitles.Add((folder, entry));
+                        }
+
+                        continue;
+                    }
+
+                    var parsed = MediaPathParser.Parse(entry.RelativePath, library.Kind);
+                    if (parsed.Kind == MediaPathKind.Ignored)
+                    {
+                        continue;
+                    }
+
+                    _filesSeen++;
+                    if (!byPath.TryGetValue(Key(folder.Id, entry.RelativePath), out var file))
+                    {
+                        _new.Add(new NewFile(folder, entry, parsed));
+                        continue;
+                    }
+
+                    _seen.Add(file);
+                    if (file.State != MediaFileState.Present)
+                    {
+                        file.MarkPresent();
+                        _restored++;
+                        _pending++;
+                    }
+
+                    if (file.UpdateFileInfo(entry.SizeBytes, entry.ModifiedAtUtc))
+                    {
+                        _changed++;
+                        _pending++;
+                        needsFingerprint.Add((folder, file));
+                    }
+                    else if (file.Fingerprint is null)
+                    {
+                        // Parmak izi 6.3 öncesinde eklenen dosyalarda yoktur; bir kez hesaplanır.
+                        needsFingerprint.Add((folder, file));
+                    }
+
+                    if (parsed.Movie is { } movie && (!SameLabel(file.VersionLabel, movie.VersionLabel) || file.PartNumber != movie.PartNumber))
+                    {
+                        file.SetVersion(VersionLabel(movie), movie.PartNumber);
+                    }
+
+                    await SaveIfNeededAsync(cancellationToken);
+                }
+            }
+
+            var scannedIds = _scanned.Select(folder => folder.Id).ToHashSet();
+            foreach (var file in _files.Where(file => scannedIds.Contains(file.LibraryFolderId) && !_seen.Contains(file) && file.State != MediaFileState.Missing))
+            {
+                file.MarkMissing(now);
+                _markedMissing.Add(file);
+                _missing++;
+                _pending++;
+            }
+
+            foreach (var (folder, file) in needsFingerprint)
+            {
+                if (Fingerprint(folder, file.RelativePath) is { } fingerprint)
+                {
+                    file.SetFingerprint(fingerprint);
+                    _pending++;
+                    await SaveIfNeededAsync(cancellationToken);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Yeni dosyalar ile kayıp dosyaları parmak iziyle eşleştirir (ADR-0018): eşleşen kayıt yeni konuma bağlanır, öğe ve kullanıcı
+        /// verisi korunur. Çevrimdışı klasördeki "mevcut" dosyalar aday değildir; yalnızca kayıp durumundakiler.
+        /// </summary>
+        private async Task RelocateAsync(CancellationToken cancellationToken)
+        {
+            var candidates = _files
+                .Where(file => file.State == MediaFileState.Missing && file.Fingerprint is not null)
+                .OrderBy(file => file.Id)
+                .GroupBy(file => file.Fingerprint!, StringComparer.Ordinal)
+                .ToDictionary(group => group.Key, group => new Queue<MediaFile>(group), StringComparer.Ordinal);
+
+            foreach (var newFile in _new.OrderBy(file => file.Entry.RelativePath, StringComparer.OrdinalIgnoreCase).ToList())
+            {
+                if (!IsValidPath(newFile.Folder, newFile.Entry.RelativePath))
+                {
+                    _new.Remove(newFile);
+                    continue;
+                }
+
+                newFile.Fingerprint = Fingerprint(newFile.Folder, newFile.Entry.RelativePath);
+                if (newFile.Fingerprint is null || !candidates.TryGetValue(newFile.Fingerprint, out var queue) || queue.Count == 0)
+                {
+                    continue;
+                }
+
+                var file = queue.Dequeue();
+                file.Relocate(newFile.Folder.Id, newFile.Entry.RelativePath, newFile.Entry.SizeBytes, newFile.Entry.ModifiedAtUtc);
+                _new.Remove(newFile);
+                _seen.Add(file);
+                _moved++;
+                if (_markedMissing.Remove(file))
+                {
+                    // Bu taramada kaybolup başka yerde bulunan dosya kayıp değil, taşınmıştır.
+                    _missing--;
+                }
+
+                _pending++;
+                await SaveIfNeededAsync(cancellationToken);
+            }
+        }
+
+        /// <summary>Taşınma olmayan yeni dosyalar için kayıtlar. Ekstralar, sahipleri bulunabilsin diye filmlerden sonra işlenir.</summary>
+        private async Task AddNewFilesAsync(CancellationToken cancellationToken)
+        {
+            var movies = new Dictionary<string, Movie>(StringComparer.OrdinalIgnoreCase);
+            foreach (var movie in _items.OfType<Movie>().Where(item => item.ParentId is null).OrderBy(item => item.DateAdded))
+            {
+                movies.TryAdd(MovieKey(movie.Title, movie.Year), movie);
+            }
+
+            var ordered = _new.OrderBy(file => file.Entry.RelativePath, StringComparer.OrdinalIgnoreCase).ToList();
+            foreach (var newFile in ordered.Where(file => file.Parsed.Kind != MediaPathKind.Extra))
+            {
+                if (newFile.Parsed is { Kind: MediaPathKind.Movie, Movie: { } name })
+                {
+                    AddMovieFile(newFile, name, movies);
+                }
+                else
+                {
+                    AddItem(newFile, newFile.Parsed.Title, item => item.SetUnmatched(newFile.Parsed.Kind != MediaPathKind.Video, now));
+                }
+
+                await SaveIfNeededAsync(cancellationToken);
+            }
+
+            foreach (var newFile in ordered.Where(file => file.Parsed.Kind == MediaPathKind.Extra))
+            {
+                var extra = newFile.Parsed.Extra!;
+                var title = extra.Title.Length > 0 ? extra.Title : Path.GetFileNameWithoutExtension(newFile.Entry.RelativePath);
+                if (FindOwner(newFile, extra) is { } owner)
+                {
+                    AddItem(newFile, title, item => item.MarkAsExtra(owner.Id, extra.Type, now));
+                }
+                else
+                {
+                    Issue(newFile.Folder, newFile.Entry.RelativePath, ScanIssueSeverity.Warning, ScanIssueCode.ExtraWithoutOwner, extra.OwnerFolder);
+                    AddItem(newFile, title, item => item.SetUnmatched(true, now));
+                }
+
+                await SaveIfNeededAsync(cancellationToken);
+            }
+        }
+
+        /// <summary>
+        /// Film dosyası: aynı ad ve yıldaki film varsa ona sürüm/parça olarak eklenir. Sürüm etiketi ve parça numarası aynı olan ikinci
+        /// dosya yine eklenir ama "kopya" sorunu olarak raporlanır.
+        /// </summary>
+        private void AddMovieFile(NewFile newFile, ParsedName name, Dictionary<string, Movie> movies)
+        {
+            var key = MovieKey(newFile.Parsed.Title, newFile.Parsed.Year);
+            if (!movies.TryGetValue(key, out var movie))
+            {
+                if (TryCreate(newFile, () => new Movie(library.Id, newFile.Parsed.Title, newFile.Parsed.Year, now)) is not Movie created)
+                {
+                    return;
+                }
+
+                movie = created;
+                movies[key] = movie;
+            }
+
+            var label = VersionLabel(name);
+            var duplicate = movie.Files.FirstOrDefault(other => other.State == MediaFileState.Present
+                && SameLabel(other.VersionLabel, label) && other.PartNumber == name.PartNumber);
+            var file = AttachFile(movie, newFile);
+            file.SetVersion(label, name.PartNumber);
+            if (duplicate is not null)
+            {
+                Issue(newFile.Folder, newFile.Entry.RelativePath, ScanIssueSeverity.Info, ScanIssueCode.Duplicate, duplicate.RelativePath);
+            }
+        }
+
+        /// <summary>Tek dosyalı yeni öğe (kişisel video, eşleşmemiş içerik veya ekstra).</summary>
+        private void AddItem(NewFile newFile, string title, Action<MediaItem> configure)
+        {
+            if (TryCreate(newFile, () => new Video(library.Id, title, now)) is { } item)
+            {
+                configure(item);
+                AttachFile(item, newFile);
+            }
+        }
+
+        private MediaItem? TryCreate(NewFile newFile, Func<MediaItem> create)
+        {
+            try
+            {
+                var item = create();
+                _db.MediaItems.Add(item);
+                _items.Add(item);
+                return item;
+            }
+            catch (DomainException exception)
+            {
+                Skip(newFile.Folder, newFile.Entry.RelativePath, exception.Message);
+                return null;
+            }
+        }
+
+        private MediaFile AttachFile(MediaItem item, NewFile newFile)
+        {
+            var file = item.AddFile(newFile.Folder.Id, newFile.Entry.RelativePath, newFile.Entry.SizeBytes, newFile.Entry.ModifiedAtUtc);
+            if (newFile.Fingerprint is { } fingerprint)
+            {
+                file.SetFingerprint(fingerprint);
+            }
+
+            _files.Add(file);
+            _seen.Add(file);
+            _added++;
+            _pending++;
+            return file;
+        }
+
+        /// <summary>
+        /// Ekstranın sahibi: ekstranın ait olduğu klasörde dosyası bulunan film. Klasörde birden çok film varsa ekstra dosyasının adı
+        /// hangi filmin adıyla başlıyorsa o (en uzun eşleşme) seçilir; belirlenemezse sahip yoktur.
+        /// </summary>
+        private MediaItem? FindOwner(NewFile newFile, ParsedExtra extra)
+        {
+            var candidates = _items
+                .Where(item => item is Movie && item.ParentId is null)
+                .Where(item => item.Files.Any(file => file.State == MediaFileState.Present && file.LibraryFolderId == newFile.Folder.Id
+                    && string.Equals(DirectoryOf(file.RelativePath), extra.OwnerFolder, StringComparison.OrdinalIgnoreCase)))
+                .ToList();
+            if (candidates.Count <= 1)
+            {
+                return candidates.SingleOrDefault();
+            }
+
+            var fileName = Path.GetFileNameWithoutExtension(newFile.Entry.RelativePath);
+            var matches = candidates
+                .Where(item => fileName.StartsWith(item.Title, StringComparison.OrdinalIgnoreCase))
+                .GroupBy(item => item.Title.Length)
+                .OrderByDescending(group => group.Key)
+                .FirstOrDefault()
+                ?.ToList();
+            return matches is [var only] ? only : null;
+        }
+
+        /// <summary>
+        /// Harici altyazıları videolara bağlar (docs/Media-Naming.md). Altyazı videonun klasöründe veya onun <c>Subs</c> alt klasöründe
+        /// aranır; eşleştirme sırası: tam ad, video adı (dil ve bayraklar çıkarılmış), klasördeki tek video.
+        /// </summary>
+        private async Task SyncSubtitlesAsync(CancellationToken cancellationToken)
+        {
+            var folderIds = library.Folders.Select(folder => folder.Id).ToList();
+            var existing = await (
+                    from subtitle in _db.ExternalSubtitles
+                    join file in _db.MediaFiles on subtitle.MediaFileId equals file.Id
+                    where folderIds.Contains(file.LibraryFolderId)
+                    select subtitle)
+                .ToListAsync(cancellationToken);
+            var existingByKey = existing.ToDictionary(subtitle => Key(subtitle.MediaFileId, subtitle.RelativePath), StringComparer.OrdinalIgnoreCase);
+            var videosByDirectory = _files
+                .Where(file => file.State == MediaFileState.Present)
+                .ToLookup(file => Key(file.LibraryFolderId, DirectoryOf(file.RelativePath)), StringComparer.OrdinalIgnoreCase);
+            var kept = new HashSet<ExternalSubtitle>();
+
+            foreach (var (folder, entry) in _subtitles)
+            {
+                var parsed = SubtitleNameParser.Parse(entry.RelativePath)!;
+                var directory = DirectoryOf(entry.RelativePath);
+                var videoDirectory = SubtitleFolders.Contains(Path.GetFileName(directory)) ? DirectoryOf(directory) : directory;
+                var videos = videosByDirectory[Key(folder.Id, videoDirectory)].OrderBy(file => file.RelativePath, StringComparer.OrdinalIgnoreCase).ToList();
+
+                // Önce tam ad: "This.Is.mkv" + "This.Is.srt" — ".Is" dil kodu (İzlandaca) sanılmasın; dil ve bayrak bilgisi yok.
+                var video = videos.FirstOrDefault(file => BaseName(file).Equals(Path.GetFileNameWithoutExtension(entry.RelativePath), StringComparison.OrdinalIgnoreCase));
+                if (video is not null)
+                {
+                    parsed = parsed with { Language = null, IsForced = false, IsDefault = false, IsHearingImpaired = false };
+                }
+
+                video ??= videos.FirstOrDefault(file => BaseName(file).Equals(parsed.VideoBaseName, StringComparison.OrdinalIgnoreCase));
+                video ??= videos.Count == 1 ? videos[0] : null;
+                if (video is null)
+                {
+                    Issue(folder, entry.RelativePath, ScanIssueSeverity.Info, ScanIssueCode.OrphanSubtitle);
+                    continue;
+                }
+
+                if (existingByKey.TryGetValue(Key(video.Id, entry.RelativePath), out var subtitle))
+                {
+                    subtitle.UpdateFileInfo(entry.SizeBytes, entry.ModifiedAtUtc);
+                    kept.Add(subtitle);
+                    continue;
+                }
+
+                try
+                {
+                    subtitle = new ExternalSubtitle(video.Id, entry.RelativePath, parsed.Format, parsed.Language, parsed.IsForced, parsed.IsDefault,
+                        parsed.IsHearingImpaired, entry.SizeBytes, entry.ModifiedAtUtc);
+                }
+                catch (DomainException exception)
+                {
+                    Issue(folder, entry.RelativePath, ScanIssueSeverity.Warning, ScanIssueCode.InvalidPath, exception.Message);
+                    continue;
+                }
+
+                _db.ExternalSubtitles.Add(subtitle);
+                existingByKey[Key(video.Id, entry.RelativePath)] = subtitle;
+                kept.Add(subtitle);
+                _pending++;
+                await SaveIfNeededAsync(cancellationToken);
+            }
+
+            // Taranan klasörlerde artık bulunmayan veya sahibini yitiren altyazılar kaldırılır; çevrimdışı klasörlerinkine dokunulmaz.
+            var scannedIds = _scanned.Select(folder => folder.Id).ToHashSet();
+            var fileFolders = _files.ToDictionary(file => file.Id, file => file.LibraryFolderId);
+            foreach (var subtitle in existing.Where(subtitle => !kept.Contains(subtitle)
+                && fileFolders.TryGetValue(subtitle.MediaFileId, out var folderId) && scannedIds.Contains(folderId)))
+            {
+                _db.ExternalSubtitles.Remove(subtitle);
+            }
+        }
+
+        /// <summary>Taranan (veya okunamayan) klasörlerin önceki sorunları bu taramanınkilerle değiştirilir.</summary>
+        private async Task ReplaceIssuesAsync(CancellationToken cancellationToken)
+        {
+            var folderIds = _reportedFolders.ToList();
+            var previous = await _db.ScanIssues.Where(issue => folderIds.Contains(issue.LibraryFolderId)).ToListAsync(cancellationToken);
+            _db.ScanIssues.RemoveRange(previous);
+            _db.ScanIssues.AddRange(_issues);
+        }
+
+        private bool IsValidPath(LibraryFolder folder, string relativePath)
+        {
+            try
+            {
+                MediaFile.ValidateRelativePath(relativePath);
+                return true;
+            }
+            catch (DomainException exception)
+            {
+                Skip(folder, relativePath, exception.Message);
+                return false;
+            }
+        }
+
+        private void Skip(LibraryFolder folder, string relativePath, string reason)
+        {
+            _skipped++;
+            Issue(folder, relativePath, ScanIssueSeverity.Warning, ScanIssueCode.InvalidPath, reason);
+            scanner.Logger.LogWarning("Dosya atlandı: {Folder} / {RelativePath}: {Reason}", folder.Path, relativePath, reason);
+        }
+
+        private string? Fingerprint(LibraryFolder folder, string relativePath)
+        {
+            var fingerprint = _fileSystem.ComputeFingerprint(folder.Path, relativePath);
+            if (fingerprint is null)
+            {
+                Issue(folder, relativePath, ScanIssueSeverity.Warning, ScanIssueCode.Unreadable);
+            }
+
+            return fingerprint;
+        }
+
+        private void Issue(LibraryFolder folder, string? relativePath, ScanIssueSeverity severity, ScanIssueCode code, string? detail = null) =>
+            _issues.Add(new ScanIssue(jobId, folder.Id, relativePath, severity, code, detail, now));
+
+        private async Task SaveIfNeededAsync(CancellationToken cancellationToken)
+        {
+            if (_pending < BatchSize)
+            {
+                return;
+            }
+
+            await scanner.SaveAsync(cancellationToken);
+            _pending = 0;
+            progress.Report(0, JobMessage.Of(JobMessageKind.ScanProgress, _filesSeen, _added));
+        }
+
+        private static string MovieKey(string title, int? year) => $"{year}|{title}";
+
+        private static string BaseName(MediaFile file) => Path.GetFileNameWithoutExtension(file.RelativePath);
+
+        private static string? VersionLabel(ParsedName name) =>
+            name.VersionLabel is { Length: > MediaFile.MaxVersionLabelLength } label ? label[..MediaFile.MaxVersionLabelLength] : name.VersionLabel;
     }
 }

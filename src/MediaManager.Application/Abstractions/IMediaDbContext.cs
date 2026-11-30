@@ -44,5 +44,9 @@ public interface IMediaDbContext
 
     DbSet<Notification> Notifications { get; }
 
+    DbSet<ExternalSubtitle> ExternalSubtitles { get; }
+
+    DbSet<ScanIssue> ScanIssues { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

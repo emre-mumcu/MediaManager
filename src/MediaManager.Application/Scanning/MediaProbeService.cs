@@ -2,6 +2,7 @@ using MediaManager.Application.Abstractions;
 using MediaManager.Application.Jobs;
 using MediaManager.Domain.Common;
 using MediaManager.Domain.Libraries;
+using MediaManager.Domain.Media;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -33,7 +34,7 @@ public sealed class MediaProbeService(
         var pending = await (
                 from file in db.MediaFiles
                 join folder in db.LibraryFolders on file.LibraryFolderId equals folder.Id
-                where folder.LibraryId == libraryId && folder.Status == SourceStatus.Online && file.ProbedAt == null
+                where folder.LibraryId == libraryId && folder.Status == SourceStatus.Online && file.State == MediaFileState.Present && file.ProbedAt == null
                 orderby file.Id
                 select new { File = file, Folder = folder })
             .ToListAsync(cancellationToken);

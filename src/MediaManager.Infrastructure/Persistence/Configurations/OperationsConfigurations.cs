@@ -75,3 +75,20 @@ internal sealed class NotificationConfiguration : IEntityTypeConfiguration<Notif
         builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(notification => notification.UserId).OnDelete(DeleteBehavior.Cascade);
     }
 }
+
+/// <summary>Tarama sorunları (Database-Design §3.7). Klasör veya iş silinince sorunları da silinir.</summary>
+internal sealed class ScanIssueConfiguration : IEntityTypeConfiguration<ScanIssue>
+{
+    public void Configure(EntityTypeBuilder<ScanIssue> builder)
+    {
+        builder.ToTable("ScanIssue");
+        builder.HasKey(issue => issue.Id);
+        builder.Property(issue => issue.Id).ValueGeneratedNever();
+        builder.Property(issue => issue.RelativePath).HasMaxLength(ScanIssue.MaxRelativePathLength);
+        builder.Property(issue => issue.Detail).HasMaxLength(ScanIssue.MaxDetailLength);
+        builder.HasIndex(issue => new { issue.LibraryFolderId, issue.CreatedAt });
+
+        builder.HasOne<Domain.Libraries.LibraryFolder>().WithMany().HasForeignKey(issue => issue.LibraryFolderId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<BackgroundJob>().WithMany().HasForeignKey(issue => issue.JobId).OnDelete(DeleteBehavior.Cascade);
+    }
+}

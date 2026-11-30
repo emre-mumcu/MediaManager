@@ -207,4 +207,16 @@
   <data name="LibraryError.FolderNotFound" xml:space="preserve">
     <value>Folder not found.</value>
   </data>
+  <data name="ExtraType.Trailer" xml:space="preserve">
+    <value>Trailer</value>
+  </data>
+  <data name="ExtraType.BehindTheScenes" xml:space="preserve">
+    <value>Behind the scenes</value>
+  </data>
+  <data name="ExtraType.Deleted" xml:space="preserve">
+    <value>Deleted scene</value>
+  </data>
+  <data name="ExtraType.Other" xml:space="preserve">
+    <value>Other</value>
+  </data>
 </root>

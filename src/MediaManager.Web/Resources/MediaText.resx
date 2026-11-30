@@ -234,4 +234,25 @@
   <data name="Libraries.Deleted" xml:space="preserve">
     <value>Kütüphane silindi.</value>
   </data>
+  <data name="Item.Extras" xml:space="preserve">
+    <value>Ekstralar</value>
+  </data>
+  <data name="Item.Versions" xml:space="preserve">
+    <value>Sürümler</value>
+  </data>
+  <data name="Item.MainVersion" xml:space="preserve">
+    <value>Ana sürüm</value>
+  </data>
+  <data name="Item.Part" xml:space="preserve">
+    <value>Parça {0}</value>
+  </data>
+  <data name="Item.ExternalSubtitles" xml:space="preserve">
+    <value>Harici altyazılar</value>
+  </data>
+  <data name="Item.HearingImpaired" xml:space="preserve">
+    <value>İşitme engelliler için</value>
+  </data>
+  <data name="Item.FileUnavailable" xml:space="preserve">
+    <value>Erişilemiyor</value>
+  </data>
 </root>

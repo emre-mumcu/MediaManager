@@ -94,6 +94,55 @@ public sealed class LocalMediaFileSystemTests : IDisposable
     [InlineData(@"Filmler")]
     public void Local_and_unc_paths_are_not_mapped_drives(string path) => Assert.False(_fileSystem.IsMappedNetworkDrive(path));
 
+    [Fact]
+    public void Fingerprint_follows_content_not_name_and_reads_only_head_and_tail()
+    {
+        const int chunk = LocalMediaFileSystem.FingerprintChunkBytes;
+        var content = Enumerable.Range(0, (3 * chunk) + 17).Select(i => (byte)(i * 31)).ToArray();
+        WriteBytes(@"Film (2010)\Film (2010).mkv", content);
+        WriteBytes(@"Taşındı\Yeni Ad.mkv", content);
+
+        // Ortadaki bayt parmak izine girmez; baştaki ve sondaki girer.
+        var middle = (byte[])content.Clone();
+        middle[content.Length / 2] ^= 0xFF;
+        WriteBytes("orta.mkv", middle);
+        var tail = (byte[])content.Clone();
+        tail[^1] ^= 0xFF;
+        WriteBytes("son.mkv", tail);
+        WriteBytes("kısa.mkv", content[..^1]);
+
+        var original = _fileSystem.ComputeFingerprint(_root.Path, @"Film (2010)\Film (2010).mkv");
+
+        Assert.NotNull(original);
+        Assert.Equal(16, original.Length);
+        Assert.Equal(original, _fileSystem.ComputeFingerprint(_root.Path, @"Taşındı\Yeni Ad.mkv"));
+        Assert.Equal(original, _fileSystem.ComputeFingerprint(_root.Path, "orta.mkv"));
+        Assert.NotEqual(original, _fileSystem.ComputeFingerprint(_root.Path, "son.mkv"));
+        Assert.NotEqual(original, _fileSystem.ComputeFingerprint(_root.Path, "kısa.mkv"));
+    }
+
+    [Fact]
+    public void Fingerprint_of_small_empty_missing_and_hidden_files()
+    {
+        WriteBytes("küçük.mkv", [1, 2, 3]);
+        WriteBytes("boş.mkv", []);
+        File.SetAttributes(Write("gizli.mkv", 10), FileAttributes.Hidden);
+
+        Assert.NotNull(_fileSystem.ComputeFingerprint(_root.Path, "küçük.mkv"));
+        Assert.NotEqual(_fileSystem.ComputeFingerprint(_root.Path, "küçük.mkv"), _fileSystem.ComputeFingerprint(_root.Path, "boş.mkv"));
+        Assert.Null(_fileSystem.ComputeFingerprint(_root.Path, "yok.mkv"));
+        Assert.Null(_fileSystem.ComputeFingerprint(_root.Path, "gizli.mkv"));
+    }
+
+    [Fact]
+    public void Fingerprint_reads_a_file_another_process_has_open_for_writing()
+    {
+        var path = Write("kayıtta.mkv", 100);
+        using var writer = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite);
+
+        Assert.NotNull(_fileSystem.ComputeFingerprint(_root.Path, "kayıtta.mkv"));
+    }
+
     public void Dispose()
     {
         _root.Dispose();
@@ -106,6 +155,13 @@ public sealed class LocalMediaFileSystemTests : IDisposable
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllBytes(path, new byte[size]);
         return path;
+    }
+
+    private void WriteBytes(string relativePath, byte[] content)
+    {
+        var path = _root.Combine(relativePath);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllBytes(path, content);
     }
 
     private static void CreateJunction(string link, string target)

@@ -206,6 +206,52 @@ public sealed class MediaPagesTests
         Assert.DoesNotContain(@"D:\Filmler", html, StringComparison.Ordinal);
     }
 
+    /// <summary>İB 6.3: sürüm seçimi, harici altyazılar ve ekstralar; ekstralar kütüphane listesinde görünmez.</summary>
+    [Fact]
+    public async Task Item_page_offers_versions_subtitles_and_extras()
+    {
+        using var factory = new MediaManagerWebFactory();
+        using var client = factory.CreateClient();
+        var (itemId, mainFile) = await SeedAsync(factory, @"D:\Filmler", @"Film (2010)\Film (2010).mkv", 1, SourceStatus.Online, title: "Film");
+        Guid fourK, trailerId, libraryId;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<MediaDbContext>();
+            var now = DateTime.UtcNow;
+            var movie = await db.MediaItems.Include(i => i.Files).SingleAsync(i => i.Id == itemId, Ct);
+            libraryId = movie.LibraryId;
+            var folderId = movie.Files.Single().LibraryFolderId;
+            var file = movie.AddFile(folderId, @"Film (2010)\Film (2010) - 4K.mkv", 1, now);
+            file.SetVersion("4K", null);
+            fourK = file.Id;
+            db.ExternalSubtitles.Add(new ExternalSubtitle(mainFile, @"Film (2010)\Film (2010).tr.forced.srt", "srt", "tur", true, false, false, 1, now));
+            var trailer = new Video(movie.LibraryId, "Resmî Fragman", now);
+            trailer.MarkAsExtra(itemId, ExtraType.Trailer, now);
+            trailer.AddFile(folderId, @"Film (2010)\Trailers\Resmî Fragman.mkv", 1, now);
+            db.MediaItems.Add(trailer);
+            trailerId = trailer.Id;
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var page = await client.GetStringAsync($"/items/{itemId}", Ct);
+        Assert.Contains($"src=\"api/stream/{mainFile}\"", page, StringComparison.Ordinal);
+        Assert.Contains($"href=\"items/{itemId}?file={fourK}\"", page, StringComparison.Ordinal);
+        Assert.Contains(">Ana sürüm</a>", page, StringComparison.Ordinal);
+        Assert.Contains("Harici altyazılar", page, StringComparison.Ordinal);
+        Assert.Contains("tur · srt · zorunlu", page, StringComparison.Ordinal);
+        Assert.Contains("Ekstralar", page, StringComparison.Ordinal);
+        Assert.Contains($"href=\"items/{trailerId}\"", page, StringComparison.Ordinal);
+
+        var chosen = await client.GetStringAsync($"/items/{itemId}?file={fourK}", Ct);
+        Assert.Contains($"src=\"api/stream/{fourK}\"", chosen, StringComparison.Ordinal);
+
+        var extraPage = await client.GetStringAsync($"/items/{trailerId}", Ct);
+        Assert.Contains($"href=\"items/{itemId}\"", extraPage, StringComparison.Ordinal);
+        Assert.Contains("Fragman", extraPage, StringComparison.Ordinal);
+
+        Assert.DoesNotContain("Resmî Fragman", await client.GetStringAsync($"/libraries/{libraryId}", Ct), StringComparison.Ordinal);
+    }
+
     /// <summary>Phase 4 kabul kriteri (S5): render edilen hiçbir sayfa dış adrese başvurmaz.</summary>
     [Fact]
     public async Task Rendered_pages_reference_no_external_resources()

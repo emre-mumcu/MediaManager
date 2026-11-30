@@ -13,7 +13,7 @@ public sealed class LibraryScanJobHandler(LibraryScanner scanner, IJobQueue queu
     {
         var libraryId = job.TargetId ?? throw new InvalidOperationException("Tarama işinin hedef kütüphanesi yok.");
 
-        await scanner.ScanAsync(libraryId, progress, cancellationToken);
+        await scanner.ScanAsync(libraryId, job.Id, progress, cancellationToken);
         await queue.EnqueueAsync(JobKind.ProbeBatch, JobPriority.Normal, libraryId, job.RequestedByUserId, cancellationToken);
     }
 }

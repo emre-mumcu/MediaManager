@@ -53,6 +53,23 @@ public sealed class MediaProbeServiceTests
     }
 
     [Fact]
+    public async Task Missing_files_are_not_probed()
+    {
+        using var database = await TestDatabase.CreateAsync();
+        var (libraryId, _) = await SeedAsync(database, (@"D:\Filmler", SourceStatus.Online, ["A (2001).mkv", "Kayıp (2002).mkv"]));
+        await using (var context = database.CreateContext())
+        {
+            (await context.MediaFiles.SingleAsync(f => f.RelativePath == "Kayıp (2002).mkv", Ct)).MarkMissing(Now);
+            await context.SaveChangesAsync(Ct);
+        }
+
+        var probe = new FakeMediaProbe();
+        await ProbeAsync(database, probe, libraryId);
+
+        Assert.Equal([@"D:\Filmler\A (2001).mkv"], probe.ProbedPaths);
+    }
+
+    [Fact]
     public async Task Unavailable_probe_fails_the_job_and_leaves_files_pending()
     {
         using var database = await TestDatabase.CreateAsync();

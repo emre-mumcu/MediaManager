@@ -46,6 +46,10 @@ public sealed class MediaDbContext(DbContextOptions<MediaDbContext> options)
 
     public DbSet<Notification> Notifications => Set<Notification>();
 
+    public DbSet<ExternalSubtitle> ExternalSubtitles => Set<ExternalSubtitle>();
+
+    public DbSet<ScanIssue> ScanIssues => Set<ScanIssue>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

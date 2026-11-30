@@ -1,3 +1,5 @@
+using System.Buffers.Binary;
+using System.IO.Hashing;
 using MediaManager.Application.Abstractions;
 using MediaManager.Domain.Libraries;
 
@@ -11,6 +13,9 @@ namespace MediaManager.Infrastructure.FileSystem;
 /// </summary>
 internal sealed class LocalMediaFileSystem : IMediaFileSystem
 {
+    /// <summary>Parmak izinde okunan baş ve son parça boyutu (ADR-0018).</summary>
+    internal const int FingerprintChunkBytes = 1024 * 1024;
+
     private static readonly EnumerationOptions Options = new()
     {
         RecurseSubdirectories = true,
@@ -78,5 +83,47 @@ internal sealed class LocalMediaFileSystem : IMediaFileSystem
             cancellationToken.ThrowIfCancellationRequested();
             yield return new FileEntry(Path.GetRelativePath(root, file.FullName), file.Length, file.LastWriteTimeUtc);
         }
+    }
+
+    public string? ComputeFingerprint(string root, string relativePath)
+    {
+        try
+        {
+            var file = new FileInfo(Path.Join(root, relativePath));
+            if (!file.Exists || (file.Attributes & Options.AttributesToSkip) != 0)
+            {
+                return null;
+            }
+
+            // Başka bir uygulama dosyayı yazarken veya oynatırken de okunabilsin; dosya yalnızca okunur.
+            using var stream = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 0);
+            var length = stream.Length;
+            var hash = new XxHash64();
+            Span<byte> lengthBytes = stackalloc byte[sizeof(long)];
+            BinaryPrimitives.WriteInt64LittleEndian(lengthBytes, length);
+            hash.Append(lengthBytes);
+
+            var buffer = new byte[FingerprintChunkBytes];
+            AppendChunk(stream, 0, (int)Math.Min(length, FingerprintChunkBytes), buffer, hash);
+            if (length > FingerprintChunkBytes)
+            {
+                // Küçük dosyalarda son parça ilk parçayla örtüşmez; yalnızca kalan kısım okunur.
+                var tailStart = Math.Max(FingerprintChunkBytes, length - FingerprintChunkBytes);
+                AppendChunk(stream, tailStart, (int)(length - tailStart), buffer, hash);
+            }
+
+            return Convert.ToHexStringLower(hash.GetCurrentHash());
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    private static void AppendChunk(FileStream stream, long offset, int count, byte[] buffer, XxHash64 hash)
+    {
+        stream.Position = offset;
+        stream.ReadExactly(buffer, 0, count);
+        hash.Append(buffer.AsSpan(0, count));
     }
 }

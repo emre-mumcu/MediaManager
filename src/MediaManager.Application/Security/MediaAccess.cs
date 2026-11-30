@@ -71,8 +71,8 @@ public sealed class MediaAccess(IMediaDbContext db, ICurrentUser currentUser, IU
         await (await ItemsAsync(cancellationToken)).AnyAsync(item => item.Id == itemId, cancellationToken);
 
     /// <summary>
-    /// Erişim filtresi: kütüphane erişimi ve ebeveyn kontrolü. Öğenin yaş sınırı yoksa kütüphanenin varsayılanı geçerlidir;
-    /// ikisi de yoksa öğe "derecelendirilmemiş" sayılır ve <see cref="UserAccessContext.HideUnrated"/> ise gizlenir.
+    /// Erişim filtresi: kütüphane erişimi ve ebeveyn kontrolü. Öğenin yaş sınırı yoksa sahibinin (ekstralar için film), o da yoksa
+    /// kütüphanenin varsayılanı geçerlidir; hiçbiri yoksa öğe "derecelendirilmemiş" sayılır ve <see cref="UserAccessContext.HideUnrated"/> ise gizlenir.
     /// </summary>
     public static IQueryable<MediaItem> Filter(IQueryable<MediaItem> items, IMediaDbContext db, UserAccessContext context)
     {
@@ -88,17 +88,18 @@ public sealed class MediaAccess(IMediaDbContext db, ICurrentUser currentUser, IU
         }
 
         var maxAge = context.MaxRatingAge ?? int.MaxValue;
-        var hideUnrated = context.HideUnrated;
+
+        // Derecelendirilmemiş öğe: gizlenecekse NULL (karşılaştırma hiçbir zaman doğru olmaz), gösterilecekse 0 yaş.
+        int? unratedAge = context.HideUnrated ? null : 0;
         return items.Where(item =>
-            ((db.ContentRatings.Where(r => r.Id == item.ContentRatingId).Select(r => (int?)r.MinAge).FirstOrDefault()
-              ?? db.MediaLibraries.Where(l => l.Id == item.LibraryId)
-                  .SelectMany(l => db.ContentRatings.Where(r => r.Id == l.DefaultContentRatingId))
-                  .Select(r => (int?)r.MinAge).FirstOrDefault()) == null
-                && !hideUnrated)
-            || (db.ContentRatings.Where(r => r.Id == item.ContentRatingId).Select(r => (int?)r.MinAge).FirstOrDefault()
-                ?? db.MediaLibraries.Where(l => l.Id == item.LibraryId)
-                    .SelectMany(l => db.ContentRatings.Where(r => r.Id == l.DefaultContentRatingId))
-                    .Select(r => (int?)r.MinAge).FirstOrDefault()) <= maxAge);
+            (db.ContentRatings.Where(r => r.Id == item.ContentRatingId).Select(r => (int?)r.MinAge).FirstOrDefault()
+             ?? db.MediaItems.Where(parent => parent.Id == item.ParentId)
+                 .SelectMany(parent => db.ContentRatings.Where(r => r.Id == parent.ContentRatingId))
+                 .Select(r => (int?)r.MinAge).FirstOrDefault()
+             ?? db.MediaLibraries.Where(l => l.Id == item.LibraryId)
+                 .SelectMany(l => db.ContentRatings.Where(r => r.Id == l.DefaultContentRatingId))
+                 .Select(r => (int?)r.MinAge).FirstOrDefault()
+             ?? unratedAge) <= maxAge);
     }
 
     private async Task<UserAccessContext?> LoadAsync(Guid userId, CancellationToken cancellationToken)

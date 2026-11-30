@@ -79,6 +79,10 @@ internal sealed class MediaItemConfiguration : IEntityTypeConfiguration<MediaIte
 
         builder.HasIndex(item => new { item.LibraryId, item.Kind, item.SortTitle });
         builder.HasIndex(item => new { item.LibraryId, item.Kind, item.DateAdded }).IsDescending(false, false, true);
+        builder.HasIndex(item => item.ParentId);
+
+        // Ekstra → film/dizi (Database-Design §3.2). Ana içerik silinince ekstraları da silinir.
+        builder.HasOne<MediaItem>().WithMany().HasForeignKey(item => item.ParentId).OnDelete(DeleteBehavior.Cascade);
 
         builder.HasMany(item => item.Files)
             .WithOne()
@@ -108,10 +112,20 @@ internal sealed class MediaFileConfiguration : IEntityTypeConfiguration<MediaFil
         builder.Property(file => file.RelativePath).HasMaxLength(MediaFile.MaxRelativePathLength).UseCollation(PathCollation.Name);
         builder.Property(file => file.Container).HasMaxLength(100);
         builder.Property(file => file.ProbeError).HasMaxLength(MediaFile.MaxProbeErrorLength);
+        builder.Property(file => file.Fingerprint).HasMaxLength(MediaFile.MaxFingerprintLength);
+        builder.Property(file => file.VersionLabel).HasMaxLength(MediaFile.MaxVersionLabelLength);
 
         builder.HasIndex(file => new { file.LibraryFolderId, file.RelativePath }).IsUnique();
         builder.HasIndex(file => file.MediaItemId);
         builder.HasIndex(file => file.State);
+
+        // Taşınan dosya eşleştirmesi yalnızca kayıp dosyalarda aranır (ADR-0018).
+        builder.HasIndex(file => file.Fingerprint).HasFilter("\"State\" = 2").HasDatabaseName("IX_MediaFile_Fingerprint_Missing");
+
+        builder.HasMany<ExternalSubtitle>()
+            .WithOne()
+            .HasForeignKey(subtitle => subtitle.MediaFileId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasMany(file => file.Streams)
             .WithOne()
@@ -164,5 +178,20 @@ internal sealed class UserItemDataConfiguration : IEntityTypeConfiguration<UserI
 
         // Kullanıcı silinince izleme verisi de silinir (İB 5.3, ADR-0032).
         builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(data => data.UserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+/// <summary>Harici altyazılar (Database-Design §3.2). Aynı dosya bir videoya bir kez bağlanır.</summary>
+internal sealed class ExternalSubtitleConfiguration : IEntityTypeConfiguration<ExternalSubtitle>
+{
+    public void Configure(EntityTypeBuilder<ExternalSubtitle> builder)
+    {
+        builder.ToTable("ExternalSubtitle");
+        builder.HasKey(subtitle => subtitle.Id);
+        builder.Property(subtitle => subtitle.Id).ValueGeneratedNever();
+        builder.Property(subtitle => subtitle.RelativePath).HasMaxLength(MediaFile.MaxRelativePathLength).UseCollation(PathCollation.Name);
+        builder.Property(subtitle => subtitle.Format).HasMaxLength(ExternalSubtitle.MaxFormatLength);
+        builder.Property(subtitle => subtitle.Language).HasMaxLength(ExternalSubtitle.LanguageLength);
+        builder.HasIndex(subtitle => new { subtitle.MediaFileId, subtitle.RelativePath }).IsUnique();
     }
 }

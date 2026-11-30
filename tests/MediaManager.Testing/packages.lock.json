@@ -203,7 +203,8 @@
           "Microsoft.AspNetCore.Identity.EntityFrameworkCore": "[11.0.0, )",
           "Microsoft.EntityFrameworkCore.Sqlite": "[11.0.0, )",
           "QRCoder": "[1.9.0, )",
-          "SkiaSharp": "[4.158.0, )"
+          "SkiaSharp": "[4.158.0, )",
+          "System.IO.Hashing": "[11.0.0, )"
         }
       },
       "Microsoft.AspNetCore.Identity.EntityFrameworkCore": {
@@ -260,6 +261,12 @@
           "SkiaSharp.NativeAssets.Win32": "4.158.0",
           "SkiaSharp.NativeAssets.macOS": "4.158.0"
         }
+      },
+      "System.IO.Hashing": {
+        "type": "CentralTransitive",
+        "requested": "[11.0.0, )",
+        "resolved": "11.0.0",
+        "contentHash": "U+Bv2qCYt6eONi+arSP0QIp4uTO6os6uceBsqiAwruZ+Wo2HrRhO/0tj38M9URJtS+4DhAtT3ka2TGNFYsnhyQ=="
       }
     }
   }

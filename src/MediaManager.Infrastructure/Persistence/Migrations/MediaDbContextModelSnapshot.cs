@@ -15,7 +15,7 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130130412_P5_6_Notifications";
+    public override string LastMigrationId => "20261130175826_P6_3_Scanner";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -364,6 +364,52 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("MediaManager.Domain.Media.ExternalSubtitle", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Format")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("IsDefault")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("IsForced")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("IsHearingImpaired")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Language")
+                    .HasMaxLength(3)
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("MediaFileId")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("ModifiedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("RelativePath")
+                    .IsRequired()
+                    .HasMaxLength(1024)
+                    .HasColumnType("TEXT")
+                    .UseCollation("NOCASE");
+
+                b.Property<long>("SizeBytes")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("Id");
+
+                b.HasIndex("MediaFileId", "RelativePath")
+                    .IsUnique();
+
+                b.ToTable("ExternalSubtitle");
+            });
+
         modelBuilder.Entity("MediaManager.Domain.Media.MediaFile", b =>
             {
                 b.Property<Guid>("Id")
@@ -379,6 +425,10 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                 b.Property<long?>("DurationTicks")
                     .HasColumnType("INTEGER");
 
+                b.Property<string>("Fingerprint")
+                    .HasMaxLength(32)
+                    .HasColumnType("TEXT");
+
                 b.Property<Guid>("LibraryFolderId")
                     .HasColumnType("TEXT");
 
@@ -390,6 +440,9 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<DateTime>("ModifiedAt")
                     .HasColumnType("TEXT");
+
+                b.Property<int?>("PartNumber")
+                    .HasColumnType("INTEGER");
 
                 b.Property<string>("ProbeError")
                     .HasMaxLength(1000)
@@ -410,7 +463,15 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("State")
                     .HasColumnType("INTEGER");
 
+                b.Property<string>("VersionLabel")
+                    .HasMaxLength(50)
+                    .HasColumnType("TEXT");
+
                 b.HasKey("Id");
+
+                b.HasIndex("Fingerprint")
+                    .HasDatabaseName("IX_MediaFile_Fingerprint_Missing")
+                    .HasFilter("\"State\" = 2");
 
                 b.HasIndex("MediaItemId");
 
@@ -436,10 +497,19 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("DateModified")
                     .HasColumnType("TEXT");
 
+                b.Property<int?>("ExtraType")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("IsUnmatched")
+                    .HasColumnType("INTEGER");
+
                 b.Property<int>("Kind")
                     .HasColumnType("INTEGER");
 
                 b.Property<Guid>("LibraryId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("ParentId")
                     .HasColumnType("TEXT");
 
                 b.Property<string>("SortTitle")
@@ -463,6 +533,8 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.HasIndex("ContentRatingId");
+
+                b.HasIndex("ParentId");
 
                 b.HasIndex("LibraryId", "Kind", "DateAdded")
                     .IsDescending(false, false, true);
@@ -698,6 +770,43 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                     .IsDescending(false, false, true);
 
                 b.ToTable("Notification");
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Operations.ScanIssue", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Code")
+                    .HasColumnType("INTEGER");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Detail")
+                    .HasMaxLength(500)
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("JobId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("LibraryFolderId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("RelativePath")
+                    .HasMaxLength(1024)
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Severity")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("Id");
+
+                b.HasIndex("JobId");
+
+                b.HasIndex("LibraryFolderId", "CreatedAt");
+
+                b.ToTable("ScanIssue");
             });
 
         modelBuilder.Entity("MediaManager.Domain.Operations.ServerSetting", b =>
@@ -1138,6 +1247,15 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.SetNull);
             });
 
+        modelBuilder.Entity("MediaManager.Domain.Media.ExternalSubtitle", b =>
+            {
+                b.HasOne("MediaManager.Domain.Media.MediaFile", null)
+                    .WithMany()
+                    .HasForeignKey("MediaFileId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("MediaManager.Domain.Media.MediaFile", b =>
             {
                 b.HasOne("MediaManager.Domain.Libraries.LibraryFolder", null)
@@ -1165,6 +1283,11 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("LibraryId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+
+                b.HasOne("MediaManager.Domain.Media.MediaItem", null)
+                    .WithMany()
+                    .HasForeignKey("ParentId")
+                    .OnDelete(DeleteBehavior.Cascade);
             });
 
         modelBuilder.Entity("MediaManager.Domain.Media.MediaStream", b =>
@@ -1202,6 +1325,20 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("MediaManager.Infrastructure.Identity.ApplicationUser", null)
                     .WithMany()
                     .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Operations.ScanIssue", b =>
+            {
+                b.HasOne("MediaManager.Domain.Operations.BackgroundJob", null)
+                    .WithMany()
+                    .HasForeignKey("JobId")
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                b.HasOne("MediaManager.Domain.Libraries.LibraryFolder", null)
+                    .WithMany()
+                    .HasForeignKey("LibraryFolderId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });

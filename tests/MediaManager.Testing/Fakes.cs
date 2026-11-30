@@ -15,9 +15,24 @@ public sealed class FakeMediaFileSystem : IMediaFileSystem
     private readonly HashSet<string> _denied = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _mappedDrives = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, ManualResetEventSlim> _hanging = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<(string Folder, string Path), string> _contents = new(FolderPathComparer.Instance);
+    private readonly HashSet<(string Folder, string Path)> _unreadable = new(FolderPathComparer.Instance);
 
-    public FakeMediaFileSystem AddFile(string folder, string relativePath, long size = 1000, DateTime? modified = null)
+    /// <summary>
+    /// Dosya ekler veya günceller. <c>content</c> parmak izini belirler: aynı içerik ve boyuttaki dosyalar aynı parmak izini verir
+    /// (taşınma taklidi); verilmezse yol kullanılır, yani her dosya farklıdır.
+    /// </summary>
+    public FakeMediaFileSystem AddFile(string folder, string relativePath, long size = 1000, DateTime? modified = null, string? content = null)
     {
+        if (content is null)
+        {
+            _contents.Remove((folder, relativePath));
+        }
+        else
+        {
+            _contents[(folder, relativePath)] = content;
+        }
+
         if (!_folders.TryGetValue(folder, out var files))
         {
             _folders[folder] = files = [];
@@ -35,6 +50,27 @@ public sealed class FakeMediaFileSystem : IMediaFileSystem
     }
 
     public void RemoveFolder(string folder) => _folders.Remove(folder);
+
+    /// <summary>Dosyayı siler (taşınma veya kaybolma taklidi).</summary>
+    public FakeMediaFileSystem RemoveFile(string folder, string relativePath)
+    {
+        if (_folders.TryGetValue(folder, out var files))
+        {
+            files.RemoveAll(file => string.Equals(file.RelativePath, relativePath, StringComparison.OrdinalIgnoreCase));
+        }
+
+        return this;
+    }
+
+    /// <summary>Dosya listelenir ama içeriği okunamaz (parmak izi hesaplanamaz).</summary>
+    public FakeMediaFileSystem Unreadable(string folder, string relativePath)
+    {
+        _unreadable.Add((folder, relativePath));
+        return this;
+    }
+
+    /// <summary>Hesaplanan parmak izleri (dosya okuma sayısı).</summary>
+    public int FingerprintsComputed { get; private set; }
 
     /// <summary>Diski çıkarır: klasör ve dosyaları kayıtlı kalır ama erişilemez (USB çıkarma taklidi).</summary>
     public FakeMediaFileSystem Detach(string folder)
@@ -95,6 +131,29 @@ public sealed class FakeMediaFileSystem : IMediaFileSystem
         _folders.TryGetValue(root, out var files)
             ? files.SingleOrDefault(file => string.Equals(file.RelativePath, relativePath, StringComparison.OrdinalIgnoreCase))
             : null;
+
+    public string? ComputeFingerprint(string root, string relativePath)
+    {
+        FingerprintsComputed++;
+        if (_unreadable.Contains((root, relativePath)) || GetFile(root, relativePath) is not { } file)
+        {
+            return null;
+        }
+
+        var content = _contents.TryGetValue((root, relativePath), out var value) ? value : relativePath;
+        return Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes($"{file.SizeBytes}|{content}")))[..16];
+    }
+
+    private sealed class FolderPathComparer : IEqualityComparer<(string Folder, string Path)>
+    {
+        public static readonly FolderPathComparer Instance = new();
+
+        public bool Equals((string Folder, string Path) x, (string Folder, string Path) y) =>
+            string.Equals(x.Folder, y.Folder, StringComparison.OrdinalIgnoreCase) && string.Equals(x.Path, y.Path, StringComparison.OrdinalIgnoreCase);
+
+        public int GetHashCode((string Folder, string Path) obj) =>
+            HashCode.Combine(StringComparer.OrdinalIgnoreCase.GetHashCode(obj.Folder), StringComparer.OrdinalIgnoreCase.GetHashCode(obj.Path));
+    }
 }
 
 /// <summary>Tam yola göre önceden tanımlanmış sonuçlar döndüren analiz aracı.</summary>

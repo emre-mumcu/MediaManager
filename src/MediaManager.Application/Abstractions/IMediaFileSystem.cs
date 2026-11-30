@@ -34,4 +34,10 @@ public interface IMediaFileSystem
     /// (symlink/junction hedefi) ise <c>null</c> döner (Risks.md S3). Yol daha önce doğrulanmış olmalıdır.
     /// </summary>
     FileEntry? GetFile(string root, string relativePath);
+
+    /// <summary>
+    /// Taşınan dosya tespiti için parmak izi (ADR-0018): boyut + ilk ve son 1 MB üzerinden XxHash64, onaltılık. Dosya yalnızca
+    /// okunur. Dosya yoksa, gizli/sistem/reparse point ise veya okunamıyorsa <see langword="null"/>.
+    /// </summary>
+    string? ComputeFingerprint(string root, string relativePath);
 }

@@ -90,6 +90,57 @@ public sealed class MediaAccessTests
     }
 
     [Fact]
+    public async Task Extras_inherit_their_parents_rating_unless_they_have_their_own()
+    {
+        using var database = await TestDatabase.CreateAsync();
+        var seed = await SeedAsync(database);
+        await AddExtraAsync(database, seed, "Fragman 18", "Film 18");
+        await AddExtraAsync(database, seed, "Fragman derecesiz", "Film derecesiz");
+        await AddExtraAsync(database, seed, "Fragman 7 (kendi)", "Film 18", ownRating: "7+");
+        var child = await database.CreateUserAsync();
+        await GrantAsync(database, child, seed.Movies);
+
+        await using (var context = database.CreateContext())
+        {
+            var access = TestAccess.For(context, child, new AccessProfile([AppRoles.Child], 13, false));
+            Assert.Equal(["Film 13", "Film 7", "Film derecesiz", "Fragman 7 (kendi)", "Fragman derecesiz"], await TitlesAsync(access));
+        }
+
+        await using (var context = database.CreateContext())
+        {
+            var strict = TestAccess.For(context, child, new AccessProfile([AppRoles.Child], 13, true));
+            Assert.Equal(["Film 13", "Film 7", "Fragman 7 (kendi)"], await TitlesAsync(strict));
+        }
+    }
+
+    [Fact]
+    public async Task Extras_are_listed_on_their_item_and_not_in_the_library()
+    {
+        using var database = await TestDatabase.CreateAsync();
+        var seed = await SeedAsync(database);
+        var trailer = await AddExtraAsync(database, seed, "Fragman", "Film 7");
+        await AddExtraAsync(database, seed, "Kamera arkası 18", "Film 18");
+        var user = await database.CreateUserAsync();
+        await GrantAsync(database, user, seed.Movies);
+
+        await using var context = database.CreateContext();
+        var access = TestAccess.For(context, user, new AccessProfile([AppRoles.User], null, false));
+        var queries = new MediaQueries(context, access);
+
+        Assert.Equal(4, (await queries.GetLibraryItemsAsync(seed.Movies, Ct)).Count);
+        Assert.Equal(4, (await queries.GetRecentlyAddedAsync(seed.Movies, 10, Ct)).Count);
+        var film7 = await context.MediaItems.Where(i => i.Title == "Film 7").Select(i => i.Id).SingleAsync(Ct);
+        var details = await queries.GetItemAsync(film7, Ct);
+        var extra = Assert.Single(details!.Extras!);
+        Assert.Equal((trailer, "Fragman", ExtraType.Trailer), (extra.Id, extra.Title, extra.Type));
+        var extraDetails = await queries.GetItemAsync(trailer, Ct);
+        Assert.Equal((film7, "Film 7", ExtraType.Trailer), (extraDetails!.ParentId, extraDetails.ParentTitle, extraDetails.ExtraType));
+
+        var service = new LibraryService(context, new FakeMediaFileSystem(), new RecordingJobQueue(), new FixedTimeProvider(Now), access);
+        Assert.Equal(4, (await service.GetAsync(seed.Movies, Ct))!.Library.ItemCount);
+    }
+
+    [Fact]
     public async Task Missing_or_inactive_account_sees_nothing()
     {
         using var database = await TestDatabase.CreateAsync();
@@ -180,6 +231,23 @@ public sealed class MediaAccessTests
 
     private static async Task<Guid> RatingAsync(MediaManager.Infrastructure.Persistence.MediaDbContext context, string code) =>
         await context.ContentRatings.Where(r => r.Code == code).Select(r => r.Id).SingleAsync(Ct);
+
+    private static async Task<Guid> AddExtraAsync(TestDatabase database, Seed seed, string title, string parentTitle, string? ownRating = null)
+    {
+        await using var context = database.CreateContext();
+        var parent = await context.MediaItems.Include(i => i.Files).SingleAsync(i => i.Title == parentTitle, Ct);
+        var extra = new Video(seed.Movies, title, Now);
+        extra.MarkAsExtra(parent.Id, ExtraType.Trailer, Now);
+        extra.AddFile(parent.Files.Single().LibraryFolderId, $@"{parentTitle}\Trailers\{title}.mkv", 1, Now);
+        if (ownRating is not null)
+        {
+            extra.SetContentRating(await RatingAsync(context, ownRating), Now);
+        }
+
+        context.MediaItems.Add(extra);
+        await context.SaveChangesAsync(Ct);
+        return extra.Id;
+    }
 
     private static async Task GrantAsync(TestDatabase database, Guid userId, Guid libraryId)
     {

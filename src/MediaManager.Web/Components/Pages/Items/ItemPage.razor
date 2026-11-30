@@ -31,7 +31,16 @@
             </div>
         }
         <div class="flex-grow-1">
-            <a class="mm-eyebrow text-decoration-none d-inline-block mb-2" href="@($"libraries/{_item.LibraryId}")">@_item.LibraryName</a>
+            @if (_item is { ParentId: { } parentId, ParentTitle: { } parentTitle })
+            {
+                <a class="mm-eyebrow text-decoration-none d-inline-block mb-2" href="@($"items/{parentId}")">
+                    <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>@parentTitle
+                </a>
+            }
+            else
+            {
+                <a class="mm-eyebrow text-decoration-none d-inline-block mb-2" href="@($"libraries/{_item.LibraryId}")">@_item.LibraryName</a>
+            }
             <h1 id="item-title" class="display-6 mb-2 text-break">@_item.Title</h1>
             <div class="mm-meta-row mb-3">
                 @if (_item.Year is { } year)
@@ -42,7 +51,7 @@
                 {
                     <span>@DurationText.Human(Ui, duration)</span>
                 }
-                <span>@E.Display(_item.Kind)</span>
+                <span>@(_item.ExtraType is { } extraType ? E.Display(extraType) : E.Display(_item.Kind))</span>
                 @if (_video is not null && MediaBadges.Resolution(_video) is { } resolution)
                 {
                     <span class="mm-badge-quality">@resolution</span>
@@ -75,6 +84,18 @@
 </section>
 
 <section class="my-4" aria-label="@T["Item.Player"]">
+    @if (_available.Count > 1)
+    {
+        @* Sürüm ve parça seçimi: sayfa sunucuda çizildiği için seçim bağlantıyla yapılır (?file=). *@
+        <nav class="d-flex flex-wrap gap-2 mb-3" aria-label="@T["Item.Versions"]">
+            @foreach (var file in _available)
+            {
+                var selected = file.Id == _playable?.Id;
+                <a class="btn btn-sm @(selected ? "btn-primary" : "btn-outline-primary")" href="@($"items/{_item.Id}?file={file.Id}")"
+                   aria-current="@(selected ? "true" : null)">@FileLabel(file)</a>
+            }
+        </nav>
+    }
     @if (_playable is { } playable)
     {
         <div class="ratio ratio-16x9 bg-black rounded-4 overflow-hidden">
@@ -92,12 +113,33 @@
     }
 </section>
 
+@if (_item.Extras is { Count: > 0 } extras)
+{
+    <Shelf Title="@T["Item.Extras"]" HeadingId="shelf-extras" Shape="CardShape.Thumb">
+        @foreach (var extra in extras)
+        {
+            <MediaTile Href="@($"items/{extra.Id}")" Title="@extra.Title" Shape="CardShape.Thumb" Meta="@E.Display(extra.Type)"
+                       ImageUrl="@MediaImages.Thumb(extra.Id, extra.ThumbVersion)" IsOffline="extra.IsOffline" />
+        }
+    </Shelf>
+}
+
 <section aria-labelledby="tech-heading">
     <h2 id="tech-heading" class="h5 mb-3">@T["Item.TechnicalInfo"]</h2>
     @foreach (var file in _item.Files)
     {
         <div class="card mb-3">
             <div class="card-body">
+                @if (_item.Files.Count > 1 || file.VersionLabel is not null || file.PartNumber is not null || !file.IsAvailable)
+                {
+                    <h3 class="h6 d-flex flex-wrap align-items-center gap-2">
+                        @FileLabel(file)
+                        @if (!file.IsAvailable)
+                        {
+                            <span class="badge text-bg-secondary">@T["Item.FileUnavailable"]</span>
+                        }
+                    </h3>
+                }
                 <dl class="row small mb-0">
                     <dt class="col-sm-3">@T["Item.File"]</dt><dd class="col-sm-9 text-break">@file.RelativePath</dd>
                     <dt class="col-sm-3">@T["Item.Size"]</dt><dd class="col-sm-9">@DisplayFormat.Size(file.SizeBytes)</dd>
@@ -107,6 +149,18 @@
                     @if (file.ProbeError is not null)
                     {
                         <dt class="col-sm-3">@T["Item.ProbeError"]</dt><dd class="col-sm-9 text-danger text-break">@file.ProbeError</dd>
+                    }
+                    @if (file.ExternalSubtitles is { Count: > 0 } subtitles)
+                    {
+                        <dt class="col-sm-3">@T["Item.ExternalSubtitles"]</dt>
+                        <dd class="col-sm-9">
+                            <ul class="list-unstyled mb-0">
+                                @foreach (var subtitle in subtitles)
+                                {
+                                    <li class="text-break">@SubtitleText(subtitle)</li>
+                                }
+                            </ul>
+                        </dd>
                     }
                 </dl>
                 @if (file.Streams.Count > 0)
@@ -148,8 +202,14 @@
     private StreamDetails? _video;
     private StreamDetails? _audio;
 
+    private IReadOnlyList<FileDetails> _available = [];
+
     [Parameter]
     public Guid Id { get; set; }
+
+    /// <summary>Oynatılacak sürüm veya parça; yoksa veya kullanılamıyorsa ilk kullanılabilir dosya.</summary>
+    [SupplyParameterFromQuery(Name = "file")]
+    public Guid? FileId { get; set; }
 
     [CascadingParameter]
     private HttpContext? HttpContext { get; set; }
@@ -165,7 +225,8 @@
         }
 
         _state = await Progress.GetStateAsync(Id, cancellationToken);
-        _playable = _item.Files.FirstOrDefault(file => file.IsAvailable);
+        _available = _item.Files.Where(file => file.IsAvailable).ToList();
+        _playable = _available.FirstOrDefault(file => file.Id == FileId) ?? _available.FirstOrDefault();
         _primary = _playable ?? _item.Files.FirstOrDefault();
         _video = _primary is null ? null : MediaBadges.PrimaryVideo(_primary);
         _audio = _primary is null ? null : MediaBadges.PrimaryAudio(_primary);
@@ -190,6 +251,20 @@
         MediaStreamType.Subtitle => stream.IsImageSubtitle ? T["Item.ImageSubtitle"] : T["Item.TextSubtitle"],
         _ => string.Empty,
     };
+
+    /// <summary>Sürüm etiketi (yoksa "ana sürüm") ve varsa parça numarası.</summary>
+    private string FileLabel(FileDetails file) => file.PartNumber is { } part
+        ? $"{file.VersionLabel ?? T["Item.MainVersion"]} · {T["Item.Part", part]}"
+        : file.VersionLabel ?? T["Item.MainVersion"];
+
+    private string SubtitleText(ExternalSubtitleDetails subtitle) => string.Join(" · ", new[]
+    {
+        subtitle.Language ?? DisplayFormat.Missing,
+        subtitle.Format,
+        subtitle.IsDefault ? T["Item.Default"].Value : null,
+        subtitle.IsForced ? T["Item.Forced"].Value : null,
+        subtitle.IsHearingImpaired ? T["Item.HearingImpaired"].Value : null,
+    }.OfType<string>());
 
     private string Language(StreamDetails stream) => string.Join(" · ", new[]
     {
