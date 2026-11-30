@@ -50,9 +50,10 @@ try
         await scope.ServiceProvider.GetRequiredService<SetupService>().AdoptLegacyDevelopmentDataAsync(app.Lifetime.ApplicationStopping);
     }
 
-    // Sıra: korelasyon kimliği → istek logu → hata sayfası → yerel ağ kısıtı (reddedilen istekler de loglanır;
+    // Sıra: korelasyon kimliği → güvenlik başlıkları (her yanıta) → istek logu → hata sayfası → yerel ağ kısıtı (reddedilen istekler de loglanır;
     // reddedilen istekler hata sayfasına çevrilmez) → kültür → durum kodu sayfaları.
     app.UseMiddleware<CorrelationIdMiddleware>();
+    app.UseMiddleware<SecurityHeadersMiddleware>();
     app.UseSerilogRequestLogging();
     app.UseMediaManagerExceptionHandler();
     app.UseMiddleware<LocalNetworkOnlyMiddleware>();
@@ -79,6 +80,7 @@ try
     app.MapProgressEndpoints();
     app.MapCultureEndpoints();
     app.MapThemeEndpoints();
+    app.MapCertificateEndpoints();
     app.MapAccountEndpoints();
     app.MapRazorComponents<App>();
 

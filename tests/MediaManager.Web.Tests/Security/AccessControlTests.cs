@@ -28,6 +28,7 @@ public sealed partial class AccessControlTests
         "/account/login",
         "/account/login/2fa",
         "/account/register",
+        "/certificate",
         "/setup",
         "/error",
         "/error/404",

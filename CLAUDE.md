@@ -119,7 +119,7 @@ Yalnızca **Bootstrap 5** (5.3.x) ve yerel Bootstrap Icons kullan. Dark/light te
 
 **İzin verilen:**
 - **Tek merkezi Sass tema katmanı:** Bootstrap Sass değişkenlerinin ezilmesi, Bootstrap Utility API ile yeni utility'ler ve az sayıda yeniden kullanılabilir tema sınıfı (poster kartı, backdrop overlay, yatay kaydırma şeridi, oynatıcı kontrolleri gibi). Yeni bir tema sınıfı eklemeden önce aynı sonucun Bootstrap sınıflarıyla elde edilip edilemeyeceğini değerlendir.
-- **`style` attribute'u yalnızca çalışma zamanında hesaplanan değerler için**, tercihen CSS custom property olarak: `style="--mm-progress: 42%"`.
+- **`style` attribute'u yalnızca çalışma zamanında hesaplanan değerler için**, tercihen CSS custom property olarak: `style="--mm-progress: 42%"`. **CSP notu (İB 5.8):** CSP `style-src 'self'` olduğu için sunucuda çizilen işaretlemede `style` özniteliği çalışmaz; böyle değerler tema sınıflarıyla (ör. `.mm-fill-0` … `.mm-fill-100`) verilir, JS ile güncellenen değerler CSSOM (`element.style.setProperty`) ile yazılır.
 - **JavaScript yalnızca** Bootstrap bileşenleri, video oynatıcı ve zorunlu istemci etkileşimleri için; vanilla JS (hls.js istisnası hariç).
 
 Marka renkleri, fontlar ve köşe yarıçapları yalnızca tema katmanındaki değişkenlerden gelir. Varsayılan tema sinematik koyu temadır. Erişilebilirlik hedefi WCAG 2.2 AA'dır; tüm işlevler klavyeyle kullanılabilir olmalıdır.

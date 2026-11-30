@@ -33,6 +33,7 @@ public static class DependencyInjection
         IConfiguration configuration)
     {
         services.AddMediaManagerAccountStore(paths);
+        services.AddSingleton<ServerCertificates>();
         services.AddScoped<DatabaseMigrator>();
         services.AddSingleton<IDbWriteGate, DbWriteGate>();
 

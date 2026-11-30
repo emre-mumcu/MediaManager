@@ -64,7 +64,7 @@ public sealed class ProgressApiTests
         var home = await client.GetStringAsync("/", Ct);
         Assert.Contains("Devam Et", home, StringComparison.Ordinal);
         Assert.Contains($"href=\"items/{itemId}\"", home, StringComparison.Ordinal);
-        Assert.Contains("--mm-progress: 30%", home, StringComparison.Ordinal);
+        Assert.Contains("mm-fill-30 ", home, StringComparison.Ordinal);
         var item = await client.GetStringAsync($"/items/{itemId}", Ct);
         Assert.Contains("data-mm-resume=\"1800\"", item, StringComparison.Ordinal);
         Assert.Contains("Kaldığın yer: 30:00", item, StringComparison.Ordinal);

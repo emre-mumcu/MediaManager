@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-30
 **Güncel faz:** Phase 5 — Identity & Security
-**Güncel adım:** İB 5.7 tamamlandı (commit onayı bekleniyor); sıradaki İB 5.8
+**Güncel adım:** İB 5.8 tamamlandı (commit onayı bekleniyor); Phase 5 kabul kriterleri gözden geçirilecek
 
 ---
 
@@ -480,8 +480,8 @@ Yok.
 | 5.4 | `MediaAccess` (AccessibleItems), kütüphane erişimi, ebeveyn filtresi, `Administrator` policy'si, endpoint tarama testi | ✔ (b2d2ee1) |
 | 5.5 | Kullanıcı yönetimi, davet kodları ve kayıt, FamilyAdmin kapsamı, admin tarafından parola sıfırlama | ✔ (2d46e1d) |
 | 5.6 | TOTP 2FA (QRCoder SVG), recovery code'lar, güvenilir cihaz, yeni cihaz bildirimi, yeniden kimlik doğrulama, zorunlu 2FA ayarı, admin 2FA sıfırlama, kullanıcı silme | ✔ (a8001a0) |
-| 5.7 | `reset-admin` CLI | ✔ |
-| 5.8 | HTTPS, yerel ağda dinleme, güvenlik başlıkları ve CSP, `X-MM-Request`; güvenlik dokümanları | ☐ |
+| 5.7 | `reset-admin` CLI | ✔ (f795ea4) |
+| 5.8 | HTTPS, yerel ağda dinleme, güvenlik başlıkları ve CSP, `X-MM-Request`; güvenlik dokümanları | ✔ |
 
 ### İB 5.1 notları
 
@@ -733,6 +733,45 @@ Yok.
 - Yeni testler (+12): `AdminRecoveryCommandTests` (11: argüman ayrıştırma 7 olgu, yetki, eksik veritabanı, tam sıfırlama, yalnızca SuperAdmin ve liste) ve kaynak dosyası tamlık testinin yeni `CliText` olgusu.
 - Test sonucu: 716 test; 715 başarılı, 1 atlandı; 0 uyarı. 2 ardışık tam çalıştırma yeşil.
 
+### İB 5.8 notları
+
+- **Kararlar (2026-11-30, kullanıcı):**
+  - HTTPS için yerel kök CA + otomatik yenilenen sunucu sertifikası (iOS 825 gün sınırı ve IP değişimi nedeniyle). ADR-0025'e güncelleme olarak işlendi.
+  - Yerel ağda dinleme üretimde açık, Development'ta kapalı (`MediaManager:Network:ListenOnLocalNetwork`).
+- Infrastructure:
+  - `CertificateFactory`: CA, sunucu sertifikası, yenileme kuralı, zincir doğrulaması.
+  - `ServerCertificates`: `Data\cert\` altında PFX; parolalar Data Protection ile şifreli. Okunamazsa yeniden üretilir.
+- Web:
+  - Kestrel yalnızca HTTPS dinler. Sertifika Kestrel başlarken yüklenir; bellekte çalışan test sunucusu sertifika üretmez.
+  - `GET /certificate` (oturumsuz): kök sertifikanın açık anahtarı.
+  - `SecurityHeadersMiddleware`: CSP yalnızca `self` (istisnalar: `img-src data:` Bootstrap simgeleri için, `media-src`/`worker-src blob:` oynatıcı için). Ek olarak nosniff, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, COOP/CORP. HSTS bilerek yok.
+  - `ClientRequestHeader.RequireClientHeader()`: `/api` altındaki durum değiştiren uçlar için ortak `X-MM-Request` filtresi ve işareti.
+  - İlerleme çubuğu `style` özniteliği yerine `.mm-fill-N` sınıflarını kullanıyor (CSP satır içi stile izin vermiyor). CLAUDE.md §6'ya not düşüldü.
+- Dokümanlar:
+  - Yeni `docs/Security.md` (önlemler ve doğrulamaları).
+  - `Installation.md`: cihazlardan bağlanma ve sertifikaya güvenme (Windows, Android, iOS).
+  - `Development-Guide.md`: HTTPS adresi, CSP kuralı, yerel ağdan deneme.
+  - Architecture §5.2, §7 ve §11 güncellendi.
+- Gerçek çalıştırma (Development, `https://127.0.0.1`):
+  - HTTPS 200, HTTP bağlantısı reddedildi. Bütün güvenlik başlıkları geldi.
+  - `openssl s_client`: TLS 1.3. Zincir CA ile doğrulandı (`Verify return code: 0`). SAN'da localhost, makine adı, `.local`, loopback ve yerel IPv4 adresleri var; geçerlilik 800 gün.
+  - Edge'de kurulum, giriş, enhanced navigation, açılır menü, kullanıcı ve davet sayfaları, 2FA (QR) gezildi: **CSP ihlali veya konsol hatası yok**.
+- **Kullanıcı testi bekliyor (Phase 5 kabul kriteri 9):** Yerel ağdaki bir telefondan, kök sertifika eklendikten sonra uyarısız HTTPS bağlantısı.
+  - Üretim derlemesi gerekir, ya da Development'ta `ListenOnLocalNetwork=true`.
+  - İlk çalıştırmada güvenlik duvarı izni istenir.
+  - Adımlar: `Installation.md`.
+- Yeni testler (+21):
+  - `CertificateTests` (5).
+  - `SecurityHeadersTests` (14 olgu).
+  - Dinleme adresi testi güncellendi.
+  - İlerleme çubuğu testleri sınıf tabanlı hale getirildi (+1 olgu).
+  - Anonim rota listesine `/certificate` eklendi.
+- Test sonucu: 737 test; 736 başarılı, 1 atlandı; 0 uyarı. 2 ardışık tam çalıştırma yeşil.
+
 ## Sıradaki adım
 
-İB 5.8: HTTPS (yerel sertifika, ADR-0025), yerel ağda dinleme, güvenlik başlıkları ve CSP (yalnızca `self`), `X-MM-Request` denetiminin bütün durum değiştiren API'lere yayılması, güvenlik dokümanları. Sertifika üretimi ve güvenilir köke ekleme kullanıcı onayı gerektirebilir.
+Phase 5 kabul kriterlerinin gözden geçirilmesi (Roadmap): otomatik testlerle karşılananlar işaretlenir. Kullanıcı testleri:
+- 3: gerçek telefonla authenticator QR kurulumu.
+- 9: yerel ağdaki telefondan HTTPS.
+
+Ardından Phase 6.

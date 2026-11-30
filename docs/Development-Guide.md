@@ -38,8 +38,8 @@ Bütün komutlar depo kökünden çalıştırılır.
 | Bütün testler | `dotnet test --solution MediaManager.slnx` |
 | Tek test projesi | `dotnet test --project tests\MediaManager.Infrastructure.Tests` |
 | Testi ada göre süzme | `dotnet test --project tests\MediaManager.Web.Tests -- --filter-method "*Health*"` |
-| Uygulamayı çalıştırma | `dotnet run --project src\MediaManager.Web` → `http://127.0.0.1:11977` |
-| Sağlık durumu | `http://127.0.0.1:11977/health` (JSON; İB 5.4'ten beri yönetici girişi gerekir) |
+| Uygulamayı çalıştırma | `dotnet run --project src\MediaManager.Web` → `https://127.0.0.1:11977` (İB 5.8'den beri yalnızca HTTPS; tarayıcı uyarısını önlemek için `Data\cert\ca.cer` bu bilgisayarda güvenilir köklere eklenebilir) |
+| Sağlık durumu | `https://127.0.0.1:11977/health` (JSON; İB 5.4'ten beri yönetici girişi gerekir) |
 | Yeni migration | `dotnet ef migrations add P<faz>_<İB>_<Ad> --project src\MediaManager.Infrastructure --startup-project src\MediaManager.Infrastructure --output-dir Persistence\Migrations` |
 
 Notlar:
@@ -48,6 +48,11 @@ Notlar:
 - Derleme uyarıları hata sayılır. Kullanılmayan `using`, kültür belirtilmeyen `ToString()`/`ToLower()` ve `StringComparison` belirtilmeyen karşılaştırmalar derlemeyi durdurur (CLAUDE.md §4).
 - **Stil:** `src\MediaManager.Web\Styles\app.scss` her build'de `wwwroot\css\app.css` olarak derlenir (AspNetCore.SassCompiler, ayar: `sasscompiler.json`). Ayrı bir araç kurulmaz. `app.css` git'e girmez; elle düzenlenmez. Renk ve font gibi marka değerleri `Styles\_tokens.scss`, tema sınıfları `Styles\theme\` altındadır. `Styles\vendor\` (Bootstrap Sass) değiştirilmez. Sass uyarısı build uyarısı, Sass hatası build hatası olarak görünür.
 - Bileşen/sayfa CSS dosyası, `<style>` bloğu ve statik `style` attribute'u yasaktır; çalışma zamanı değerleri `style="--mm-progress: 42%"` biçiminde verilir. `FrontendRulesTests` bunu denetler (CLAUDE.md §6).
+- **CSP (İB 5.8):** Sunucuda çizilen sayfalarda `style` özniteliği de kullanılmaz (CSP `style-src 'self'`).
+  - İlerleme gibi değerler tema sınıflarıyla (`.mm-fill-0` … `.mm-fill-100`) verilir.
+  - JS ile güncellenen değerler CSSOM üzerinden (`element.style.setProperty`) yazılır.
+  - `SecurityHeadersTests`, sayfalarda satır içi betik ve stil olmadığını denetler.
+- **Yerel ağdan deneme:** Development ortamında uygulama yalnızca bu bilgisayarı dinler. Telefonla denemek için `appsettings.Development.json` içine `"MediaManager": { "Network": { "ListenOnLocalNetwork": true } }` eklenir. İlk çalıştırmada Windows Güvenlik Duvarı izin ister.
 - Migration'lar uygulama başlarken otomatik uygulanır; veritabanı varsa önce `Backups\mm-premigration-*.db` yedeği alınır. Migration dosyaları elle düzenlenmez (`.editorconfig`'de üretilmiş kod olarak işaretlidir).
 - Model değişip migration eklenmezse `Model_matches_the_latest_migration` testi başarısız olur.
 

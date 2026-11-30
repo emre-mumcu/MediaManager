@@ -1,7 +1,48 @@
 # Kurulum ve İşletim
 
 > Bu belge sunucuyu kuran ve işleten kişi içindir. Kurulum paketi, Windows servisi ve güncelleme bölümleri Phase 11'de
-> eklenecek; şu an yalnızca yönetici hesabı kurtarma bölümü vardır.
+> eklenecek; şu an HTTPS sertifikası ve yönetici hesabı kurtarma bölümleri vardır.
+
+## Cihazlardan bağlanma ve sertifika
+
+Sunucuya yalnızca HTTPS ile bağlanılır: `https://<sunucu adı veya IP>:11977`. Port doluysa sunucu 12977, 13977 … sırasıyla
+boş bir porta geçer; seçilen port başlangıç logunda yazar.
+
+Sunucu ilk açılışta kendi **yerel kök sertifikasını** üretir. Bir cihaz bu sertifikaya bir kez güvendiğinde sunucuya
+uyarısız bağlanır. Sunucu sertifikası süresi dolunca, IP adresi veya bilgisayar adı değişince kendiliğinden yenilenir;
+cihazlarda yeniden işlem gerekmez.
+
+Sertifikaya güvenmeden önce tarayıcı bir uyarı gösterir. Bu uyarıyı yalnızca **kendi ev ağınızdaki** sunucu için ve
+sertifikayı aşağıdaki adımlarla ekleyene kadar geçin.
+
+### Sertifikayı indirme
+
+Cihazın tarayıcısında `https://<sunucu>:11977/certificate` adresini açın. Uyarıyı bir kez geçin; `…-ca.cer` dosyası iner.
+Sunucu bilgisayarında aynı dosya `C:\ProgramData\MediaManager\Data\cert\ca.cer` konumundadır.
+
+### Windows
+
+1. `ca.cer` dosyasına çift tıklayın → **Sertifika Yükle** → **Geçerli Kullanıcı**.
+2. **Tüm sertifikaları aşağıdaki depolama alanına yerleştir** → **Güvenilen Kök Sertifika Yetkilileri** → **Son**.
+3. Tarayıcıyı yeniden başlatın.
+
+### Android
+
+1. **Ayarlar → Güvenlik → Şifreleme ve kimlik bilgileri → Sertifika yükle → CA sertifikası** (menü adları üreticiye göre
+   değişebilir).
+2. İndirilen `ca.cer` dosyasını seçin.
+
+### iPhone ve iPad
+
+1. Safari ile `/certificate` adresini açın ve profili indirin.
+2. **Ayarlar → Genel → VPN ve Aygıt Yönetimi** altında profili yükleyin.
+3. **Ayarlar → Genel → Hakkında → Sertifika Güven Ayarları** altında MediaManager kök sertifikası için tam güveni açın.
+
+### Güvenlik notları
+
+- Kök sertifikanın özel anahtarı yalnızca sunucuda, şifreli olarak durur; indirilen dosya yalnızca açık anahtardır.
+- Sertifika yalnızca bu sunucuyu tanıtmak için kullanılır. Yine de yalnızca kendi sunucunuzun sertifikasını ekleyin.
+- Sunucu yalnızca bu bilgisayardan ve yerel ağdan gelen bağlantıları kabul eder; internetten gelen istekler reddedilir.
 
 ## Yönetici hesabı kurtarma
 

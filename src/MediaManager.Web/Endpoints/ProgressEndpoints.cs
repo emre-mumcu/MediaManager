@@ -1,4 +1,5 @@
 using MediaManager.Application.Playback;
+using MediaManager.Web.Security;
 
 namespace MediaManager.Web.Endpoints;
 
@@ -13,14 +14,12 @@ internal sealed record ProgressReport(Guid FileId, double PositionSeconds);
 /// </summary>
 internal static class ProgressEndpoints
 {
-    internal const string RequestHeaderName = "X-MM-Request";
-
     /// <summary>Makul olmayan konumlar (7 günden uzun) reddedilir; süreyi aşan konum domain'de tamamlanma sayılır.</summary>
     internal const double MaximumPositionSeconds = 7 * 24 * 3600;
 
     public static IEndpointRouteBuilder MapProgressEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapPost("/api/progress", PostAsync).AddEndpointFilter(RequireClientHeader);
+        endpoints.MapPost("/api/progress", PostAsync).RequireClientHeader();
         return endpoints;
     }
 
@@ -34,9 +33,4 @@ internal static class ProgressEndpoints
         var outcome = await progress.ReportAsync(report.FileId, TimeSpan.FromSeconds(report.PositionSeconds), cancellationToken);
         return outcome is null ? Results.NotFound() : Results.NoContent();
     }
-
-    private static ValueTask<object?> RequireClientHeader(EndpointFilterInvocationContext context, EndpointFilterDelegate next) =>
-        string.Equals(context.HttpContext.Request.Headers[RequestHeaderName], "1", StringComparison.Ordinal)
-            ? next(context)
-            : ValueTask.FromResult<object?>(Results.StatusCode(StatusCodes.Status403Forbidden));
 }

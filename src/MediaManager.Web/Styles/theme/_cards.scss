@@ -153,7 +153,9 @@ $mm-scrim: rgb(8, 10, 15);
   opacity: 1;
 }
 
-// İlerleme çubukları: doluluk çalışma zamanında style="--mm-progress: N%" ile verilir (CLAUDE.md §6).
+// İlerleme çubukları: doluluk --mm-progress ile verilir. Sunucuda çizilen çubuklar style özniteliği yerine %1'lik
+// .mm-fill-N sınıflarını kullanır; böylece CSP satır içi stile izin vermeden çalışır (İB 5.8). Oynatıcı gibi JS ile
+// güncellenen çubuklar değişkeni CSSOM üzerinden yazar (CSP bunu engellemez).
 %mm-progress-fill {
   position: relative;
   overflow: hidden;
@@ -165,6 +167,10 @@ $mm-scrim: rgb(8, 10, 15);
     content: "";
     background: var(--mm-accent);
   }
+}
+
+@for $i from 0 through 100 {
+  .mm-fill-#{$i} { --mm-progress: #{$i * 1%}; }
 }
 
 .mm-progress {

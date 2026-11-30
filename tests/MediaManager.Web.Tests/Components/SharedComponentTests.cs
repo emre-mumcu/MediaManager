@@ -17,17 +17,19 @@ namespace MediaManager.Web.Tests.Components;
 public sealed class SharedComponentTests
 {
     [Theory]
-    [InlineData(42.5, "42.5", "42")]
-    [InlineData(150, "100", "100")]
-    [InlineData(-3, "0", "0")]
-    [InlineData(double.NaN, "0", "0")]
-    public async Task Progress_bar_uses_invariant_css_value_and_clamps(double percent, string css, string ariaNow)
+    [InlineData(42.5, "42")]
+    [InlineData(61.6, "62")]
+    [InlineData(150, "100")]
+    [InlineData(-3, "0")]
+    [InlineData(double.NaN, "0")]
+    public async Task Progress_bar_uses_a_fill_class_without_inline_style_and_clamps(double percent, string expected)
     {
-        // Türkçe kültürde ondalık ayırıcı virgüldür; CSS değeri yine noktalı olmalıdır.
+        // Doluluk %1'lik tema sınıfıyla verilir; style özniteliği yok (CSP yalnızca self, İB 5.8).
         var html = await RenderAsync<ProgressBar>(new() { [nameof(ProgressBar.Percent)] = percent }, "tr-TR");
 
-        Assert.Contains($"style=\"--mm-progress: {css}%\"", html, StringComparison.Ordinal);
-        Assert.Contains($"aria-valuenow=\"{ariaNow}\"", html, StringComparison.Ordinal);
+        Assert.Contains($"mm-fill-{expected} ", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("style=", html, StringComparison.Ordinal);
+        Assert.Contains($"aria-valuenow=\"{expected}\"", html, StringComparison.Ordinal);
         Assert.Contains("role=\"progressbar\"", html, StringComparison.Ordinal);
         Assert.Contains("aria-label=\"İzlenen\"", html, StringComparison.Ordinal);
         Assert.Contains("class=\"mm-progress", html, StringComparison.Ordinal);
@@ -64,7 +66,7 @@ public sealed class SharedComponentTests
         Assert.Contains("<a class=\"mm-thumb\" href=\"items/1\">", html, StringComparison.Ordinal);
         Assert.Matches("<img src=\"api/img/1/thumb[?]v=2\" alt(=\"\")? loading=\"lazy\" decoding=\"async\"", html);
         Assert.Contains("mm-play-overlay", html, StringComparison.Ordinal);
-        Assert.Contains("--mm-progress: 61%", html, StringComparison.Ordinal);
+        Assert.Contains("mm-fill-61 ", html, StringComparison.Ordinal);
         Assert.Contains("Babam ve Oğlum", html, StringComparison.Ordinal);
         Assert.DoesNotContain("mm-offline", html, StringComparison.Ordinal);
     }

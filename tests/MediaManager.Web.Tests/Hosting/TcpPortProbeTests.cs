@@ -26,10 +26,12 @@ public sealed class TcpPortProbeTests
     }
 
     [Fact]
-    public void Loopback_only_listen_addresses_for_phases_without_authentication()
+    public void Listen_addresses_are_loopback_only_unless_the_local_network_is_enabled()
     {
-        // Risks.md S19 / ADR-0025: kimlik doğrulama gelene kadar yalnızca loopback dinlenir.
-        Assert.All(KestrelSetup.ListenAddresses(), address => Assert.True(IPAddress.IsLoopback(address)));
-        Assert.Contains(IPAddress.Loopback, KestrelSetup.ListenAddresses());
+        // ADR-0005, ADR-0025: yerel ağ kapalıyken (Development varsayılanı) yalnızca loopback; açıkken bütün arayüzler.
+        Assert.All(KestrelSetup.ListenAddresses(localNetwork: false), address => Assert.True(IPAddress.IsLoopback(address)));
+        Assert.Contains(IPAddress.Loopback, KestrelSetup.ListenAddresses(localNetwork: false));
+        Assert.Contains(IPAddress.Any, KestrelSetup.ListenAddresses(localNetwork: true));
+        Assert.DoesNotContain(KestrelSetup.ListenAddresses(localNetwork: true), IPAddress.IsLoopback);
     }
 }
