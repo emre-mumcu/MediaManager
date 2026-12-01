@@ -140,12 +140,11 @@
     }
     @if (_playable is { } playable)
     {
-        <div class="ratio ratio-16x9 bg-black rounded-4 overflow-hidden">
-            <video controls preload="metadata" src="@($"api/stream/{playable.Id}")"
-                   poster="@MediaImages.Backdrop(_item.Id, _item.BackdropVersion)"
-                   data-mm-file-id="@playable.Id"
-                   data-mm-resume="@_state.ResumePosition.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture)"></video>
-        </div>
+        @* Oynatıcı ayrı tam ekran sayfadır (İB 7.1). *@
+        <a class="btn btn-mm btn-lg rounded-pill px-4 d-inline-flex align-items-center gap-2"
+           href="@(_available.Count > 1 ? $"play/{_item.Id}?file={playable.Id}" : $"play/{_item.Id}")">
+            <i class="bi bi-play-fill" aria-hidden="true"></i>@(_state.ResumePosition > TimeSpan.Zero ? T["Item.ResumePlay"] : T["Item.Play"])
+        </a>
     }
     else
     {

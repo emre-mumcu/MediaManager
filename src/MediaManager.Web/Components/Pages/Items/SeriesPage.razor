@@ -73,7 +73,7 @@
             @if (_next is { } next)
             {
                 @* Oynatma düğmesi (İB 6.4b): yarıda kalan bölüm, yoksa izlenmemiş ilk bölüm. *@
-                <a class="btn btn-mm btn-lg rounded-pill px-4 mt-3 d-inline-flex align-items-center gap-2" href="@($"items/{next.EpisodeId}")">
+                <a class="btn btn-mm btn-lg rounded-pill px-4 mt-3 d-inline-flex align-items-center gap-2" href="@($"play/{next.EpisodeId}")">
                     <i class="bi bi-play-fill" aria-hidden="true"></i>
                     <span>@T[$"Series.Play.{next.Kind}"]</span>
                     <span class="opacity-75">@SeriesText.Code(T, next.Episode)</span>

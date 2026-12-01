@@ -1,0 +1,159 @@
+@page "/play/{Id:guid}"
+@layout PlayerLayout
+@using MediaManager.Application.Media
+@using MediaManager.Application.Playback
+@using MediaManager.Domain.Media
+@inject MediaQueries Media
+@inject PlaybackProgressService Progress
+@inject NavigationManager Navigation
+@inject IStringLocalizer<MediaText> T
+
+@* Oynatıcı (İB 7.1, P0 §7, D7): sunucu yalnızca işaretlemeyi çizer; etkileşim player.js'tedir, böylece Blazor bağlantısı oynatmayı
+   etkilemez. Kontroller JavaScript yokken de tarayıcının kendi denetimleriyle çalışır (video "controls" ile başlar, player.js kaldırır).
+   Konum ve bölüm işaretlerinin yerleri CSSOM ile yazılır (CSP: style özniteliği yok). Ses/altyazı paneli İB 7.3–7.6'da genişler. *@
+@if (_item is null || _file is null)
+{
+    return;
+}
+
+<PageTitle>@_title</PageTitle>
+
+<div class="mm-player" tabindex="-1" data-mm-player aria-label="@T["Player.Label"]">
+    <video controls preload="metadata" playsinline src="@($"api/stream/{_file.Id}")"
+           poster="@MediaImages.Backdrop(_item.Id, _item.BackdropVersion)"
+           data-mm-file-id="@_file.Id"
+           data-mm-resume="@(_resume.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture))"></video>
+
+    <div class="mm-player-top">
+        <a class="mm-icon-btn" href="@BackLink" aria-label="@T["Player.Back"]"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
+        <div class="min-w-0">
+            <h1 class="fw-bold fs-5 mb-0 text-truncate">@_title</h1>
+            @if (_subtitle is { } subtitle)
+            {
+                <div class="small text-white-50 text-truncate">@subtitle</div>
+            }
+        </div>
+    </div>
+
+    <div class="mm-player-error d-none" role="alert" data-mm-error>
+        <i class="bi bi-exclamation-triangle fs-2 d-block mb-2" aria-hidden="true"></i>@T["Player.Unsupported"]
+    </div>
+
+    <aside class="mm-player-panel d-none" id="player-panel" aria-label="@T["Player.Settings"]" data-mm-panel>
+        <h2 class="h3">@T["Player.Speed"]</h2>
+        <div role="group" aria-label="@T["Player.Speed"]">
+            @foreach (var speed in Speeds)
+            {
+                var text = speed.ToString("0.##", CultureInfo.CurrentCulture) + "×";
+                <button type="button" class="mm-option @(speed == 1 ? "selected" : null)" data-mm-speed="@speed.ToString(CultureInfo.InvariantCulture)"
+                        aria-pressed="@(speed == 1 ? "true" : "false")"><span>@text</span></button>
+            }
+        </div>
+        @if (_file.Chapters is { Count: > 0 } chapters)
+        {
+            <h2 class="h3 mt-3">@T["Player.Chapters"]</h2>
+            <div class="mm-player-chapters">
+                @for (var i = 0; i < chapters.Count; i++)
+                {
+                    var chapter = chapters[i];
+                    <button type="button" class="mm-option" data-mm-seek-to="@Seconds(chapter.Start)">
+                        <span class="text-truncate">@(chapter.Title ?? T["Player.ChapterNumber", i + 1])</span>
+                        <span class="small text-white-50 ms-2">@DisplayFormat.Duration(chapter.Start)</span>
+                    </button>
+                }
+            </div>
+        }
+    </aside>
+
+    <div class="mm-player-bottom">
+        <div class="mm-seek" role="slider" tabindex="0" aria-label="@T["Player.Position"]" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"
+             data-mm-seek>
+            <div class="buffered"></div>
+            @foreach (var chapter in _file.Chapters ?? [])
+            {
+                <div class="chapter" data-mm-chapter-at="@Seconds(chapter.Start)"></div>
+            }
+            <div class="played"></div>
+            <div class="knob"></div>
+        </div>
+        <div class="mm-player-controls">
+            <button type="button" class="mm-icon-btn primary" data-mm-action="play" aria-label="@T["Player.Play"]"
+                    data-mm-label-play="@T["Player.Play"]" data-mm-label-pause="@T["Player.Pause"]"><i class="bi bi-play-fill" aria-hidden="true"></i></button>
+            <button type="button" class="mm-icon-btn" data-mm-action="back" aria-label="@T["Player.Back10"]"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></button>
+            <button type="button" class="mm-icon-btn" data-mm-action="forward" aria-label="@T["Player.Forward10"]"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button>
+            <button type="button" class="mm-icon-btn" data-mm-action="mute" aria-label="@T["Player.Mute"]"
+                    data-mm-label-mute="@T["Player.Mute"]" data-mm-label-unmute="@T["Player.Unmute"]"><i class="bi bi-volume-up-fill" aria-hidden="true"></i></button>
+            <input type="range" class="form-range mm-volume d-none d-md-block" min="0" max="1" step="0.05" value="1" aria-label="@T["Player.Volume"]" data-mm-volume />
+            <span class="mm-time" aria-live="off"><span data-mm-current>0:00</span> / <span data-mm-duration>@DisplayFormat.Duration(_file.Duration ?? TimeSpan.Zero)</span></span>
+            <div class="ms-auto d-flex align-items-center gap-1">
+                <button type="button" class="btn btn-glass btn-sm rounded-pill" data-mm-action="panel" aria-controls="player-panel" aria-expanded="false"
+                        aria-label="@T["Player.Settings"]"><span data-mm-speed-label>1×</span></button>
+                <button type="button" class="mm-icon-btn d-none" data-mm-action="pip" aria-label="@T["Player.Pip"]"><i class="bi bi-pip" aria-hidden="true"></i></button>
+                <button type="button" class="mm-icon-btn" data-mm-action="fullscreen" aria-label="@T["Player.Fullscreen"]"
+                        data-mm-label-enter="@T["Player.Fullscreen"]" data-mm-label-exit="@T["Player.ExitFullscreen"]"><i class="bi bi-fullscreen" aria-hidden="true"></i></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private static readonly double[] Speeds = [0.5, 0.75, 1, 1.25, 1.5, 2];
+
+    private MediaDetails? _item;
+    private FileDetails? _file;
+    private TimeSpan _resume;
+    private string _title = string.Empty;
+    private string? _subtitle;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    /// <summary>Oynatılacak sürüm veya parça; yoksa ilk kullanılabilir dosya (içerik sayfasıyla aynı kural).</summary>
+    [SupplyParameterFromQuery(Name = "file")]
+    public Guid? FileId { get; set; }
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    /// <summary>Geri: içeriğin sayfası.</summary>
+    private string BackLink => $"items/{Id}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var cancellationToken = HttpContext?.RequestAborted ?? CancellationToken.None;
+        _item = await Media.GetItemAsync(Id, cancellationToken);
+        var available = _item?.Files.Where(file => file.IsAvailable).ToList() ?? [];
+        _file = available.FirstOrDefault(file => file.Id == FileId) ?? available.FirstOrDefault();
+        if (_item is null)
+        {
+            Navigation.NotFound();
+            return;
+        }
+
+        if (_file is null)
+        {
+            // Dizi, sezon veya çevrimdışı içerik: oynatılacak dosya yok, içerik sayfası durumu açıklar.
+            Navigation.NavigateTo(BackLink);
+            return;
+        }
+
+        _resume = (await Progress.GetStateAsync(Id, cancellationToken)).ResumePosition;
+        if (_item.Kind == MediaItemKind.Episode)
+        {
+            _title = SeriesText.EpisodeTitle(T, _item.Title, _item.IndexNumber, _item.IndexNumberEnd, _item.PremiereDate);
+            _subtitle = string.Join(" · ", new[]
+            {
+                _item.SeriesTitle,
+                _item.SeasonNumber is { } season ? SeriesText.Season(T, season) : null,
+                SeriesText.Episode(T, _item.IndexNumber, _item.IndexNumberEnd, _item.PremiereDate),
+            }.OfType<string>());
+        }
+        else
+        {
+            _title = _item.Title;
+            _subtitle = _item.Year?.ToString(CultureInfo.InvariantCulture);
+        }
+    }
+
+    private static string Seconds(TimeSpan time) => time.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture);
+}

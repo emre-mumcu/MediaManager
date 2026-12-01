@@ -128,7 +128,11 @@ public sealed record FileDetails(
     IReadOnlyList<StreamDetails> Streams,
     string? VersionLabel = null,
     int? PartNumber = null,
-    IReadOnlyList<ExternalSubtitleDetails>? ExternalSubtitles = null);
+    IReadOnlyList<ExternalSubtitleDetails>? ExternalSubtitles = null,
+    IReadOnlyList<ChapterDetails>? Chapters = null);
+
+/// <summary>Bölüm işareti (İB 7.1): başlangıç ve başlık (yoksa arayüz sıra numarası gösterir).</summary>
+public sealed record ChapterDetails(TimeSpan Start, string? Title);
 
 /// <summary>
 /// İçerik ayrıntısı. Ekstralarda <c>ParentId</c>/<c>ParentTitle</c> ait olunan içeriği (kullanıcı görebiliyorsa) ve
@@ -323,6 +327,7 @@ public sealed class MediaQueries(IMediaDbContext db, MediaAccess access)
         var items = await access.ItemsAsync(cancellationToken);
         var item = await items
             .Include(i => i.Files).ThenInclude(f => f.Streams)
+            .Include(i => i.Files).ThenInclude(f => f.Chapters)
             .SingleOrDefaultAsync(i => i.Id == itemId, cancellationToken);
         if (item is null)
         {
@@ -390,7 +395,8 @@ public sealed class MediaQueries(IMediaDbContext db, MediaAccess access)
                 subtitles[f.Id]
                     .OrderBy(s => s.RelativePath, StringComparer.OrdinalIgnoreCase)
                     .Select(s => new ExternalSubtitleDetails(s.RelativePath, s.Format, s.Language, s.IsForced, s.IsDefault, s.IsHearingImpaired))
-                    .ToList()))
+                    .ToList(),
+                f.Chapters.OrderBy(c => c.StartTicks).Select(c => new ChapterDetails(c.Start, c.Title)).ToList()))
             .ToList();
 
         return new MediaDetails(

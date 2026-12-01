@@ -36,6 +36,21 @@ public sealed class FfprobeOutputParserTests
     }
 
     [Fact]
+    public void Chapters_are_parsed_with_titles_and_bad_entries_are_skipped()
+    {
+        var result = FfprobeOutputParser.Parse("""
+            { "streams": [], "chapters": [
+                { "id": 0, "start_time": "0.000000", "tags": { "title": "Açılış" } },
+                { "id": 1, "start_time": "312.5" },
+                { "id": 2, "start_time": "-1" },
+                { "id": 3 } ] }
+            """);
+
+        Assert.Equal([(TimeSpan.Zero, "Açılış"), (TimeSpan.FromSeconds(312.5), null)], result.Chapters!.Select(c => (c.Start, c.Title)));
+        Assert.Null(FfprobeOutputParser.Parse("""{ "streams": [], "chapters": [] }""").Chapters);
+    }
+
+    [Fact]
     public void Missing_or_irrelevant_container_tags_give_no_metadata() =>
         Assert.Null(FfprobeOutputParser.Parse("""{ "streams": [], "format": { "tags": { "encoder": "Lavf" } } }""").Tags);
 

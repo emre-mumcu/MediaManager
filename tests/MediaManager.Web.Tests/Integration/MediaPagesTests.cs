@@ -140,8 +140,11 @@ public sealed class MediaPagesTests
         var (itemId, fileId) = await SeedAsync(factory, media.Path, "Tatil (2024).mp4", bytes.Length, SourceStatus.Online);
 
         var page = await client.GetStringAsync($"/items/{itemId}", Ct);
-        Assert.Contains($"src=\"api/stream/{fileId}\"", page, StringComparison.Ordinal);
-        Assert.DoesNotContain(media.Path, page, StringComparison.OrdinalIgnoreCase); // mutlak yol istemciye gitmez
+        Assert.Contains($"href=\"play/{itemId}\"", page, StringComparison.Ordinal);
+        var player = await client.GetStringAsync($"/play/{itemId}", Ct);
+        Assert.Contains($"src=\"api/stream/{fileId}\"", player, StringComparison.Ordinal);
+        Assert.Contains("data-mm-player", player, StringComparison.Ordinal);
+        Assert.DoesNotContain(media.Path, page + player, StringComparison.OrdinalIgnoreCase); // mutlak yol istemciye gitmez
 
         var full = await client.GetAsync($"/api/stream/{fileId}", Ct);
         Assert.Equal(HttpStatusCode.OK, full.StatusCode);
@@ -259,7 +262,7 @@ public sealed class MediaPagesTests
         }
 
         var page = await client.GetStringAsync($"/items/{itemId}", Ct);
-        Assert.Contains($"src=\"api/stream/{mainFile}\"", page, StringComparison.Ordinal);
+        Assert.Contains($"href=\"play/{itemId}?file={mainFile}\"", page, StringComparison.Ordinal);
         Assert.Contains($"href=\"items/{itemId}?file={fourK}\"", page, StringComparison.Ordinal);
         Assert.Contains(">Ana sürüm</a>", page, StringComparison.Ordinal);
         Assert.Contains("Harici altyazılar", page, StringComparison.Ordinal);
@@ -268,7 +271,8 @@ public sealed class MediaPagesTests
         Assert.Contains($"href=\"items/{trailerId}\"", page, StringComparison.Ordinal);
 
         var chosen = await client.GetStringAsync($"/items/{itemId}?file={fourK}", Ct);
-        Assert.Contains($"src=\"api/stream/{fourK}\"", chosen, StringComparison.Ordinal);
+        Assert.Contains($"href=\"play/{itemId}?file={fourK}\"", chosen, StringComparison.Ordinal);
+        Assert.Contains($"src=\"api/stream/{fourK}\"", await client.GetStringAsync($"/play/{itemId}?file={fourK}", Ct), StringComparison.Ordinal);
 
         var extraPage = await client.GetStringAsync($"/items/{trailerId}", Ct);
         Assert.Contains($"href=\"items/{itemId}\"", extraPage, StringComparison.Ordinal);

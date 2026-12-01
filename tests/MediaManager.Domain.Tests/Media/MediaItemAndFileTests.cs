@@ -118,4 +118,21 @@ public sealed class MediaItemAndFileTests
         Assert.Equal(MediaFile.MaxProbeErrorLength, file.ProbeError!.Length);
         Assert.Equal(Now, file.ProbedAt);
     }
+
+    [Fact]
+    public void Probe_replaces_chapters_in_start_order_with_a_limit()
+    {
+        var file = new Movie(LibraryId, "Film", 2010, Now).AddFile(Guid.CreateVersion7(), "Film.mkv", 1, Now);
+        file.RecordProbe("matroska,webm", TimeSpan.FromHours(2), null, [], Now, chapters:
+            [new Chapter(TimeSpan.FromMinutes(10), " İkinci "), new Chapter(TimeSpan.FromSeconds(-5), "  "), new Chapter(TimeSpan.FromMinutes(5), new string('x', 300))]);
+
+        Assert.Equal([TimeSpan.Zero, TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(10)], file.Chapters.Select(c => c.Start));
+        Assert.Equal([null, Chapter.MaxTitleLength, 6], file.Chapters.Select(c => c.Title?.Length));
+
+        file.RecordProbe("matroska,webm", TimeSpan.FromHours(2), null, [], Now,
+            chapters: Enumerable.Range(0, MediaFile.MaxChapters + 10).Select(i => new Chapter(TimeSpan.FromSeconds(i), null)));
+        Assert.Equal(MediaFile.MaxChapters, file.Chapters.Count);
+        file.RecordProbe("matroska,webm", TimeSpan.FromHours(2), null, [], Now);
+        Assert.Empty(file.Chapters);
+    }
 }

@@ -12,7 +12,7 @@ Uygulama tamamen çevrimdışıdır: hiçbir bilgi veya görsel internetten alı
 Her tarama (elle, zamanlanmış veya klasör değişikliğiyle) şu zinciri kuyruğa alır:
 
 1. **Tarama:** yeni, değişmiş, taşınmış ve kayıp dosyalar bulunur ([Media-Naming.md](Media-Naming.md#tarama-nasıl-çalışır)).
-2. **Probe:** yeni ve değişmiş dosyaların süresi, kapsayıcısı ve akışları (video, ses, altyazı, HDR biçimi) FFmpeg'in `ffprobe`
+2. **Probe:** yeni ve değişmiş dosyaların süresi, kapsayıcısı, akışları (video, ses, altyazı, HDR biçimi) ve bölüm işaretleri (chapter) FFmpeg'in `ffprobe`
    aracıyla okunur. Değişmemiş dosyalar yeniden okunmaz.
 3. **Yerel metadata:** NFO, gömülü etiketler ve dosya adı birleştirilir (aşağıda).
 4. **Görseller:** poster, arka plan ve küçük görsel üretilir (aşağıda).

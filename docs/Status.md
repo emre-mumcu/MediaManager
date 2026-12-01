@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-30
 **Güncel faz:** Phase 6 — Media Management
-**Güncel adım:** Phase 7 (oynatma), İB 7.1
+**Güncel adım:** İB 7.2 (istemci profili, oynatma kararı)
 
 ---
 
@@ -19,7 +19,7 @@
 | Phase 4 — UI Foundation | ✔ Tamamlandı (2026-11-29); kabul maddeleri 5 (375 px) ve 6 (Lighthouse) kullanıcı kontrolünde |
 | Phase 5 — Identity & Security | ✔ Otomatik kriterler tamamlandı (2026-11-30); kriter 3 ve 9 telefonla kullanıcı testinde |
 | Phase 6 — Media Management | ✔ Tamamlandı (2026-12-01); kişi fotoğrafları ertelendi |
-| Phase 7 — Playback | Başlamadı |
+| Phase 7 — Playback | Devam ediyor: 7.1 tamamlandı |
 | Phase 8 — Photo Gallery | Başlamadı |
 | Phase 9 — Advanced Features | Başlamadı |
 | Phase 10 — Administration | Başlamadı |
@@ -189,7 +189,7 @@ Yok.
 | 9 | Sentetik medya ≥ 5 profil; FFmpeg yoksa atlanır | ✔ | `SyntheticMediaTests` (5 profil + bozuk dosya + 150 sn video) |
 | 10 | Log maskeleme (S14) | ✔ | `SensitivePropertyMaskerTests` |
 
-**Karar (2026-11-29):** Phase 2 kabul edildi; 7b "ortam koşulu" olarak not edildi. **Açık eylem (kullanıcı):** NVIDIA sürücüsünü ≥ 610.00'a güncellemek (en geç Phase 7'den önce).
+**Karar (2026-11-29):** Phase 2 kabul edildi; 7b "ortam koşulu" olarak not edildi. **Açık eylem (kullanıcı):** NVIDIA sürücüsünü ≥ 610.00'a güncellemek — yapıldı (621.47, 2026-12-01).
 
 ---
 
@@ -810,7 +810,7 @@ Yok.
 | 6.6b | Elle kare seçimi, görsel yükleme, otomatiğe dönüş (kişi fotoğrafları kullanıcı kararıyla ertelendi) | ✔ (b5399cd) |
 | 6.7 | Eşleşmemiş içerik sayfası; içerik derecelendirmesi düzenleme | ✔ (c95f8c2) |
 | 6.8 | `Media-Naming.md` (tarayıcı bölümü), `Media-Processing.md`, hedef ölçek seed aracı | ✔ (724f799) |
-| 6.9 | Kütüphane sayfası sayfalama (60 öğe), MediaFile (MediaItemId, State) indeksi — ölçek ölçümünden doğdu (kullanıcı onayı) | ✔ |
+| 6.9 | Kütüphane sayfası sayfalama (60 öğe), MediaFile (MediaItemId, State) indeksi — ölçek ölçümünden doğdu (kullanıcı onayı) | ✔ (a6186d2) |
 
 ### İB 6.2 notları
 
@@ -1231,9 +1231,34 @@ Yok.
 - **Ölçüm sonrası (63.000 öğe, en kötü / 5):** film 1. sayfa 19 ms, son sayfa 46 ms, türe göre 21 ms, dizi kütüphanesi 1. sayfa 163 ms, filtreler 172 ms, dizi ayrıntısı 2 ms (önce 221 ms). Hepsi Risks §2.1 hedefinin (300 ms) altında; HTTP üzerinden p95 ölçümü Phase 11'de.
 - **Atlanan:** tarayıcı doğrulaması (standart Bootstrap sayfalama; web testi kapsıyor).
 - Test sonucu: 1229 test; 1227 başarılı, 2 atlandı; 0 uyarı.
+
+## Phase 7 — Playback
+
+**Önkoşul (2026-12-01, kullanıcı):** NVIDIA sürücüsü güncellendi (621.47, RTX 5070 Laptop).
+
+| İB | İçerik | Durum |
+|---|---|---|
+| 7.1 | Oynatıcı arayüzü: özel kontroller, klavye, tam ekran, PiP, hız, bölüm işaretleri, gizlenen kontroller | ✔ |
+| 7.2 | İstemci profili + oynatma kararı + gerekçe kaydı | ☐ |
+| 7.3 | Altyazılar (WebVTT, harici, zaman kaydırma) | ☐ |
+| 7.4 | HLS oturumları, DirectStream, hls.js | ☐ |
+| 7.5 | Transcoding (libx264 / NVENC) | ☐ |
+| 7.6 | Ses parçası değiştirme | ☐ |
+| 7.7 | Otomatik sonraki bölüm, intro/outro atlama | ☐ |
+| 7.8 | Aktif yayınlar, `docs/Transcoding.md` | ☐ |
+
+### İB 7.1 notları
+
+- `/play/{id}?file=` tam ekran sayfa (`PlayerLayout`), `player.js`; içerik sayfasındaki gömülü video yerini "Oynat / Devam et" düğmesine bıraktı. Ana sayfa "Devam Et" ve dizi oynat düğmeleri doğrudan oynatıcıya gider.
+- Bölüm işaretleri: `Chapter` (Database-Design'daki tasarım), ffprobe `-show_chapters`, migration `P7_1_Chapters`. En fazla 500 işaret, başlık 200 karakter. Türkçe arayüzde "Sahneler" (Bölüm = dizi bölümü).
+- **Bilinen sınır:** mevcut dosyaların bölüm işaretleri dosya değişince (yeniden analiz) gelir; toplu yeniden analiz komutu yok (düşük etki, atlandı).
+- Tarayıcının oynatamadığı biçimde (MKV/HEVC vb.) anlaşılır hata gösterilir; dönüştürme İB 7.2–7.5.
+- **Tarayıcı doğrulaması (Edge, gerçek uygulama, 2:30 H.264 + 3 bölüm):** özel kontroller açıldı, işaretler %0 / %26,7 / %60, liste "Açılış 0:00 | Orta 0:40 | Final 1:30"; → +10 sn, Space oynat/duraklat (etiket değişir), M sessiz (hatırlanır), bölüme tıklama 1:30, hız 1,5×, Esc paneli kapatır, oynatırken 3 sn sonra kontroller gizlenir (opacity 0) ve fare hareketiyle döner. Tek 404 `favicon.ico` (tarayıcının kendi isteği, oynatıcıyla ilgisiz).
+- **Testler:** ayrıştırıcı (+1), domain (+1), oynatıcı sayfası ve erişim (MediaPages, AccessControl, ProgressApi güncellendi).
+- Test sonucu: 1231 test; 1229 başarılı, 2 atlandı; 0 uyarı (ilk tam çalıştırmada eski ProgressApi beklentisi düzeltildi, sınıf yeniden çalıştırıldı).
 ## Sıradaki adım
 
-Phase 7 — Playback, İB 7.1: oynatıcı arayüzü (Roadmap). Önkoşul: NVIDIA sürücüsü ≥ 610.00 (kullanıcı eylemi, Phase 2 notu).
+İB 7.2: istemci profili (tarayıcı yetenek ölçümü), `PlaybackDecisionService`, gerekçe kaydı.
 
 Phase 5 için kullanıcı testleri:
 - Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.

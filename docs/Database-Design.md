@@ -40,6 +40,7 @@ Tablolar ilgili fazda, yalnızca o fazın kullandığı sütunlarla eklenir (Roa
 | `P6_6_Artwork` | Artwork: SourceRelativePath, SourceModifiedAt | Yerel görsel değişikliği tespiti (İB 6.6a) |
 | `P6_7_Unmatched` | — | Kısmi indeks `IX_MediaItem_Unmatched` (IsUnmatched = 1), eşleşmemiş içerik sayfası (İB 6.7) |
 | `P6_9_FileItemStateIndex` | — | `IX_MediaFile_MediaItemId` yerine `IX_MediaFile_MediaItemId_State` (İB 6.9 ölçek düzeltmesi) |
+| `P7_1_Chapters` | Chapter | Bölüm işaretleri (İB 7.1); ffprobe `-show_chapters` |
 
 ## 2. İlişki diyagramı (özet)
 

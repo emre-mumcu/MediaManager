@@ -73,7 +73,7 @@ public sealed class MediaProbeService(
                 {
                     try
                     {
-                        file.RecordProbe(result.Container, result.Duration, result.Bitrate, result.Streams, now, result.Tags);
+                        file.RecordProbe(result.Container, result.Duration, result.Bitrate, result.Streams, now, result.Tags, result.Chapters);
                     }
                     catch (DomainException exception)
                     {

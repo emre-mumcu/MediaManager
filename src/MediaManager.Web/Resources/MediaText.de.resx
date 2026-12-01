@@ -681,4 +681,64 @@
   <data name="Unmatched.Marked" xml:space="preserve">
     <value>Eintrag als zugeordnet markiert.</value>
   </data>
+  <data name="Item.Play" xml:space="preserve">
+    <value>Abspielen</value>
+  </data>
+  <data name="Item.ResumePlay" xml:space="preserve">
+    <value>Fortsetzen</value>
+  </data>
+  <data name="Player.Label" xml:space="preserve">
+    <value>Player</value>
+  </data>
+  <data name="Player.Back" xml:space="preserve">
+    <value>Zurück</value>
+  </data>
+  <data name="Player.Play" xml:space="preserve">
+    <value>Abspielen</value>
+  </data>
+  <data name="Player.Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="Player.Back10" xml:space="preserve">
+    <value>10 Sekunden zurück</value>
+  </data>
+  <data name="Player.Forward10" xml:space="preserve">
+    <value>10 Sekunden vor</value>
+  </data>
+  <data name="Player.Mute" xml:space="preserve">
+    <value>Stumm</value>
+  </data>
+  <data name="Player.Unmute" xml:space="preserve">
+    <value>Ton an</value>
+  </data>
+  <data name="Player.Volume" xml:space="preserve">
+    <value>Lautstärke</value>
+  </data>
+  <data name="Player.Position" xml:space="preserve">
+    <value>Wiedergabeposition</value>
+  </data>
+  <data name="Player.Settings" xml:space="preserve">
+    <value>Wiedergabeeinstellungen</value>
+  </data>
+  <data name="Player.Speed" xml:space="preserve">
+    <value>Geschwindigkeit</value>
+  </data>
+  <data name="Player.Chapters" xml:space="preserve">
+    <value>Kapitel</value>
+  </data>
+  <data name="Player.ChapterNumber" xml:space="preserve">
+    <value>Kapitel {0}</value>
+  </data>
+  <data name="Player.Pip" xml:space="preserve">
+    <value>Bild im Bild</value>
+  </data>
+  <data name="Player.Fullscreen" xml:space="preserve">
+    <value>Vollbild</value>
+  </data>
+  <data name="Player.ExitFullscreen" xml:space="preserve">
+    <value>Vollbild beenden</value>
+  </data>
+  <data name="Player.Unsupported" xml:space="preserve">
+    <value>Diese Datei kann im Browser nicht direkt abgespielt werden. Wiedergabe mit Umwandlung folgt in einer späteren Version.</value>
+  </data>
 </root>

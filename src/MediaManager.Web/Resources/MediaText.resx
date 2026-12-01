@@ -681,4 +681,64 @@
   <data name="Unmatched.Marked" xml:space="preserve">
     <value>İçerik eşleşmiş olarak işaretlendi.</value>
   </data>
+  <data name="Item.Play" xml:space="preserve">
+    <value>Oynat</value>
+  </data>
+  <data name="Item.ResumePlay" xml:space="preserve">
+    <value>Devam et</value>
+  </data>
+  <data name="Player.Label" xml:space="preserve">
+    <value>Oynatıcı</value>
+  </data>
+  <data name="Player.Back" xml:space="preserve">
+    <value>Geri</value>
+  </data>
+  <data name="Player.Play" xml:space="preserve">
+    <value>Oynat</value>
+  </data>
+  <data name="Player.Pause" xml:space="preserve">
+    <value>Duraklat</value>
+  </data>
+  <data name="Player.Back10" xml:space="preserve">
+    <value>10 saniye geri</value>
+  </data>
+  <data name="Player.Forward10" xml:space="preserve">
+    <value>10 saniye ileri</value>
+  </data>
+  <data name="Player.Mute" xml:space="preserve">
+    <value>Sesi kapat</value>
+  </data>
+  <data name="Player.Unmute" xml:space="preserve">
+    <value>Sesi aç</value>
+  </data>
+  <data name="Player.Volume" xml:space="preserve">
+    <value>Ses düzeyi</value>
+  </data>
+  <data name="Player.Position" xml:space="preserve">
+    <value>Oynatma konumu</value>
+  </data>
+  <data name="Player.Settings" xml:space="preserve">
+    <value>Oynatma ayarları</value>
+  </data>
+  <data name="Player.Speed" xml:space="preserve">
+    <value>Hız</value>
+  </data>
+  <data name="Player.Chapters" xml:space="preserve">
+    <value>Sahneler</value>
+  </data>
+  <data name="Player.ChapterNumber" xml:space="preserve">
+    <value>{0}. sahne</value>
+  </data>
+  <data name="Player.Pip" xml:space="preserve">
+    <value>Resim içinde resim</value>
+  </data>
+  <data name="Player.Fullscreen" xml:space="preserve">
+    <value>Tam ekran</value>
+  </data>
+  <data name="Player.ExitFullscreen" xml:space="preserve">
+    <value>Tam ekrandan çık</value>
+  </data>
+  <data name="Player.Unsupported" xml:space="preserve">
+    <value>Bu dosya tarayıcıda doğrudan oynatılamıyor. Dönüştürerek oynatma sonraki sürümde gelecek.</value>
+  </data>
 </root>

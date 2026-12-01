@@ -15,7 +15,7 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261201192315_P6_9_FileItemStateIndex";
+    public override string LastMigrationId => "20261201193444_P7_1_Chapters";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -340,6 +340,28 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("MediaLibrary");
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Media.Chapter", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("MediaFileId")
+                    .HasColumnType("TEXT");
+
+                b.Property<long>("StartTicks")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Title")
+                    .HasMaxLength(200)
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("MediaFileId", "StartTicks");
+
+                b.ToTable("Chapter");
             });
 
         modelBuilder.Entity("MediaManager.Domain.Media.ContentRating", b =>
@@ -1540,6 +1562,15 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.SetNull);
             });
 
+        modelBuilder.Entity("MediaManager.Domain.Media.Chapter", b =>
+            {
+                b.HasOne("MediaManager.Domain.Media.MediaFile", null)
+                    .WithMany("Chapters")
+                    .HasForeignKey("MediaFileId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("MediaManager.Domain.Media.ExternalSubtitle", b =>
             {
                 b.HasOne("MediaManager.Domain.Media.MediaFile", null)
@@ -1773,6 +1804,8 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("MediaManager.Domain.Media.MediaFile", b =>
             {
+                b.Navigation("Chapters");
+
                 b.Navigation("Streams");
             });
 

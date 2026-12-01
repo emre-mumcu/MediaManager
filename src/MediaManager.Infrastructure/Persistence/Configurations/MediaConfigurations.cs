@@ -179,6 +179,25 @@ internal sealed class MediaFileConfiguration : IEntityTypeConfiguration<MediaFil
             .HasForeignKey(stream => stream.MediaFileId)
             .OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(file => file.Streams).HasField("_streams").UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        builder.HasMany(file => file.Chapters)
+            .WithOne()
+            .HasForeignKey(chapter => chapter.MediaFileId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(file => file.Chapters).HasField("_chapters").UsePropertyAccessMode(PropertyAccessMode.Field);
+    }
+}
+
+internal sealed class ChapterConfiguration : IEntityTypeConfiguration<Chapter>
+{
+    public void Configure(EntityTypeBuilder<Chapter> builder)
+    {
+        builder.ToTable("Chapter");
+        builder.HasKey(chapter => chapter.Id);
+        builder.Property(chapter => chapter.Id).ValueGeneratedNever();
+        builder.Property(chapter => chapter.Title).HasMaxLength(Chapter.MaxTitleLength);
+        builder.Ignore(chapter => chapter.Start);
+        builder.HasIndex(chapter => new { chapter.MediaFileId, chapter.StartTicks });
     }
 }
 

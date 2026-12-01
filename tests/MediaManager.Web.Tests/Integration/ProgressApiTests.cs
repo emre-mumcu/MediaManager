@@ -59,14 +59,14 @@ public sealed class ProgressApiTests
         Assert.Equal(HttpStatusCode.NoContent, (await PostAsync(client, fileId, 120)).StatusCode);
         Assert.DoesNotContain("Devam Et", await client.GetStringAsync("/", Ct), StringComparison.Ordinal);
 
-        // %30: Devam Et'te görünür; detay sayfası kaldığı yeri oynatıcıya verir.
+        // %30: Devam Et'te görünür; oynatıcı sayfası kaldığı yerden başlar.
         await PostAsync(client, fileId, 1800);
         var home = await client.GetStringAsync("/", Ct);
         Assert.Contains("Devam Et", home, StringComparison.Ordinal);
         Assert.Contains($"href=\"items/{itemId}\"", home, StringComparison.Ordinal);
         Assert.Contains("mm-fill-30 ", home, StringComparison.Ordinal);
         var item = await client.GetStringAsync($"/items/{itemId}", Ct);
-        Assert.Contains("data-mm-resume=\"1800\"", item, StringComparison.Ordinal);
+        Assert.Contains("data-mm-resume=\"1800\"", await client.GetStringAsync($"/play/{itemId}", Ct), StringComparison.Ordinal);
         Assert.Contains("Kaldığın yer: 30:00", item, StringComparison.Ordinal);
 
         // %92: izlendi; Devam Et'ten çıkar, kaldığı yer sıfırlanır.
@@ -74,7 +74,7 @@ public sealed class ProgressApiTests
         Assert.DoesNotContain("Devam Et", await client.GetStringAsync("/", Ct), StringComparison.Ordinal);
         var played = await client.GetStringAsync($"/items/{itemId}", Ct);
         Assert.Contains("İzlendi", played, StringComparison.Ordinal);
-        Assert.Contains("data-mm-resume=\"0\"", played, StringComparison.Ordinal);
+        Assert.Contains("data-mm-resume=\"0\"", await client.GetStringAsync($"/play/{itemId}", Ct), StringComparison.Ordinal);
     }
 
     [Fact]

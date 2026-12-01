@@ -50,6 +50,7 @@ public sealed partial class AccessControlTests
         "/items/{Id:guid}/edit",
         "/libraries/{Id:guid}",
         "/people/{Id:guid}",
+        "/play/{Id:guid}",
         "/series/{Id:guid}",
         "/api/img/{itemId:guid}/preview",
         "/api/img/{itemId:guid}/{type}",
@@ -156,6 +157,7 @@ public sealed partial class AccessControlTests
         foreach (var userId in new Guid?[] { null, granted })
         {
             Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, $"/items/{seed.ItemId}", userId)).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, $"/play/{seed.ItemId}", userId)).StatusCode);
             Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, $"/libraries/{seed.LibraryId}", userId)).StatusCode);
             Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, $"/api/stream/{seed.FileId}", userId)).StatusCode);
             Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, $"/api/img/{seed.ItemId}/poster", userId)).StatusCode);
@@ -163,6 +165,7 @@ public sealed partial class AccessControlTests
 
         // Erişimi olmayan kullanıcı: içerik "yok"tur (404), menüde ve ana sayfada görünmez.
         Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, $"/items/{seed.ItemId}", outsider)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, $"/play/{seed.ItemId}", outsider)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, $"/libraries/{seed.LibraryId}", outsider)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, $"/api/stream/{seed.FileId}", outsider)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, $"/api/img/{seed.ItemId}/poster", outsider)).StatusCode);

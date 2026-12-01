@@ -23,7 +23,7 @@ internal sealed class FfprobeClient(FfmpegEnvironment environment, ProcessRunner
 
         var result = await runner.RunAsync(
             status.Paths!.Ffprobe,
-            ["-v", "error", "-print_format", "json", "-show_format", "-show_streams", fullPath],
+            ["-v", "error", "-print_format", "json", "-show_format", "-show_streams", "-show_chapters", fullPath],
             Timeout,
             cancellationToken);
 

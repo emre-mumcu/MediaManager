@@ -5,7 +5,7 @@ using MediaManager.Domain.Media;
 
 namespace MediaManager.Infrastructure.FFmpeg;
 
-/// <summary><c>ffprobe -print_format json -show_format -show_streams</c> çıktısını çözümler.</summary>
+/// <summary><c>ffprobe -print_format json -show_format -show_streams -show_chapters</c> çıktısını çözümler.</summary>
 internal static class FfprobeOutputParser
 {
     /// <summary>Görüntü tabanlı altyazı codec'leri: tarayıcıda yalnızca videoya gömülerek gösterilebilir (P0 §7).</summary>
@@ -35,7 +35,16 @@ internal static class FfprobeOutputParser
             tags = Tags(format);
         }
 
-        return new ProbeResult(null, container, duration, bitrate, streams, tags);
+        var chapters = root.TryGetProperty("chapters", out var chapterArray) && chapterArray.ValueKind == JsonValueKind.Array
+            ? chapterArray.EnumerateArray()
+                .Select(chapter => Double(chapter, "start_time") is { } start && start >= 0
+                    ? new Chapter(TimeSpan.FromSeconds(start), chapter.TryGetProperty("tags", out var chapterTags) ? String(chapterTags, "title") : null)
+                    : null)
+                .OfType<Chapter>()
+                .ToList()
+            : [];
+
+        return new ProbeResult(null, container, duration, bitrate, streams, tags, chapters.Count == 0 ? null : chapters);
     }
 
     /// <summary>

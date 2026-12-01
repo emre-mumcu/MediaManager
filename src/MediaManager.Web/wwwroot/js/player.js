@@ -1,0 +1,314 @@
+// Video oynatıcı (İB 7.1, P0 §7, D7): özel kontroller, klavye kısayolları, tam ekran, resim içinde resim, hız, bölümler ve
+// hareketsizlikte gizlenen kontroller. İlerleme bildirimi (heartbeat) player-progress.js'tedir.
+// JavaScript yoksa video tarayıcının kendi denetimleriyle oynar; bu dosya onları kaldırıp özel kontrolleri açar (.mm-enhanced).
+// CSP style-src 'self': konumlar CSSOM ile (style.setProperty) yazılır.
+const idleDelayMs = 3000;
+const seekStepSeconds = 10;
+const volumeStep = 0.05;
+const storage = { volume: 'mm-player-volume', muted: 'mm-player-muted' };
+const bound = new WeakSet();
+
+function clock(seconds) {
+    if (!Number.isFinite(seconds) || seconds < 0) {
+        seconds = 0;
+    }
+
+    const total = Math.floor(seconds);
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = String(total % 60).padStart(2, '0');
+    return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+}
+
+function percent(value, total) {
+    return total > 0 ? `${Math.min(100, Math.max(0, (value / total) * 100))}%` : '0%';
+}
+
+function bind(player) {
+    if (bound.has(player)) {
+        return;
+    }
+
+    bound.add(player);
+    const video = player.querySelector('video');
+    const seek = player.querySelector('[data-mm-seek]');
+    const panel = player.querySelector('[data-mm-panel]');
+    const volume = player.querySelector('[data-mm-volume]');
+    const current = player.querySelector('[data-mm-current]');
+    const duration = player.querySelector('[data-mm-duration]');
+    const speedLabel = player.querySelector('[data-mm-speed-label]');
+    const errorBox = player.querySelector('[data-mm-error]');
+    const button = action => player.querySelector(`[data-mm-action="${action}"]`);
+    const icon = (action, name) => {
+        const element = button(action)?.querySelector('i');
+        if (element) {
+            element.className = `bi ${name}`;
+        }
+    };
+    const label = (action, text) => button(action)?.setAttribute('aria-label', text);
+
+    video.controls = false;
+    player.classList.add('mm-enhanced');
+
+    // Ses düzeyi tarayıcıda hatırlanır.
+    const savedVolume = Number.parseFloat(localStorage.getItem(storage.volume) ?? '');
+    if (Number.isFinite(savedVolume)) {
+        video.volume = Math.min(1, Math.max(0, savedVolume));
+    }
+    video.muted = localStorage.getItem(storage.muted) === '1';
+
+    const duration_ = () => (Number.isFinite(video.duration) ? video.duration : 0);
+
+    function seekTo(seconds) {
+        if (duration_() > 0) {
+            video.currentTime = Math.min(duration_(), Math.max(0, seconds));
+        }
+    }
+
+    function renderTime() {
+        const total = duration_();
+        seek.style.setProperty('--mm-progress', percent(video.currentTime, total));
+        seek.setAttribute('aria-valuemax', String(Math.floor(total)));
+        seek.setAttribute('aria-valuenow', String(Math.floor(video.currentTime)));
+        seek.setAttribute('aria-valuetext', `${clock(video.currentTime)} / ${clock(total)}`);
+        current.textContent = clock(video.currentTime);
+    }
+
+    function renderBuffered() {
+        const ranges = video.buffered;
+        const end = ranges.length > 0 ? ranges.end(ranges.length - 1) : 0;
+        seek.style.setProperty('--mm-buffered', percent(end, duration_()));
+    }
+
+    function renderDuration() {
+        duration.textContent = clock(duration_());
+        player.querySelectorAll('[data-mm-chapter-at]').forEach(marker =>
+            marker.style.setProperty('--mm-chapter', percent(Number.parseFloat(marker.dataset.mmChapterAt), duration_())));
+        renderTime();
+    }
+
+    function renderPlay() {
+        icon('play', video.paused ? 'bi-play-fill' : 'bi-pause-fill');
+        label('play', video.paused ? button('play').dataset.mmLabelPlay : button('play').dataset.mmLabelPause);
+        player.classList.toggle('mm-paused', video.paused);
+        wake();
+    }
+
+    function renderVolume() {
+        const silent = video.muted || video.volume === 0;
+        icon('mute', silent ? 'bi-volume-mute-fill' : video.volume < 0.5 ? 'bi-volume-down-fill' : 'bi-volume-up-fill');
+        label('mute', silent ? button('mute').dataset.mmLabelUnmute : button('mute').dataset.mmLabelMute);
+        volume.value = String(video.muted ? 0 : video.volume);
+        localStorage.setItem(storage.volume, String(video.volume));
+        localStorage.setItem(storage.muted, video.muted ? '1' : '0');
+    }
+
+    function renderFullscreen() {
+        const active = document.fullscreenElement === player;
+        icon('fullscreen', active ? 'bi-fullscreen-exit' : 'bi-fullscreen');
+        label('fullscreen', active ? button('fullscreen').dataset.mmLabelExit : button('fullscreen').dataset.mmLabelEnter);
+    }
+
+    function togglePlay() {
+        if (video.paused) {
+            video.play().catch(() => { /* Desteklenmeyen biçim "error" olayında gösterilir. */ });
+        } else {
+            video.pause();
+        }
+    }
+
+    function setVolume(value) {
+        video.volume = Math.min(1, Math.max(0, value));
+        video.muted = video.volume === 0;
+    }
+
+    function toggleFullscreen() {
+        if (document.fullscreenElement) {
+            document.exitFullscreen().catch(() => { });
+        } else {
+            player.requestFullscreen?.().catch(() => { });
+        }
+    }
+
+    function togglePanel(open) {
+        const show = open ?? panel.classList.contains('d-none');
+        panel.classList.toggle('d-none', !show);
+        button('panel').setAttribute('aria-expanded', show ? 'true' : 'false');
+        if (show) {
+            panel.querySelector('.selected, button')?.focus();
+        }
+    }
+
+    function setSpeed(rate) {
+        video.playbackRate = rate;
+        panel.querySelectorAll('[data-mm-speed]').forEach(option => {
+            const selected = Number.parseFloat(option.dataset.mmSpeed) === rate;
+            option.classList.toggle('selected', selected);
+            option.setAttribute('aria-pressed', selected ? 'true' : 'false');
+        });
+        speedLabel.textContent = `${rate.toLocaleString(document.documentElement.lang || undefined)}×`;
+    }
+
+    // Kontroller hareketsizlikte gizlenir; duraklatılmışken veya panel açıkken görünür kalır.
+    let idleTimer = 0;
+    function wake() {
+        player.classList.remove('mm-idle');
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => {
+            if (!video.paused && panel.classList.contains('d-none')) {
+                player.classList.add('mm-idle');
+            }
+        }, idleDelayMs);
+    }
+
+    // Konum çubuğu: işaretçiyle sürükleme.
+    function seekFromPointer(event) {
+        const rect = seek.getBoundingClientRect();
+        seekTo(((event.clientX - rect.left) / rect.width) * duration_());
+    }
+
+    seek.addEventListener('pointerdown', event => {
+        seek.setPointerCapture(event.pointerId);
+        seekFromPointer(event);
+    });
+    seek.addEventListener('pointermove', event => {
+        if (seek.hasPointerCapture(event.pointerId)) {
+            seekFromPointer(event);
+        }
+    });
+    seek.addEventListener('keydown', event => {
+        if (event.key === 'Home' || event.key === 'End') {
+            event.preventDefault();
+            seekTo(event.key === 'Home' ? 0 : duration_());
+        }
+    });
+
+    player.addEventListener('click', event => {
+        const target = event.target.closest('[data-mm-action], [data-mm-speed], [data-mm-seek-to]');
+        if (!target) {
+            if (event.target === video) {
+                togglePlay();
+            }
+
+            return;
+        }
+
+        if (target.dataset.mmSpeed) {
+            setSpeed(Number.parseFloat(target.dataset.mmSpeed));
+            return;
+        }
+
+        if (target.dataset.mmSeekTo) {
+            seekTo(Number.parseFloat(target.dataset.mmSeekTo));
+            return;
+        }
+
+        switch (target.dataset.mmAction) {
+            case 'play': togglePlay(); break;
+            case 'back': seekTo(video.currentTime - seekStepSeconds); break;
+            case 'forward': seekTo(video.currentTime + seekStepSeconds); break;
+            case 'mute': video.muted = !video.muted; break;
+            case 'fullscreen': toggleFullscreen(); break;
+            case 'panel': togglePanel(); break;
+            case 'pip':
+                (document.pictureInPictureElement ? document.exitPictureInPicture() : video.requestPictureInPicture()).catch(() => { });
+                break;
+        }
+    });
+    video.addEventListener('dblclick', toggleFullscreen);
+    volume.addEventListener('input', () => setVolume(Number.parseFloat(volume.value)));
+
+    // Klavye (Architecture §8.5): Space/K oynat-duraklat, ←/→ 10 sn, ↑/↓ ses, F tam ekran, M sessiz, Esc paneli kapatır.
+    // Odak bir düğme, form alanı veya panelde ise o öğenin kendi tuşları geçerlidir.
+    document.addEventListener('keydown', event => {
+        if (!player.isConnected || event.ctrlKey || event.altKey || event.metaKey) {
+            return;
+        }
+
+        const target = event.target;
+        const inControl = target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement;
+        const onButton = target instanceof HTMLButtonElement || target instanceof HTMLAnchorElement;
+        wake();
+        switch (event.key) {
+            case ' ':
+            case 'k':
+            case 'K':
+                if (onButton || inControl) {
+                    return;
+                }
+
+                togglePlay();
+                break;
+            case 'ArrowLeft':
+            case 'ArrowRight':
+                if (inControl) {
+                    return;
+                }
+
+                seekTo(video.currentTime + (event.key === 'ArrowLeft' ? -seekStepSeconds : seekStepSeconds));
+                break;
+            case 'ArrowUp':
+            case 'ArrowDown':
+                if (inControl) {
+                    return;
+                }
+
+                setVolume(video.volume + (event.key === 'ArrowUp' ? volumeStep : -volumeStep));
+                break;
+            case 'f':
+            case 'F':
+                toggleFullscreen();
+                break;
+            case 'm':
+            case 'M':
+                video.muted = !video.muted;
+                break;
+            case 'Escape':
+                if (!panel.classList.contains('d-none')) {
+                    togglePanel(false);
+                    button('panel').focus();
+                }
+
+                return;
+            default:
+                return;
+        }
+
+        event.preventDefault();
+    });
+
+    ['pointermove', 'pointerdown', 'focusin'].forEach(name => player.addEventListener(name, wake));
+    video.addEventListener('timeupdate', renderTime);
+    video.addEventListener('progress', renderBuffered);
+    video.addEventListener('durationchange', renderDuration);
+    video.addEventListener('loadedmetadata', renderDuration);
+    video.addEventListener('play', renderPlay);
+    video.addEventListener('pause', renderPlay);
+    video.addEventListener('volumechange', renderVolume);
+    video.addEventListener('error', () => {
+        errorBox.classList.remove('d-none');
+        player.classList.add('mm-failed');
+    });
+    document.addEventListener('fullscreenchange', renderFullscreen);
+
+    if (document.pictureInPictureEnabled && !video.disablePictureInPicture) {
+        button('pip').classList.remove('d-none');
+    }
+
+    renderPlay();
+    renderVolume();
+    renderDuration();
+    player.focus({ preventScroll: true });
+
+    // Oynatıcı "Oynat" ile açıldığı için otomatik başlar; tarayıcı izin vermezse oynat düğmesi bekler.
+    video.play().catch(() => { });
+}
+
+function bindAll() {
+    document.querySelectorAll('[data-mm-player]').forEach(bind);
+}
+
+bindAll();
+if (window.Blazor) {
+    window.Blazor.addEventListener('enhancedload', bindAll);
+}

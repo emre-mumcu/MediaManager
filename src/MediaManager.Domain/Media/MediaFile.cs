@@ -21,6 +21,10 @@ public sealed class MediaFile
     public const int MaxVersionLabelLength = 50;
 
     private readonly List<MediaStream> _streams = [];
+    /// <summary>Kaydedilen en fazla bölüm işareti; bozuk dosyalar binlerce işaret bildirebilir.</summary>
+    public const int MaxChapters = 500;
+
+    private readonly List<Chapter> _chapters = [];
 
     private MediaFile()
     {
@@ -78,6 +82,9 @@ public sealed class MediaFile
     public string? ProbeError { get; private set; }
 
     public IReadOnlyCollection<MediaStream> Streams => _streams;
+
+    /// <summary>Bölüm işaretleri, başlangıca göre sıralı (İB 7.1).</summary>
+    public IReadOnlyCollection<Chapter> Chapters => _chapters;
 
     /// <summary>Boyut veya değiştirilme zamanı farklıysa bilgileri günceller ve yeniden analiz gerektirir.</summary>
     /// <returns>Dosya değiştiyse <c>true</c>.</returns>
@@ -148,9 +155,10 @@ public sealed class MediaFile
         MarkPresent();
     }
 
-    /// <summary>Başarılı FFprobe analizinin sonucunu kaydeder; önceki akışların yerini alır.</summary>
+    /// <summary>Başarılı FFprobe analizinin sonucunu kaydeder; önceki akışların ve bölüm işaretlerinin yerini alır.</summary>
     public void RecordProbe(
-        string? container, TimeSpan? duration, long? bitrate, IEnumerable<MediaStream> streams, DateTime nowUtc, EmbeddedMetadata? embedded = null)
+        string? container, TimeSpan? duration, long? bitrate, IEnumerable<MediaStream> streams, DateTime nowUtc, EmbeddedMetadata? embedded = null,
+        IEnumerable<Chapter>? chapters = null)
     {
         var list = streams.ToList();
         if (list.GroupBy(stream => stream.StreamIndex).Any(group => group.Count() > 1))
@@ -163,6 +171,8 @@ public sealed class MediaFile
         Bitrate = bitrate;
         _streams.Clear();
         _streams.AddRange(list);
+        _chapters.Clear();
+        _chapters.AddRange((chapters ?? []).OrderBy(chapter => chapter.StartTicks).Take(MaxChapters));
         EmbeddedTitle = Limit(embedded?.Title, MaxEmbeddedTextLength);
         EmbeddedYear = embedded?.Year is >= 1880 and <= 2200 ? embedded.Year : null;
         EmbeddedGenres = Limit(embedded?.Genres, MaxEmbeddedTextLength);
