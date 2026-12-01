@@ -1,0 +1,49 @@
+@page "/collections/{Id:guid}"
+@using MediaManager.Application.Media
+@inject MediaQueries Media
+@inject NavigationManager Navigation
+@inject IStringLocalizer<MediaText> T
+
+@* Koleksiyon sayfası (İB 6.5c): görülebilen içerikler koleksiyon sırasıyla (yıl). Hiçbiri görülemiyorsa koleksiyon bulunamaz. *@
+@if (_collection is null)
+{
+    return;
+}
+
+<PageTitle>@_collection.Name</PageTitle>
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="collections">@T["Collections.Title"]</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@_collection.Name</li>
+    </ol>
+</nav>
+<h1 class="h2 mb-1">@_collection.Name</h1>
+<p class="text-body-secondary mb-4">@T["Collections.ItemCount", _collection.Items.Count]</p>
+
+<CardGrid Shape="CardShape.Poster">
+    @foreach (var item in _collection.Items)
+    {
+        <MediaTile Href="@MediaImages.Link(item)" Title="@item.Title" Shape="CardShape.Poster" ImageUrl="@MediaImages.ForCard(item, CardShape.Poster)"
+                   Meta="@item.Year?.ToString(CultureInfo.InvariantCulture)" IsOffline="item.IsOffline" />
+    }
+</CardGrid>
+
+@code {
+    private CollectionDetails? _collection;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _collection = await Media.GetCollectionAsync(Id, HttpContext?.RequestAborted ?? CancellationToken.None);
+        if (_collection is null)
+        {
+            Navigation.NotFound();
+        }
+    }
+}

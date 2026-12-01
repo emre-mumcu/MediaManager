@@ -44,9 +44,11 @@ public sealed partial class AccessControlTests
     /// </summary>
     private static readonly string[] ContentRoutes =
     [
+        "/collections/{Id:guid}",
         "/items/{Id:guid}",
         "/items/{Id:guid}/edit",
         "/libraries/{Id:guid}",
+        "/people/{Id:guid}",
         "/series/{Id:guid}",
         "/api/img/{itemId:guid}/{type}",
         "/api/stream/{fileId:guid}",

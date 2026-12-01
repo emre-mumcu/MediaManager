@@ -413,6 +413,7 @@ ScanWorker(library)
     - Dizi sayfası `/series/{id}?season=N`: sezon seçici ve bölüm listesi, kullanıcının izleme durumu ve ilerlemesiyle. P0'daki "Seasons" sayfası budur.
     - Bölüm, içerik sayfasında "Dizi › Sezon" yoluyla gösterilir. `/items/{diziId}` ve `/items/{sezonId}` dizi sayfasına yönlenir.
   - Kapaklar: kendi posteri olmayan dizi kartı ve sayfası, ilk bölümün görsellerini kullanır (sorgu anında). Gerçek dizi ve sezon kapakları İB 6.6'da gelir.
+- **Gezinme (İB 6.5c):** `/people/{id}` (görevlere göre içerikler; bölümdeki görev dizi olarak), `/collections` ve `/collections/{id}`, kütüphane sayfasında tür/etiket filtresi (`?genre=`, `?tag=`; adlar `TextFolding` ile eşleşir). Bütün sorgular erişim filtresinden geçer; görülebilen içeriği olmayan kişi veya koleksiyon 404 döner (adı sızmaz).
 - **Sıradaki bölüm (İB 6.4b, `PlaybackProgressService`):**
   - Ana sayfadaki "Sıradaki" şeridi, kullanıcının izlemeye başladığı (en son etkinlik önce, en fazla 20) her dizide izlenmemiş ilk bölümü gösterir: sezon ve bölüm sırası, özel bölümler hariç. Yarıda kalan bölüm "Devam Et"te olduğu için burada gösterilmez; bütün bölümleri izlenmiş dizi listelenmez.
   - Dizi sayfasındaki düğme: yarıda kalan bölüm ("Devam et"), yoksa izlenmemiş ilk bölüm ("Sıradaki bölüm"; hiç izlenmemişse "İzlemeye başla").

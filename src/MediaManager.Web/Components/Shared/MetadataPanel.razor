@@ -15,10 +15,11 @@
             }
             @foreach (var (role, label) in Roles)
             {
-                var names = Names(role);
-                if (names.Length > 0)
+                var people = Metadata.People.Where(p => p.Role == role).ToList();
+                if (people.Count > 0)
                 {
-                    <dt class="col-sm-3">@T[label]</dt><dd class="col-sm-9">@names</dd>
+                    <dt class="col-sm-3">@T[label]</dt>
+                    <dd class="col-sm-9">@Links(people.Select(p => ($"people/{p.PersonId}", p.Name)))</dd>
                 }
             }
             @if (Metadata.Countries.Count > 0)
@@ -35,11 +36,13 @@
             }
             @if (Metadata.Tags.Count > 0)
             {
-                <dt class="col-sm-3">@T["Item.Tags"]</dt><dd class="col-sm-9">@string.Join(", ", Metadata.Tags)</dd>
+                <dt class="col-sm-3">@T["Item.Tags"]</dt>
+                <dd class="col-sm-9">@Links(Metadata.Tags.Select(tag => ($"libraries/{LibraryId}?tag={Uri.EscapeDataString(tag)}", tag)))</dd>
             }
             @if (Metadata.Collections.Count > 0)
             {
-                <dt class="col-sm-3">@T["Item.Collections"]</dt><dd class="col-sm-9">@string.Join(", ", Metadata.Collections.Select(c => c.Name))</dd>
+                <dt class="col-sm-3">@T["Item.Collections"]</dt>
+                <dd class="col-sm-9">@Links(Metadata.Collections.Select(c => ($"collections/{c.Id}", c.Name)))</dd>
             }
         </dl>
     </section>
@@ -53,7 +56,7 @@
             @foreach (var person in Cast)
             {
                 <li class="col">
-                    <div class="fw-semibold text-break">@person.Name</div>
+                    <a class="fw-semibold text-break d-block" href="@($"people/{person.PersonId}")">@person.Name</a>
                     @if (person.Character is { } character)
                     {
                         <div class="text-body-secondary text-break">@character</div>
@@ -89,5 +92,26 @@
         OriginalTitle is not null || Metadata.People.Any(p => p.Role != PersonRole.Actor) || Metadata.Countries.Count > 0
         || Metadata.OriginalLanguage is not null || Metadata.PersonalRating is not null || Metadata.Tags.Count > 0 || Metadata.Collections.Count > 0;
 
-    private string Names(PersonRole role) => string.Join(", ", Metadata.People.Where(p => p.Role == role).Select(p => p.Name));
+    /// <summary>Öğenin kütüphanesi; etiket bağlantıları o kütüphanenin filtresine gider.</summary>
+    [Parameter, EditorRequired]
+    public Guid LibraryId { get; set; }
+
+    /// <summary>Virgülle ayrılmış bağlantılar.</summary>
+    private static RenderFragment Links(IEnumerable<(string Href, string Text)> links) => __builder =>
+    {
+        var first = true;
+        foreach (var (href, text) in links)
+        {
+            if (!first)
+            {
+                __builder.AddContent(0, ", ");
+            }
+
+            __builder.OpenElement(1, "a");
+            __builder.AddAttribute(2, "href", href);
+            __builder.AddContent(3, text);
+            __builder.CloseElement();
+            first = false;
+        }
+    };
 }

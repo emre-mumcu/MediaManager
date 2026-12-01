@@ -504,4 +504,43 @@
   <data name="Bulk.Close" xml:space="preserve">
     <value>Toplu düzenlemeyi kapat</value>
   </data>
+  <data name="Person.Role.Actor" xml:space="preserve">
+    <value>Oyuncu</value>
+  </data>
+  <data name="Person.Role.Director" xml:space="preserve">
+    <value>Yönetmen</value>
+  </data>
+  <data name="Person.Role.Writer" xml:space="preserve">
+    <value>Senarist</value>
+  </data>
+  <data name="Person.Role.Producer" xml:space="preserve">
+    <value>Yapımcı</value>
+  </data>
+  <data name="Person.Role.Other" xml:space="preserve">
+    <value>Diğer</value>
+  </data>
+  <data name="Collections.Title" xml:space="preserve">
+    <value>Koleksiyonlar</value>
+  </data>
+  <data name="Collections.Empty.Title" xml:space="preserve">
+    <value>Henüz koleksiyon yok</value>
+  </data>
+  <data name="Collections.Empty.Text" xml:space="preserve">
+    <value>Koleksiyonlar NFO dosyalarındaki serilerden veya kütüphane sayfasındaki toplu düzenlemeyle oluşur.</value>
+  </data>
+  <data name="Collections.ItemCount" xml:space="preserve">
+    <value>{0} içerik</value>
+  </data>
+  <data name="Library.Filter.Genres" xml:space="preserve">
+    <value>Türler</value>
+  </data>
+  <data name="Library.Filter.Tags" xml:space="preserve">
+    <value>Etiketler</value>
+  </data>
+  <data name="Library.Filter.All" xml:space="preserve">
+    <value>Tümü</value>
+  </data>
+  <data name="Library.Filter.Empty" xml:space="preserve">
+    <value>Bu filtreye uyan içerik yok.</value>
+  </data>
 </root>

@@ -504,4 +504,43 @@
   <data name="Bulk.Close" xml:space="preserve">
     <value>Close bulk edit</value>
   </data>
+  <data name="Person.Role.Actor" xml:space="preserve">
+    <value>Actor</value>
+  </data>
+  <data name="Person.Role.Director" xml:space="preserve">
+    <value>Director</value>
+  </data>
+  <data name="Person.Role.Writer" xml:space="preserve">
+    <value>Writer</value>
+  </data>
+  <data name="Person.Role.Producer" xml:space="preserve">
+    <value>Producer</value>
+  </data>
+  <data name="Person.Role.Other" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="Collections.Title" xml:space="preserve">
+    <value>Collections</value>
+  </data>
+  <data name="Collections.Empty.Title" xml:space="preserve">
+    <value>No collections yet</value>
+  </data>
+  <data name="Collections.Empty.Text" xml:space="preserve">
+    <value>Collections come from series in NFO files or from bulk editing on a library page.</value>
+  </data>
+  <data name="Collections.ItemCount" xml:space="preserve">
+    <value>{0} items</value>
+  </data>
+  <data name="Library.Filter.Genres" xml:space="preserve">
+    <value>Genres</value>
+  </data>
+  <data name="Library.Filter.Tags" xml:space="preserve">
+    <value>Tags</value>
+  </data>
+  <data name="Library.Filter.All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Library.Filter.Empty" xml:space="preserve">
+    <value>No items match this filter.</value>
+  </data>
 </root>

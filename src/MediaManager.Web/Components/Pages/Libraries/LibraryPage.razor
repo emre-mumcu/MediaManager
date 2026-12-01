@@ -61,7 +61,40 @@
 
 <section class="mb-5" aria-labelledby="content-heading">
     <h2 id="content-heading" class="visually-hidden">@T["Library.Content"]</h2>
-    @if (_items.Count == 0)
+    @if (!BulkMode && _filters is { } filters && (filters.Genres.Count > 0 || filters.Tags.Count > 0))
+    {
+        @* Tür ve etiket filtresi (İB 6.5c): bağlantılar (?genre=, ?tag=), JavaScript yok. *@
+        <div class="mb-4 d-grid gap-2">
+            @foreach (var (label, parameter, values, current) in new[]
+            {
+                (T["Library.Filter.Genres"].Value, "genre", filters.Genres, Genre),
+                (T["Library.Filter.Tags"].Value, "tag", filters.Tags, Tag),
+            })
+            {
+                if (values.Count == 0)
+                {
+                    continue;
+                }
+
+                <nav class="d-flex flex-wrap align-items-center gap-2" aria-label="@label">
+                    <span class="small text-body-secondary me-1">@label</span>
+                    <a class="btn btn-sm rounded-pill @(current is null ? "btn-primary" : "btn-outline-primary")" href="@FilterLink(parameter, null)"
+                       aria-current="@(current is null ? "page" : null)">@T["Library.Filter.All"]</a>
+                    @foreach (var value in values)
+                    {
+                        var active = string.Equals(value, current, StringComparison.CurrentCultureIgnoreCase);
+                        <a class="btn btn-sm rounded-pill @(active ? "btn-primary" : "btn-outline-primary")" href="@FilterLink(parameter, value)"
+                           aria-current="@(active ? "page" : null)">@value</a>
+                    }
+                </nav>
+            }
+        </div>
+    }
+    @if (_items.Count == 0 && (Genre is not null || Tag is not null))
+    {
+        <p class="text-body-secondary">@T["Library.Filter.Empty"]</p>
+    }
+    else if (_items.Count == 0)
     {
         <EmptyState Icon="bi-hourglass-split" Title="@T["Library.Empty.Title"]" Description="@T["Library.Empty.Text"]" />
     }
@@ -346,6 +379,24 @@
     private RenameLibraryForm RenameForm { get; set; } = null!;
 
     private bool _canEdit;
+    private LibraryFilters? _filters;
+
+    /// <summary>Tür filtresi (<c>?genre=</c>).</summary>
+    [SupplyParameterFromQuery(Name = "genre")]
+    public string? Genre { get; set; }
+
+    /// <summary>Etiket filtresi (<c>?tag=</c>).</summary>
+    [SupplyParameterFromQuery(Name = "tag")]
+    public string? Tag { get; set; }
+
+    /// <summary>Filtre bağlantısı: verilen parametre değişir, diğer filtre korunur.</summary>
+    private string FilterLink(string parameter, string? value)
+    {
+        var genre = parameter == "genre" ? value : Genre;
+        var tag = parameter == "tag" ? value : Tag;
+        var query = string.Join("&", new[] { genre is null ? null : $"genre={Uri.EscapeDataString(genre)}", tag is null ? null : $"tag={Uri.EscapeDataString(tag)}" }.OfType<string>());
+        return query.Length == 0 ? $"libraries/{Id}" : $"libraries/{Id}?{query}";
+    }
     private string? _bulkMessage;
     private bool _bulkFailed;
 
@@ -411,7 +462,8 @@
     {
         var cancellationToken = HttpContext?.RequestAborted ?? CancellationToken.None;
         _details = await Libraries.GetAsync(Id, cancellationToken);
-        _items = _details is null ? [] : await Media.GetLibraryItemsAsync(Id, cancellationToken);
+        _items = _details is null ? [] : await Media.GetLibraryItemsAsync(Id, Genre, Tag, cancellationToken);
+        _filters = _details is null ? null : await Media.GetLibraryFiltersAsync(Id, cancellationToken);
     }
 
     private async Task ScanAsync()

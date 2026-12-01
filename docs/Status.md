@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-30
 **Güncel faz:** Phase 6 — Media Management
-**Güncel adım:** İB 6.5b tamamlandı (commit onayı bekliyor); sıradaki İB 6.5c
+**Güncel adım:** İB 6.5c tamamlandı (commit onayı bekliyor); sıradaki İB 6.6
 
 ---
 
@@ -18,7 +18,7 @@
 | Phase 3 — Walking Skeleton | ✔ Tamamlandı (2026-11-29); ScanIssue İB 6.3a'da tamamlandı |
 | Phase 4 — UI Foundation | ✔ Tamamlandı (2026-11-29); kabul maddeleri 5 (375 px) ve 6 (Lighthouse) kullanıcı kontrolünde |
 | Phase 5 — Identity & Security | ✔ Otomatik kriterler tamamlandı (2026-11-30); kriter 3 ve 9 telefonla kullanıcı testinde |
-| Phase 6 — Media Management | Devam ediyor: 6.1, 6.2, 6.3, 6.4 tamamlandı |
+| Phase 6 — Media Management | Devam ediyor: 6.1–6.5 tamamlandı |
 | Phase 7 — Playback | Başlamadı |
 | Phase 8 — Photo Gallery | Başlamadı |
 | Phase 9 — Advanced Features | Başlamadı |
@@ -804,8 +804,8 @@ Yok.
 | 6.4a | Dizi, sezon, bölüm modeli; TV Shows taraması; dizi sayfası (sezon seçici), bölüm sayfası; ebeveyn kontrolü dizi üzerinden | ✔ (fdef51b) |
 | 6.4b | "Sıradaki bölüm" (dizi sayfası ve ana sayfa şeridi), Devam Et etiketleri, dizinin izlenme durumu, TV için son eklenenler | ✔ (2addfa7) |
 | 6.5a | Metadata modeli (tür, etiket, kişi, koleksiyon, dil/ülke, kilitler), NFO okuyucu, gömülü etiketler, öncelikli birleştirme, gösterim | ✔ (53dbe22) |
-| 6.5b | Elle düzenleme ve alan kilitleri, toplu düzenleme | ✔ (commit bekliyor) |
-| 6.5c | Kişi ve koleksiyon sayfaları, tür/etiket filtresi | ☐ |
+| 6.5b | Elle düzenleme ve alan kilitleri, toplu düzenleme | ✔ (1659ae1) |
+| 6.5c | Kişi ve koleksiyon sayfaları, tür/etiket filtresi | ✔ (commit bekliyor) |
 | 6.6 | Görsel hattı: kaynak önceliği, aday kareler, HDR, elle kare seçimi, görsel yükleme, dizi/sezon kapakları | ☐ |
 | 6.7 | Eşleşmemiş içerik sayfası; içerik derecelendirmesi düzenleme | ☐ |
 | 6.8 | `Media-Naming.md` (tarayıcı bölümü), `Media-Processing.md`, hedef ölçek seed aracı | ☐ |
@@ -1138,9 +1138,36 @@ Yok.
   - `AccessControlTests` rota listesi güncellendi.
 - Test sonucu: 1204 test; 1203 başarılı, 1 atlandı; 0 uyarı. 2 ardışık tam çalıştırma yeşil.
 
+### İB 6.5c notları
+
+- **Varsayılanlar (P0 sayfa listesi; veri modeli ve güvenliği etkilemez):**
+  - Kişi sayfası içerikleri göreve göre gruplar; bölümdeki görev dizi olarak gösterilir.
+  - Koleksiyon listesi ve koleksiyon sayfası koleksiyon sırasıyla (yıl).
+  - Tür ve etiket filtresi kütüphane sayfasında bağlantılarla çalışır.
+  - Kullanıcının görebildiği hiçbir içeriği olmayan kişi veya koleksiyon "yok" sayılır (adı sızmaz).
+- **Application (`MediaQueries`):** `GetLibraryItemsAsync(genre, tag)` (Türkçe büyük/küçük harften bağımsız), `GetLibraryFiltersAsync`, `GetPersonAsync`, `GetCollectionsAsync`, `GetCollectionAsync`. Hepsi erişim filtresinden geçer (ADR-0015).
+- **Web:**
+  - `/people/{id}` (görev rafları, oyuncuda karakter), `/collections`, `/collections/{id}`; kenar çubuğu ve mobil menüde "Koleksiyonlar".
+  - Kütüphane sayfasında tür ve etiket filtre çubukları (`?genre=`, `?tag=`; seçili olan `aria-current`; sonuç yoksa mesaj).
+  - Bilgi bölümünde kişi, etiket ve koleksiyon adları bağlantı oldu; tür rozetleri kütüphane filtresine gider.
+  - Metinler tr/en/de.
+  - Erişim rota listesine `/people/{id}` ve `/collections/{id}` eklendi.
+- **Bulunan ve düzeltilen hata:** Koleksiyon listesi sorgusu EF tarafından çevrilemiyordu (projeksiyonda DbSet). Sorgu basit birleştirmeye çevrildi, gruplama bellekte yapılıyor.
+- **Gerçek çalıştırma (Edge, NFO'lu test medyası):**
+  - Tür filtresi: "Dram" seçiliyken yalnızca ilgili film listelendi.
+  - Koleksiyonlar sayfası, koleksiyon sayfası ve içerikten kişi sayfası açıldı ("Oyuncu" rafı, karakter "Sadık").
+  - Log uyarısız.
+- **Testler:** `BrowseQueriesTests` (4: görev grupları, bölüm → dizi, erişim/ebeveyn kontrolü, koleksiyon sırası, Türkçe harf duyarsız filtre), `BrowsePagesTests` (2).
+- Test sonucu: 1210 test; 1209 başarılı, 1 atlandı; 0 uyarı. 2 ardışık tam çalıştırma yeşil.
+
 ## Sıradaki adım
 
-İB 6.5c: kişi sayfası (oynadığı/yönettiği içerikler), koleksiyon sayfası, kütüphane sayfasında tür ve etiket filtresi; bilgi bölümündeki adlar bu sayfalara bağlantı olur.
+İB 6.6: görsel hattının tamamı. Kapsam:
+- Kaynak önceliği: kullanıcı → yerel `poster.jpg`/`folder.jpg`/`backdrop.jpg` → gömülü kapak → video karesi.
+- Aday kareler, HDR kare tone mapping, elle kare seçimi (zaman kaydırıcısı), görsel yükleme (yeniden kodlama, S12).
+- Dizi ve sezon kapakları, kişi görselleri (yerel).
+
+Büyük İB; başlarken bölme ve karar noktaları sorulacak.
 
 Phase 5 için kullanıcı testleri:
 - Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.

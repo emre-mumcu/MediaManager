@@ -1,3 +1,4 @@
+using System.Globalization;
 using MediaManager.Application.Abstractions;
 using MediaManager.Application.Security;
 using MediaManager.Domain.Artworks;
@@ -52,6 +53,24 @@ public sealed record SeriesDetails(
 
 /// <summary>İçerikteki kişi: oyuncu, yönetmen … (<c>Character</c> oyuncunun canlandırdığı karakter).</summary>
 public sealed record PersonCredit(Guid PersonId, string Name, PersonRole Role, string? Character);
+
+/// <summary>Kütüphane filtresi seçenekleri: türler ve etiketler (adlar).</summary>
+public sealed record LibraryFilters(IReadOnlyList<string> Genres, IReadOnlyList<string> Tags);
+
+/// <summary>Kişinin bir içerikteki görevi; oyuncuysa karakteri.</summary>
+public sealed record PersonCreditCard(MediaCard Card, string? Character);
+
+/// <summary>Kişinin bir görevdeki içerikleri (en yeni önce).</summary>
+public sealed record PersonCreditGroup(PersonRole Role, IReadOnlyList<PersonCreditCard> Items);
+
+/// <summary>Kişi sayfası.</summary>
+public sealed record PersonDetails(Guid Id, string Name, IReadOnlyList<PersonCreditGroup> Groups);
+
+/// <summary>Koleksiyon listesi satırı; <c>Cover</c> ilk içeriğin kartı (görseli için).</summary>
+public sealed record CollectionSummary(Guid Id, string Name, int ItemCount, MediaCard? Cover);
+
+/// <summary>Koleksiyon sayfası.</summary>
+public sealed record CollectionDetails(Guid Id, string Name, IReadOnlyList<MediaCard> Items);
 
 /// <summary>Öğenin üyesi olduğu koleksiyon.</summary>
 public sealed record CollectionLink(Guid Id, string Name);
@@ -146,11 +165,110 @@ public sealed record MediaDetails(
 public sealed class MediaQueries(IMediaDbContext db, MediaAccess access)
 {
     /// <summary>Kütüphanenin bütün öğeleri; sıralama veritabanında MM_TR collation ile yapılır (Türk alfabesi).</summary>
-    public async Task<IReadOnlyList<MediaCard>> GetLibraryItemsAsync(Guid libraryId, CancellationToken cancellationToken) =>
-        await ToCards((await access.ItemsAsync(cancellationToken))
-                .Where(item => item.LibraryId == libraryId && item.ParentId == null)
-                .OrderBy(item => item.SortTitle))
+    public Task<IReadOnlyList<MediaCard>> GetLibraryItemsAsync(Guid libraryId, CancellationToken cancellationToken) =>
+        GetLibraryItemsAsync(libraryId, genre: null, tag: null, cancellationToken);
+
+    /// <summary>Tür ve/veya etikete göre süzülmüş liste (İB 6.5c); ad büyük/küçük harf ve Türkçe karakterden bağımsız eşleşir.</summary>
+    public async Task<IReadOnlyList<MediaCard>> GetLibraryItemsAsync(Guid libraryId, string? genre, string? tag, CancellationToken cancellationToken)
+    {
+        var items = (await access.ItemsAsync(cancellationToken)).Where(item => item.LibraryId == libraryId && item.ParentId == null);
+        if (!string.IsNullOrWhiteSpace(genre))
+        {
+            var key = NamedEntity.Normalize(genre);
+            items = items.Where(item => item.Genres.Any(g => g.NormalizedName == key));
+        }
+
+        if (!string.IsNullOrWhiteSpace(tag))
+        {
+            var key = NamedEntity.Normalize(tag);
+            items = items.Where(item => item.Tags.Any(t => t.NormalizedName == key));
+        }
+
+        return await ToCards(items.OrderBy(item => item.SortTitle)).ToListAsync(cancellationToken);
+    }
+
+    /// <summary>Kütüphanede kullanıcının görebildiği ana içeriklerin türleri ve etiketleri (filtre seçenekleri), Türkçe sırayla.</summary>
+    public async Task<LibraryFilters> GetLibraryFiltersAsync(Guid libraryId, CancellationToken cancellationToken)
+    {
+        var items = (await access.ItemsAsync(cancellationToken)).Where(item => item.LibraryId == libraryId && item.ParentId == null);
+        var genres = await items.SelectMany(item => item.Genres).Select(g => g.Name).Distinct().OrderBy(name => name).ToListAsync(cancellationToken);
+        var tags = await items.SelectMany(item => item.Tags).Select(t => t.Name).Distinct().OrderBy(name => name).ToListAsync(cancellationToken);
+        return new LibraryFilters(genres, tags);
+    }
+
+    /// <summary>
+    /// Kişi sayfası (İB 6.5c): görevlerine göre içerikler; bölümdeki görev dizisi olarak gösterilir. Kullanıcının görebildiği hiçbir
+    /// içerikte yoksa kişi "yok" sayılır (adı sızmaz).
+    /// </summary>
+    public async Task<PersonDetails?> GetPersonAsync(Guid personId, CancellationToken cancellationToken)
+    {
+        var items = await access.ItemsAsync(cancellationToken);
+        var credits = await (
+                from link in db.MediaPeople.AsNoTracking()
+                where link.PersonId == personId
+                join item in items on link.MediaItemId equals item.Id
+                select new { link.Role, link.CharacterName, ItemId = item.SeriesId ?? item.Id, link.SortOrder })
             .ToListAsync(cancellationToken);
+        if (credits.Count == 0)
+        {
+            return null;
+        }
+
+        var name = await db.People.AsNoTracking().Where(p => p.Id == personId).Select(p => p.Name).SingleAsync(cancellationToken);
+        var ids = credits.Select(c => c.ItemId).Distinct().ToList();
+        var cards = (await ToCards(items.Where(item => ids.Contains(item.Id))).ToListAsync(cancellationToken)).ToDictionary(card => card.Id);
+        var groups = credits
+            .Where(credit => cards.ContainsKey(credit.ItemId))
+            .GroupBy(credit => credit.Role)
+            .OrderBy(group => group.Key)
+            .Select(group => new PersonCreditGroup(
+                group.Key,
+                group.GroupBy(credit => credit.ItemId)
+                    .Select(byItem => new PersonCreditCard(cards[byItem.Key], byItem.Select(c => c.CharacterName).FirstOrDefault(c => c is not null)))
+                    .OrderByDescending(credit => credit.Card.Year ?? 0).ThenBy(credit => credit.Card.Title, StringComparer.CurrentCulture)
+                    .ToList()))
+            .ToList();
+        return new PersonDetails(personId, name, groups);
+    }
+
+    /// <summary>Kullanıcının en az bir içeriğini görebildiği koleksiyonlar, Türkçe ad sırasıyla (P0 "Collections").</summary>
+    public async Task<IReadOnlyList<CollectionSummary>> GetCollectionsAsync(CancellationToken cancellationToken)
+    {
+        var items = await access.ItemsAsync(cancellationToken);
+        var members = await (
+                from link in db.CollectionItems.AsNoTracking()
+                join item in items on link.MediaItemId equals item.Id
+                select new { link.CollectionId, link.MediaItemId, link.SortOrder })
+            .ToListAsync(cancellationToken);
+        var collectionIds = members.Select(m => m.CollectionId).Distinct().ToList();
+        var names = await db.Collections.AsNoTracking().Where(c => collectionIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
+        var rows = members
+            .GroupBy(m => m.CollectionId)
+            .Select(g => new { Id = g.Key, Name = names[g.Key], Count = g.Count(), First = g.OrderBy(m => m.SortOrder).First().MediaItemId })
+            .OrderBy(r => r.Name, StringComparer.Create(CultureInfo.CurrentCulture, CompareOptions.IgnoreCase))
+            .ToList();
+        var firstIds = rows.Select(r => r.First).ToList();
+        var covers = (await ToCards(items.Where(item => firstIds.Contains(item.Id))).ToListAsync(cancellationToken)).ToDictionary(card => card.Id);
+        return rows.Select(r => new CollectionSummary(r.Id, r.Name, r.Count, covers.GetValueOrDefault(r.First))).ToList();
+    }
+
+    /// <summary>Koleksiyon sayfası: görülebilen içerikler sırasıyla (yıl); hiçbiri görülemiyorsa "yok".</summary>
+    public async Task<CollectionDetails?> GetCollectionAsync(Guid collectionId, CancellationToken cancellationToken)
+    {
+        var items = await access.ItemsAsync(cancellationToken);
+        var order = await db.CollectionItems.AsNoTracking()
+            .Where(link => link.CollectionId == collectionId)
+            .ToDictionaryAsync(link => link.MediaItemId, link => link.SortOrder, cancellationToken);
+        var ids = order.Keys.ToList();
+        var cards = await ToCards(items.Where(item => ids.Contains(item.Id))).ToListAsync(cancellationToken);
+        if (cards.Count == 0)
+        {
+            return null;
+        }
+
+        var name = await db.Collections.AsNoTracking().Where(c => c.Id == collectionId).Select(c => c.Name).SingleAsync(cancellationToken);
+        return new CollectionDetails(collectionId, name, cards.OrderBy(card => order[card.Id]).ThenBy(card => card.Title, StringComparer.CurrentCulture).ToList());
+    }
 
     /// <summary>Kütüphaneye en son eklenen öğeler (ana sayfa şeritleri). Dizi en son eklenen bölümünün tarihiyle sıralanır.</summary>
     public async Task<IReadOnlyList<MediaCard>> GetRecentlyAddedAsync(Guid libraryId, int take, CancellationToken cancellationToken) =>

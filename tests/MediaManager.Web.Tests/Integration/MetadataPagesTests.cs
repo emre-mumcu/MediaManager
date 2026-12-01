@@ -48,7 +48,7 @@ public sealed class MetadataPagesTests
 
         var page = await client.GetStringAsync($"/items/{itemId}", Ct);
         Assert.Contains("Bir baba ile oğlunun hikâyesi.", page, StringComparison.Ordinal);
-        Assert.Contains(">Dram</span>", page, StringComparison.Ordinal);
+        Assert.Contains("?genre=Dram\">Dram</a>", page, StringComparison.Ordinal);
         Assert.Contains("Babam ve Oğlum (Orijinal)", page, StringComparison.Ordinal);
         Assert.Contains("Çağan Irmak", page, StringComparison.Ordinal);
         Assert.Contains("Sadık", page, StringComparison.Ordinal);

@@ -1,0 +1,47 @@
+@page "/people/{Id:guid}"
+@using MediaManager.Application.Media
+@inject MediaQueries Media
+@inject NavigationManager Navigation
+@inject IStringLocalizer<MediaText> T
+
+@* Kişi sayfası (İB 6.5c, P0 "Person Details"): görevlerine göre içerikler (oyuncuda karakteri). Yalnızca kullanıcının görebildiği
+   içerikler listelenir; hiçbiri yoksa kişi bulunamaz. Kişi görselleri İB 6.6'da. *@
+@if (_person is null)
+{
+    return;
+}
+
+<PageTitle>@_person.Name</PageTitle>
+
+<h1 class="h2 mb-4">@_person.Name</h1>
+
+@foreach (var group in _person.Groups)
+{
+    <Shelf Title="@T[$"Person.Role.{group.Role}"]" HeadingId="@($"role-{group.Role}")" Shape="CardShape.Poster">
+        @foreach (var credit in group.Items)
+        {
+            <MediaTile Href="@MediaImages.Link(credit.Card)" Title="@credit.Card.Title" Shape="CardShape.Poster"
+                       ImageUrl="@MediaImages.ForCard(credit.Card, CardShape.Poster)" IsOffline="credit.Card.IsOffline"
+                       Meta="@(credit.Character ?? credit.Card.Year?.ToString(CultureInfo.InvariantCulture))" />
+        }
+    </Shelf>
+}
+
+@code {
+    private PersonDetails? _person;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _person = await Media.GetPersonAsync(Id, HttpContext?.RequestAborted ?? CancellationToken.None);
+        if (_person is null)
+        {
+            Navigation.NotFound();
+        }
+    }
+}

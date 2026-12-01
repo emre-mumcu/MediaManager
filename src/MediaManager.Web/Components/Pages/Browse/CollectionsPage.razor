@@ -1,0 +1,35 @@
+@page "/collections"
+@using MediaManager.Application.Media
+@inject MediaQueries Media
+@inject IStringLocalizer<MediaText> T
+
+@* Koleksiyonlar (İB 6.5c, P0 "Collections"): kullanıcının en az bir içeriğini görebildiği koleksiyonlar; kapak ilk içeriğin posteri. *@
+<PageTitle>@T["Collections.Title"]</PageTitle>
+
+<h1 class="h2 mb-4">@T["Collections.Title"]</h1>
+
+@if (_collections.Count == 0)
+{
+    <EmptyState Icon="bi-collection" Title="@T["Collections.Empty.Title"]" Description="@T["Collections.Empty.Text"]" />
+}
+else
+{
+    <CardGrid Shape="CardShape.Poster">
+        @foreach (var collection in _collections)
+        {
+            <MediaTile Href="@($"collections/{collection.Id}")" Title="@collection.Name" Shape="CardShape.Poster"
+                       ImageUrl="@(collection.Cover is { } cover ? MediaImages.ForCard(cover, CardShape.Poster) : null)"
+                       Meta="@T["Collections.ItemCount", collection.ItemCount]" />
+        }
+    </CardGrid>
+}
+
+@code {
+    private IReadOnlyList<CollectionSummary> _collections = [];
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    protected override async Task OnInitializedAsync() =>
+        _collections = await Media.GetCollectionsAsync(HttpContext?.RequestAborted ?? CancellationToken.None);
+}

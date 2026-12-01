@@ -108,4 +108,7 @@
   <data name="Notification.SourceOnline" xml:space="preserve">
     <value>Der Ordner {1} in der Bibliothek {0} ist wieder verfügbar; ein Scan wurde gestartet.</value>
   </data>
+  <data name="Nav.Collections" xml:space="preserve">
+    <value>Sammlungen</value>
+  </data>
 </root>

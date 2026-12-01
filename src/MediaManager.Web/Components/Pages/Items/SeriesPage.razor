@@ -52,7 +52,7 @@
                     <ul class="list-inline mb-2" aria-label="@T["Item.Genres"]">
                         @foreach (var genre in heroMetadata.Genres)
                         {
-                            <li class="list-inline-item"><span class="badge rounded-pill text-bg-secondary">@genre</span></li>
+                            <li class="list-inline-item"><a class="badge rounded-pill text-bg-secondary text-decoration-none" href="@($"libraries/{_series.LibraryId}?genre={Uri.EscapeDataString(genre)}")">@genre</a></li>
                         }
                     </ul>
                 }
@@ -152,7 +152,7 @@
 
 @if (_series.Metadata is { } metadata)
 {
-    <MetadataPanel Metadata="metadata" Title="@_series.Title" />
+    <MetadataPanel Metadata="metadata" Title="@_series.Title" LibraryId="_series.LibraryId" />
 }
 
 @if (_series.Extras.Count > 0)

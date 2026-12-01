@@ -20,6 +20,10 @@
             <i class="bi bi-house-door" aria-hidden="true"></i>
             <span class="mm-nav-label">@T["Nav.Home"]</span>
         </NavLink>
+        <NavLink class="mm-nav-link" href="collections" title="@T["Nav.Collections"]">
+            <i class="bi bi-collection" aria-hidden="true"></i>
+            <span class="mm-nav-label">@T["Nav.Collections"]</span>
+        </NavLink>
 
         <div class="mm-nav-section" id="mm-nav-libraries">@T["Nav.Libraries"]</div>
         <LibraryNavLinks Libraries="_libraries" ShowManageLink="_canManageLibraries" />
@@ -59,6 +63,10 @@
         <NavLink href="" Match="NavLinkMatch.All">
             <i class="bi bi-house-door" aria-hidden="true"></i>
             <span>@T["Nav.Home"]</span>
+        </NavLink>
+        <NavLink href="collections">
+            <i class="bi bi-collection" aria-hidden="true"></i>
+            <span>@T["Nav.Collections"]</span>
         </NavLink>
         <button type="button" data-bs-toggle="offcanvas" data-bs-target="#mm-library-menu" aria-controls="mm-library-menu">
             <i class="bi bi-collection-play" aria-hidden="true"></i>

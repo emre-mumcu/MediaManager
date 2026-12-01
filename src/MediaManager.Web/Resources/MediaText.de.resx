@@ -504,4 +504,43 @@
   <data name="Bulk.Close" xml:space="preserve">
     <value>Mehrfachbearbeitung schließen</value>
   </data>
+  <data name="Person.Role.Actor" xml:space="preserve">
+    <value>Darsteller</value>
+  </data>
+  <data name="Person.Role.Director" xml:space="preserve">
+    <value>Regie</value>
+  </data>
+  <data name="Person.Role.Writer" xml:space="preserve">
+    <value>Drehbuch</value>
+  </data>
+  <data name="Person.Role.Producer" xml:space="preserve">
+    <value>Produktion</value>
+  </data>
+  <data name="Person.Role.Other" xml:space="preserve">
+    <value>Sonstiges</value>
+  </data>
+  <data name="Collections.Title" xml:space="preserve">
+    <value>Sammlungen</value>
+  </data>
+  <data name="Collections.Empty.Title" xml:space="preserve">
+    <value>Noch keine Sammlungen</value>
+  </data>
+  <data name="Collections.Empty.Text" xml:space="preserve">
+    <value>Sammlungen entstehen aus Reihen in NFO-Dateien oder durch Mehrfachbearbeitung auf einer Bibliotheksseite.</value>
+  </data>
+  <data name="Collections.ItemCount" xml:space="preserve">
+    <value>{0} Inhalte</value>
+  </data>
+  <data name="Library.Filter.Genres" xml:space="preserve">
+    <value>Genres</value>
+  </data>
+  <data name="Library.Filter.Tags" xml:space="preserve">
+    <value>Schlagwörter</value>
+  </data>
+  <data name="Library.Filter.All" xml:space="preserve">
+    <value>Alle</value>
+  </data>
+  <data name="Library.Filter.Empty" xml:space="preserve">
+    <value>Keine Inhalte entsprechen diesem Filter.</value>
+  </data>
 </root>
