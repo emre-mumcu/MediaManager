@@ -315,4 +315,37 @@
   <data name="Library.Issues.Detail" xml:space="preserve">
     <value>Details</value>
   </data>
+  <data name="Series.Season" xml:space="preserve">
+    <value>Staffel {0}</value>
+  </data>
+  <data name="Series.Specials" xml:space="preserve">
+    <value>Specials</value>
+  </data>
+  <data name="Series.Episode" xml:space="preserve">
+    <value>Folge {0}</value>
+  </data>
+  <data name="Series.EpisodeRange" xml:space="preserve">
+    <value>Folgen {0}–{1}</value>
+  </data>
+  <data name="Series.Seasons" xml:space="preserve">
+    <value>Staffeln</value>
+  </data>
+  <data name="Series.Episodes" xml:space="preserve">
+    <value>Folgen</value>
+  </data>
+  <data name="Series.SeasonCount" xml:space="preserve">
+    <value>{0} Staffeln</value>
+  </data>
+  <data name="Series.EpisodeCount" xml:space="preserve">
+    <value>{0} Folgen</value>
+  </data>
+  <data name="Series.NoEpisodes" xml:space="preserve">
+    <value>Diese Serie hat noch keine Folgen.</value>
+  </data>
+  <data name="Series.Unavailable" xml:space="preserve">
+    <value>Nicht verfügbar</value>
+  </data>
+  <data name="Series.Watched" xml:space="preserve">
+    <value>Gesehen</value>
+  </data>
 </root>

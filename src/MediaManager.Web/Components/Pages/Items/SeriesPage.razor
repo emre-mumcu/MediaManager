@@ -1,0 +1,147 @@
+@page "/series/{Id:guid}"
+@using MediaManager.Application.Media
+@inject MediaQueries Media
+@inject NavigationManager Navigation
+@inject IStringLocalizer<MediaText> T
+@inject IStringLocalizer<EnumText> E
+
+@* Dizi sayfası (İB 6.4a, kullanıcı kararı): koyu "sahne" başlık, sezon seçici (?season=N, sunucu tarafı bağlantı), seçilen sezonun
+   bölüm listesi ve ekstralar. P0'daki "Seasons" sayfası, sezonu seçilmiş bu sayfadır. *@
+@if (_series is null)
+{
+    return;
+}
+
+<PageTitle>@_series.Title</PageTitle>
+
+<section class="mm-detail-hero" data-bs-theme="dark" aria-labelledby="series-title">
+    @if ((MediaImages.Backdrop(_series.ImageItemId, _series.BackdropVersion) ?? MediaImages.Thumb(_series.ImageItemId, _series.ThumbVersion)) is { } backdrop)
+    {
+        <img class="mm-backdrop" src="@backdrop" alt="" />
+    }
+    <div class="mm-detail-body w-100">
+        @if (MediaImages.Poster(_series.ImageItemId, _series.PosterVersion) is { } poster)
+        {
+            <div class="mm-detail-poster d-none d-md-block">
+                <div class="mm-art"><img src="@poster" alt="" /></div>
+            </div>
+        }
+        <div class="flex-grow-1">
+            <a class="mm-eyebrow text-decoration-none d-inline-block mb-2" href="@($"libraries/{_series.LibraryId}")">@_series.LibraryName</a>
+            <h1 id="series-title" class="display-6 mb-2 text-break">@_series.Title</h1>
+            <div class="mm-meta-row">
+                @if (_series.Year is { } year)
+                {
+                    <span>@year.ToString(CultureInfo.InvariantCulture)</span>
+                }
+                <span>@E.Display(MediaManager.Domain.Media.MediaItemKind.Series)</span>
+                <span>@T["Series.SeasonCount", _series.Seasons.Count]</span>
+                <span>@T["Series.EpisodeCount", _series.Seasons.Sum(season => season.EpisodeCount)]</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="my-4" aria-labelledby="episodes-heading">
+    <h2 id="episodes-heading" class="visually-hidden">@T["Series.Episodes"]</h2>
+    @if (_series.SelectedSeason is not { } selected)
+    {
+        <EmptyState Icon="bi-collection-play" Title="@T["Series.NoEpisodes"]" />
+    }
+    else
+    {
+        @if (_series.Seasons.Count > 1)
+        {
+            <nav class="d-flex flex-wrap gap-2 mb-4" aria-label="@T["Series.Seasons"]">
+                @foreach (var season in _series.Seasons)
+                {
+                    var current = season.Id == selected.Id;
+                    <a class="btn btn-sm @(current ? "btn-primary" : "btn-outline-primary")" href="@($"series/{_series.Id}?season={season.Number}")"
+                       aria-current="@(current ? "page" : null)">@SeriesText.Season(T, season.Number)</a>
+                }
+            </nav>
+        }
+        <h3 class="h5 mb-3">@SeriesText.Season(T, selected.Number)</h3>
+        <ol class="list-unstyled d-grid gap-3 mb-0">
+            @foreach (var episode in _series.Episodes)
+            {
+                var label = SeriesText.Episode(T, episode.Number, episode.NumberEnd, episode.AirDate);
+                <li>
+                    <a class="d-flex gap-3 align-items-center text-decoration-none text-body" href="@($"items/{episode.Id}")">
+                        <div class="col-5 col-sm-4 col-md-3 col-xl-2 flex-shrink-0">
+                            <div class="ratio ratio-16x9 rounded-3 overflow-hidden bg-body-tertiary">
+                                @if (MediaImages.Thumb(episode.Id, episode.ThumbVersion) is { } thumb)
+                                {
+                                    <img class="object-fit-cover" src="@thumb" alt="" loading="lazy" decoding="async" />
+                                }
+                                else
+                                {
+                                    <div class="d-flex align-items-center justify-content-center text-body-secondary" aria-hidden="true"><i class="bi bi-camera-video fs-3"></i></div>
+                                }
+                            </div>
+                        </div>
+                        <div class="flex-grow-1 overflow-hidden">
+                            @if (episode.Title.Length > 0)
+                            {
+                                <div class="small text-body-secondary">@label</div>
+                            }
+                            <div class="fw-semibold text-break">@(episode.Title.Length > 0 ? episode.Title : label)</div>
+                            <div class="mm-meta-row small mt-1">
+                                @if (episode.Duration is { } duration)
+                                {
+                                    <span>@DisplayFormat.Duration(duration)</span>
+                                }
+                                @if (episode.IsPlayed)
+                                {
+                                    <span class="badge text-bg-success"><i class="bi bi-check2 me-1" aria-hidden="true"></i>@T["Series.Watched"]</span>
+                                }
+                                @if (!episode.IsAvailable)
+                                {
+                                    <span class="badge text-bg-secondary">@T["Series.Unavailable"]</span>
+                                }
+                            </div>
+                            @if (episode.ProgressPercent is { } percent)
+                            {
+                                <ProgressBar Percent="percent" Variant="ProgressBarVariant.Inline" Class="mt-2" />
+                            }
+                        </div>
+                    </a>
+                </li>
+            }
+        </ol>
+    }
+</section>
+
+@if (_series.Extras.Count > 0)
+{
+    <Shelf Title="@T["Item.Extras"]" HeadingId="shelf-extras" Shape="CardShape.Thumb">
+        @foreach (var extra in _series.Extras)
+        {
+            <MediaTile Href="@($"items/{extra.Id}")" Title="@extra.Title" Shape="CardShape.Thumb" Meta="@E.Display(extra.Type)"
+                       ImageUrl="@MediaImages.Thumb(extra.Id, extra.ThumbVersion)" IsOffline="extra.IsOffline" />
+        }
+    </Shelf>
+}
+
+@code {
+    private SeriesDetails? _series;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    /// <summary>Seçilen sezon numarası (0 = özel bölümler); yoksa ilk normal sezon.</summary>
+    [SupplyParameterFromQuery(Name = "season")]
+    public int? Season { get; set; }
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _series = await Media.GetSeriesAsync(Id, Season, HttpContext?.RequestAborted ?? CancellationToken.None);
+        if (_series is null)
+        {
+            Navigation.NotFound();
+        }
+    }
+}

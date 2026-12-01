@@ -64,6 +64,14 @@ Tanınmayan biçimler:
 - `Dizi 01.mkv`: tek başına sayı, ayraçsız. "Eşleşmemiş içerik" olur.
 - `Episode 3.mkv`: sezon klasörü dışında, yalnızca bölüm sözcüğü. "Eşleşmemiş içerik" olur.
 
+**Tarayıcı bölümleri nasıl kaydeder (İB 6.4a):**
+- **Dizi:** Ayrıştırılan dizi adı ve yılı aynı olan bölümler tek dizide toplanır. Farklı klasörlerdeki veya disklerdeki dosyalar da dahildir.
+- **Sezon:** Sezon numarası klasörden veya dosya adından alınır.
+- **Yayın tarihli bölümler:** Yayın yılı numaralı sezona gider (`Dizi 2024-01-15` → sezon 2024) ve tarihe göre sıralanır (kullanıcı kararı).
+- **Bölüm:** Bölüm numarasıyla, numara yoksa yayın tarihiyle tanınır. Aynı bölümün ikinci dosyası da eklenir, ama "kopya" tarama sorunu olarak raporlanır.
+- **Adsız bölüm ve sezon:** Bölüm adı yoksa arayüz "2. Bölüm" gösterir. Sezonlar "1. Sezon" veya "Özel bölümler" olarak gösterilir.
+- **Dizi ekstraları:** `Dizi (2015)\Trailers\…` veya `Dizi (2015)\Season 01\Extras\…` diziye bağlanır. Sahip, bölüm dosyaları ekstranın klasöründe veya altında olan tek dizidir.
+
 ## Ekstralar ve fragmanlar
 
 | Yöntem | Örnek | Ait olduğu içerik |

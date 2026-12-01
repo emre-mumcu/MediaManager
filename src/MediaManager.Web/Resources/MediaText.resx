@@ -315,4 +315,37 @@
   <data name="Library.Issues.Detail" xml:space="preserve">
     <value>Ayrıntı</value>
   </data>
+  <data name="Series.Season" xml:space="preserve">
+    <value>{0}. Sezon</value>
+  </data>
+  <data name="Series.Specials" xml:space="preserve">
+    <value>Özel bölümler</value>
+  </data>
+  <data name="Series.Episode" xml:space="preserve">
+    <value>{0}. Bölüm</value>
+  </data>
+  <data name="Series.EpisodeRange" xml:space="preserve">
+    <value>{0}–{1}. Bölüm</value>
+  </data>
+  <data name="Series.Seasons" xml:space="preserve">
+    <value>Sezonlar</value>
+  </data>
+  <data name="Series.Episodes" xml:space="preserve">
+    <value>Bölümler</value>
+  </data>
+  <data name="Series.SeasonCount" xml:space="preserve">
+    <value>{0} sezon</value>
+  </data>
+  <data name="Series.EpisodeCount" xml:space="preserve">
+    <value>{0} bölüm</value>
+  </data>
+  <data name="Series.NoEpisodes" xml:space="preserve">
+    <value>Bu dizide henüz bölüm yok.</value>
+  </data>
+  <data name="Series.Unavailable" xml:space="preserve">
+    <value>Erişilemiyor</value>
+  </data>
+  <data name="Series.Watched" xml:space="preserve">
+    <value>İzlendi</value>
+  </data>
 </root>

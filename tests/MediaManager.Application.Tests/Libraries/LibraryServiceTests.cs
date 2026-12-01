@@ -41,7 +41,7 @@ public sealed class LibraryServiceTests
     }
 
     [Theory]
-    [InlineData("Filmler", LibraryKind.TvShows, @"D:\x", LibraryError.UnsupportedKind)]
+    [InlineData("Filmler", LibraryKind.Photos, @"D:\x", LibraryError.UnsupportedKind)]
     [InlineData("  ", LibraryKind.Movies, @"D:\x", LibraryError.NameInvalid)]
     [InlineData("Göreli", LibraryKind.Movies, @"Filmler", LibraryError.FolderPathNotAbsolute)]
     [InlineData("Boş", LibraryKind.Movies, "", LibraryError.FolderPathNotAbsolute)]
@@ -230,6 +230,37 @@ public sealed class LibraryServiceTests
         Assert.Equal(LibraryError.Forbidden, (await service.DeleteAsync(libraryId, Ct)).Error);
         Assert.Equal(LibraryError.Forbidden, (await service.ConfigureScanningAsync(libraryId, 0, false, Ct)).Error);
         Assert.Equal(1, await context.MediaLibraries.CountAsync(Ct));
+    }
+
+    /// <summary>İB 6.4a: klasörle birlikte bütün bölümleri giden dizinin sezonları ve kendisi de silinir.</summary>
+    [Fact]
+    public async Task Removing_a_folder_removes_series_left_without_episodes()
+    {
+        using var database = await TestDatabase.CreateAsync();
+        var now = Now.UtcDateTime;
+        var library = MediaLibrary.Create("Diziler", LibraryKind.TvShows, now);
+        var usb = library.AddFolder(@"F:\USB", now);
+        var disk = library.AddFolder(@"D:\Arsiv", now);
+        var onUsb = new Domain.Media.Series(library.Id, "USB Dizisi", null, now);
+        var usbSeason = new Domain.Media.Season(library.Id, onUsb.Id, 1, now);
+        var usbEpisode = new Domain.Media.Episode(library.Id, onUsb.Id, usbSeason.Id, 1, null, null, null, now);
+        usbEpisode.AddFile(usb.Id, @"USB Dizisi\S01E01.mkv", 1, now);
+        var onDisk = new Domain.Media.Series(library.Id, "Disk Dizisi", null, now);
+        var diskSeason = new Domain.Media.Season(library.Id, onDisk.Id, 1, now);
+        var diskEpisode = new Domain.Media.Episode(library.Id, onDisk.Id, diskSeason.Id, 1, null, null, null, now);
+        diskEpisode.AddFile(disk.Id, @"Disk Dizisi\S01E01.mkv", 1, now);
+        await using (var seed = database.CreateContext())
+        {
+            seed.MediaLibraries.Add(library);
+            seed.MediaItems.AddRange(onUsb, usbSeason, usbEpisode, onDisk, diskSeason, diskEpisode);
+            await seed.SaveChangesAsync(Ct);
+        }
+
+        await using var context = database.CreateContext();
+        Assert.True((await Service(context, new FakeMediaFileSystem()).RemoveFolderAsync(library.Id, usb.Id, Ct)).Succeeded);
+
+        await using var check = database.CreateContext();
+        Assert.Equal(new[] { onDisk.Id, diskSeason.Id, diskEpisode.Id }.Order(), (await check.MediaItems.Select(i => i.Id).ToListAsync(Ct)).Order());
     }
 
     [Fact]

@@ -461,7 +461,6 @@ public sealed class LibraryScannerTests
     }
 
     [Theory]
-    [InlineData(LibraryKind.TvShows)]
     [InlineData(LibraryKind.Photos)]
     public async Task Unsupported_library_kinds_fail_clearly(LibraryKind kind)
     {

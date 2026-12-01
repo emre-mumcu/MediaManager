@@ -15,7 +15,7 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130175826_P6_3_Scanner";
+    public override string LastMigrationId => "20261130192838_P6_4_Series";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -500,6 +500,12 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                 b.Property<int?>("ExtraType")
                     .HasColumnType("INTEGER");
 
+                b.Property<int?>("IndexNumber")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int?>("IndexNumberEnd")
+                    .HasColumnType("INTEGER");
+
                 b.Property<bool>("IsUnmatched")
                     .HasColumnType("INTEGER");
 
@@ -510,6 +516,12 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("TEXT");
 
                 b.Property<Guid?>("ParentId")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateOnly?>("PremiereDate")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("SeriesId")
                     .HasColumnType("TEXT");
 
                 b.Property<string>("SortTitle")
@@ -534,7 +546,9 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("ContentRatingId");
 
-                b.HasIndex("ParentId");
+                b.HasIndex("SeriesId");
+
+                b.HasIndex("ParentId", "IndexNumber");
 
                 b.HasIndex("LibraryId", "Kind", "DateAdded")
                     .IsDescending(false, false, true);
@@ -1150,11 +1164,32 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("AspNetUserTokens");
             });
 
+        modelBuilder.Entity("MediaManager.Domain.Media.Episode", b =>
+            {
+                b.HasBaseType("MediaManager.Domain.Media.MediaItem");
+
+                b.HasDiscriminator().HasValue(4);
+            });
+
         modelBuilder.Entity("MediaManager.Domain.Media.Movie", b =>
             {
                 b.HasBaseType("MediaManager.Domain.Media.MediaItem");
 
                 b.HasDiscriminator().HasValue(1);
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Media.Season", b =>
+            {
+                b.HasBaseType("MediaManager.Domain.Media.MediaItem");
+
+                b.HasDiscriminator().HasValue(3);
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Media.Series", b =>
+            {
+                b.HasBaseType("MediaManager.Domain.Media.MediaItem");
+
+                b.HasDiscriminator().HasValue(2);
             });
 
         modelBuilder.Entity("MediaManager.Domain.Media.Video", b =>
@@ -1288,6 +1323,11 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("ParentId")
                     .OnDelete(DeleteBehavior.Cascade);
+
+                b.HasOne("MediaManager.Domain.Media.MediaItem", null)
+                    .WithMany()
+                    .HasForeignKey("SeriesId")
+                    .OnDelete(DeleteBehavior.NoAction);
             });
 
         modelBuilder.Entity("MediaManager.Domain.Media.MediaStream", b =>

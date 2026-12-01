@@ -1,5 +1,6 @@
 using MediaManager.Application.Abstractions;
 using MediaManager.Application.Jobs;
+using MediaManager.Application.Media;
 using MediaManager.Application.Security;
 using MediaManager.Domain.Common;
 using MediaManager.Domain.Libraries;
@@ -97,7 +98,7 @@ public sealed record LibraryLink(Guid Id, string Name, LibraryKind Kind);
 /// </summary>
 public sealed class LibraryService(IMediaDbContext db, IMediaFileSystem fileSystem, IJobQueue jobQueue, TimeProvider timeProvider, MediaAccess access)
 {
-    public static readonly IReadOnlyList<LibraryKind> SupportedKinds = [LibraryKind.Movies, LibraryKind.Videos];
+    public static readonly IReadOnlyList<LibraryKind> SupportedKinds = [LibraryKind.Movies, LibraryKind.TvShows, LibraryKind.Videos];
 
     /// <summary>Kütüphane sayfasında listelenen en fazla tarama sorunu.</summary>
     public const int MaxListedIssues = 200;
@@ -333,6 +334,12 @@ public sealed class LibraryService(IMediaDbContext db, IMediaFileSystem fileSyst
         library.RemoveFolder(folderId, timeProvider.GetUtcNow().UtcDateTime);
         db.LibraryFolders.Remove(folder);
         await db.SaveChangesAsync(cancellationToken);
+
+        // Bölümleri giden sezon ve diziler (Database-Design §4).
+        if (await MediaHierarchy.RemoveEmptyContainersAsync(db, cancellationToken) > 0)
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
         return OperationResult.Ok(libraryId);
     }
 

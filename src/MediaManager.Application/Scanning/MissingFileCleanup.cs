@@ -1,5 +1,6 @@
 using MediaManager.Application.Abstractions;
 using MediaManager.Application.Jobs;
+using MediaManager.Application.Media;
 using MediaManager.Domain.Media;
 using MediaManager.Domain.Operations;
 using Microsoft.EntityFrameworkCore;
@@ -48,6 +49,12 @@ public sealed class MissingFileCleanup(
         await using (await writeGate.AcquireAsync(cancellationToken))
         {
             await db.SaveChangesAsync(cancellationToken);
+
+            // Bölümleri giden sezon ve diziler (İB 6.4a).
+            if (await MediaHierarchy.RemoveEmptyContainersAsync(db, cancellationToken) > 0)
+            {
+                await db.SaveChangesAsync(cancellationToken);
+            }
         }
 
         logger.LogInformation("Süresi dolan kayıp dosyalar silindi: {Files} dosya, {Items} öğe", expired.Count, orphans.Count);

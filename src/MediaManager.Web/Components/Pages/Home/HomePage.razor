@@ -79,7 +79,7 @@ else
                MoreHref="@($"libraries/{shelf.Library.Id}")" MoreText="@T["Home.SeeAll"]">
             @foreach (var item in shelf.Items)
             {
-                <MediaTile Href="@($"items/{item.Id}")" Title="@item.Title" Shape="shape" ImageUrl="@MediaImages.ForCard(item, shape)"
+                <MediaTile Href="@MediaImages.Link(item)" Title="@item.Title" Shape="shape" ImageUrl="@MediaImages.ForCard(item, shape)"
                            Meta="@(item.Year?.ToString(CultureInfo.InvariantCulture) ?? E.Display(item.Kind))" IsOffline="item.IsOffline" />
             }
         </Shelf>

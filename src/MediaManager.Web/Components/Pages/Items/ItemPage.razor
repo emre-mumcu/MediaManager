@@ -16,7 +16,7 @@
     return;
 }
 
-<PageTitle>@_item.Title</PageTitle>
+<PageTitle>@DisplayTitle</PageTitle>
 
 <section class="mm-detail-hero" data-bs-theme="dark" aria-labelledby="item-title">
     @if ((MediaImages.Backdrop(_item.Id, _item.BackdropVersion) ?? MediaImages.Thumb(_item.Id, _item.ThumbVersion)) is { } backdrop)
@@ -31,7 +31,16 @@
             </div>
         }
         <div class="flex-grow-1">
-            @if (_item is { ParentId: { } parentId, ParentTitle: { } parentTitle })
+            @if (_item is { Kind: MediaItemKind.Episode, SeriesId: { } seriesId, SeriesTitle: { } seriesTitle, SeasonNumber: { } seasonNumber })
+            {
+                @* Bölüm: Dizi › Sezon yolu (İB 6.4a). *@
+                <nav class="mm-eyebrow mb-2" aria-label="@T["Series.Seasons"]">
+                    <a class="text-decoration-none" href="@($"series/{seriesId}")">@seriesTitle</a>
+                    <span aria-hidden="true"> › </span>
+                    <a class="text-decoration-none" href="@($"series/{seriesId}?season={seasonNumber}")">@SeriesText.Season(T, seasonNumber)</a>
+                </nav>
+            }
+            else if (_item is { ParentId: { } parentId, ParentTitle: { } parentTitle })
             {
                 <a class="mm-eyebrow text-decoration-none d-inline-block mb-2" href="@($"items/{parentId}")">
                     <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>@parentTitle
@@ -41,8 +50,12 @@
             {
                 <a class="mm-eyebrow text-decoration-none d-inline-block mb-2" href="@($"libraries/{_item.LibraryId}")">@_item.LibraryName</a>
             }
-            <h1 id="item-title" class="display-6 mb-2 text-break">@_item.Title</h1>
+            <h1 id="item-title" class="display-6 mb-2 text-break">@DisplayTitle</h1>
             <div class="mm-meta-row mb-3">
+                @if (_item is { Kind: MediaItemKind.Episode, Title.Length: > 0 })
+                {
+                    <span>@SeriesText.Episode(T, _item.IndexNumber, _item.IndexNumberEnd, _item.PremiereDate)</span>
+                }
                 @if (_item.Year is { } year)
                 {
                     <span>@year.ToString(CultureInfo.InvariantCulture)</span>
@@ -51,7 +64,10 @@
                 {
                     <span>@DurationText.Human(Ui, duration)</span>
                 }
-                <span>@(_item.ExtraType is { } extraType ? E.Display(extraType) : E.Display(_item.Kind))</span>
+                @if (_item.Kind != MediaItemKind.Episode)
+                {
+                    <span>@(_item.ExtraType is { } extraType ? E.Display(extraType) : E.Display(_item.Kind))</span>
+                }
                 @if (_video is not null && MediaBadges.Resolution(_video) is { } resolution)
                 {
                     <span class="mm-badge-quality">@resolution</span>
@@ -224,6 +240,19 @@
             return;
         }
 
+        // Dizi ve sezonun dosyası yok; kendi sayfaları dizi sayfasıdır (İB 6.4a).
+        if (_item.Kind == MediaItemKind.Series)
+        {
+            Navigation.NavigateTo($"series/{_item.Id}");
+            return;
+        }
+
+        if (_item is { Kind: MediaItemKind.Season, SeriesId: { } seriesId })
+        {
+            Navigation.NavigateTo($"series/{seriesId}?season={_item.SeasonNumber}");
+            return;
+        }
+
         _state = await Progress.GetStateAsync(Id, cancellationToken);
         _available = _item.Files.Where(file => file.IsAvailable).ToList();
         _playable = _available.FirstOrDefault(file => file.Id == FileId) ?? _available.FirstOrDefault();
@@ -251,6 +280,10 @@
         MediaStreamType.Subtitle => stream.IsImageSubtitle ? T["Item.ImageSubtitle"] : T["Item.TextSubtitle"],
         _ => string.Empty,
     };
+
+    /// <summary>Başlık; adı bilinmeyen bölümde bölüm etiketi.</summary>
+    private string DisplayTitle => _item is null ? string.Empty
+        : SeriesText.EpisodeTitle(T, _item.Title, _item.IndexNumber, _item.IndexNumberEnd, _item.PremiereDate);
 
     /// <summary>Sürüm etiketi (yoksa "ana sürüm") ve varsa parça numarası.</summary>
     private string FileLabel(FileDetails file) => file.PartNumber is { } part

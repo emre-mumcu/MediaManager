@@ -30,11 +30,12 @@ Tablolar ilgili fazda, yalnızca o fazın kullandığı sütunlarla eklenir (Roa
 | Migration | Tablolar | Not |
 |---|---|---|
 | `P2_4_SystemTables` | ServerSetting, BackgroundJob, AuditLog | Kullanıcı FK'leri İB 5.1'de |
-| `P3_1_MediaCore` | MediaLibrary, LibraryFolder, MediaItem (Movie, Video), MediaFile, MediaStream, Artwork, UserItemData | Aşağıdaki tablolardan şu sütunlar henüz yok: MediaLibrary.DefaultContentRatingId; MediaItem: SeriesId, OriginalTitle, Overview, PremiereDate, IndexNumber(End), PersonalRating, LockedFields, DateTaken, PresentationKey; Artwork.SourceRelativePath; UserItemData: favori/izleme listesi/seçimler. `MediaFile.Bitrate` ve `MediaStream.Bitrate` `long` |
+| `P3_1_MediaCore` | MediaLibrary, LibraryFolder, MediaItem (Movie, Video), MediaFile, MediaStream, Artwork, UserItemData | Aşağıdaki tablolardan şu sütunlar henüz yok: MediaLibrary.DefaultContentRatingId; MediaItem: OriginalTitle, Overview, PersonalRating, LockedFields, DateTaken, PresentationKey; Artwork.SourceRelativePath; UserItemData: favori/izleme listesi/seçimler. `MediaFile.Bitrate` ve `MediaStream.Bitrate` `long` |
 | `P5_4_Access` | ContentRating (seed), UserLibraryAccess; MediaItem.ContentRatingId, MediaLibrary.DefaultContentRatingId | SQLite tablo yeniden oluşturma uyarısı (FK eklemek için) beklenen bir durumdur |
 | `P5_5_Invitations` | Invitation | Kod değil, SHA-256 özeti saklanır |
 | `P5_6_Notifications` | Notification | İB 5.6'dan itibaren yeni cihaz girişlerinde yazılır; zil İB 9.3'te |
 | `P6_3_Scanner` | ExternalSubtitle, ScanIssue; MediaItem: ParentId, ExtraType, IsUnmatched; MediaFile: Fingerprint, VersionLabel, PartNumber | İndeksler: IX (ParentId) (IndexNumber İB 6.4'te gelince (ParentId, IndexNumber) olur), kısmi IX_MediaFile_Fingerprint_Missing. IsUnmatched kısmi indeksi eşleşmemiş içerik sayfasıyla (İB 6.7) eklenir. MediaItem için SQLite tablo yeniden oluşturma uyarısı beklenen durumdur |
+| `P6_4_Series` | MediaItem (Series, Season, Episode türleri); MediaItem: SeriesId (FK NoAction), IndexNumber, IndexNumberEnd, PremiereDate | IX (ParentId) yerini IX (ParentId, IndexNumber) aldı; IX (SeriesId). PremiereDate `DateOnly` (takvim tarihi; saat dilimi kayması olmaz) |
 
 ## 2. İlişki diyagramı (özet)
 
@@ -199,7 +200,7 @@ UX (LibraryId, Path COLLATE NOCASE) — Windows yolları büyük/küçük harf d
 | SortTitle | TEXT(500) | `COLLATE MM_TR`; boşsa Title'dan türetilir ("The", "A" önekleri dikkate alınır) |
 | Overview | TEXT? | |
 | Year | int? | |
-| PremiereDate | DateTime? | |
+| PremiereDate | DateOnly? | Takvim tarihi (yayın tarihli bölümler; ileride NFO). Saat dilimi dönüşümü uygulanmaz |
 | IndexNumber | int? | Sezon no / bölüm no |
 | IndexNumberEnd | int? | Çok bölümlü dosya (S01E01-E02) |
 | ContentRatingId | Guid? | FK → ContentRating (SetNull). Null ise kütüphane varsayılanı geçerli |
@@ -229,8 +230,8 @@ Kind kuralları (Domain'de zorlanır):
 |---|---|---|---|
 | Movie | — | ≥1 (sürümler/parçalar) | |
 | Series | — | 0 | |
-| Season | Series | 0 | IndexNumber = sezon no (0 = özel bölümler) |
-| Episode | Season | ≥1 | IndexNumber = bölüm no |
+| Season | Series | 0 | IndexNumber = sezon no (0 = özel bölümler; yayın tarihli bölümlerde yayın yılı). Adı boş olabilir; arayüz "N. Sezon" gösterir |
+| Episode | Season | ≥1 | IndexNumber = bölüm no (çok bölümlü dosyada IndexNumberEnd) veya yalnızca PremiereDate (yayın tarihli). SeriesId = dizi. Adı boş olabilir; arayüz "N. Bölüm" gösterir. Aynı bölümün ikinci dosyası kopya sorunu olarak raporlanır |
 | Video | — | 1 | Kişisel video, galeri videosu, eşleşmemiş |
 | Photo | — | 1 | PhotoMetadata 1:1 |
 

@@ -71,6 +71,9 @@ internal sealed class MediaItemConfiguration : IEntityTypeConfiguration<MediaIte
         // ADR-0011: tek tablo, Kind discriminator.
         builder.HasDiscriminator(item => item.Kind)
             .HasValue<Movie>(MediaItemKind.Movie)
+            .HasValue<Series>(MediaItemKind.Series)
+            .HasValue<Season>(MediaItemKind.Season)
+            .HasValue<Episode>(MediaItemKind.Episode)
             .HasValue<Video>(MediaItemKind.Video);
 
         builder.Property(item => item.Title).HasMaxLength(MediaItem.MaxTitleLength);
@@ -79,10 +82,14 @@ internal sealed class MediaItemConfiguration : IEntityTypeConfiguration<MediaIte
 
         builder.HasIndex(item => new { item.LibraryId, item.Kind, item.SortTitle });
         builder.HasIndex(item => new { item.LibraryId, item.Kind, item.DateAdded }).IsDescending(false, false, true);
-        builder.HasIndex(item => item.ParentId);
+        builder.HasIndex(item => new { item.ParentId, item.IndexNumber });
+        builder.HasIndex(item => item.SeriesId);
 
-        // Ekstra → film/dizi (Database-Design §3.2). Ana içerik silinince ekstraları da silinir.
+        // Sezon → dizi, bölüm → sezon, ekstra → film/dizi (Database-Design §3.3). Üst öğe silinince alt öğeler de silinir.
         builder.HasOne<MediaItem>().WithMany().HasForeignKey(item => item.ParentId).OnDelete(DeleteBehavior.Cascade);
+
+        // Denormalize dizi bağlantısı; silme ParentId zinciriyle yürür (aynı ifadede biter, NoAction yeterli).
+        builder.HasOne<MediaItem>().WithMany().HasForeignKey(item => item.SeriesId).OnDelete(DeleteBehavior.NoAction);
 
         builder.HasMany(item => item.Files)
             .WithOne()

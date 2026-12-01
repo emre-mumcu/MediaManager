@@ -1,6 +1,7 @@
 using System.Collections.Frozen;
 using MediaManager.Application.Abstractions;
 using MediaManager.Application.Jobs;
+using MediaManager.Application.Libraries;
 using MediaManager.Application.Scanning.Naming;
 using MediaManager.Domain.Common;
 using MediaManager.Domain.Libraries;
@@ -67,7 +68,7 @@ public sealed class LibraryScanner(
         var library = await db.MediaLibraries.Include(l => l.Folders).SingleOrDefaultAsync(l => l.Id == libraryId, cancellationToken)
             ?? throw new InvalidOperationException("Kütüphane bulunamadı.");
 
-        if (library.Kind is not (LibraryKind.Movies or LibraryKind.Videos))
+        if (!LibraryService.SupportedKinds.Contains(library.Kind))
         {
             throw new InvalidOperationException($"{library.Kind} türündeki kütüphanelerin taranması henüz desteklenmiyor.");
         }
@@ -91,6 +92,44 @@ public sealed class LibraryScanner(
     private static string DirectoryOf(string relativePath) => Path.GetDirectoryName(relativePath) ?? string.Empty;
 
     private static bool SameLabel(string? a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Film ve dizi kimliği: ayrıştırılan ad ve yıl (büyük/küçük harf duyarsız).</summary>
+    private static string TitleKey(string title, int? year) => $"{year}|{title}";
+
+    /// <summary>Kütüphanedeki diziler, sezonlar ve bölümler; yeni bölüm dosyalarını mevcut kayıtlara bağlamak için.</summary>
+    private sealed class SeriesIndex
+    {
+        public SeriesIndex(IEnumerable<MediaItem> items)
+        {
+            var all = items.ToList();
+            foreach (var series in all.OfType<Series>().OrderBy(item => item.DateAdded))
+            {
+                Series.TryAdd(TitleKey(series.Title, series.Year), series);
+            }
+
+            foreach (var season in all.OfType<Season>().Where(item => item.SeriesId is not null && item.IndexNumber is not null))
+            {
+                Seasons.TryAdd((season.SeriesId!.Value, season.IndexNumber!.Value), season);
+            }
+
+            foreach (var episode in all.OfType<Episode>().Where(item => item.ParentId is not null))
+            {
+                Episodes.TryAdd(EpisodeKey(episode.ParentId!.Value, episode.IndexNumber, episode.PremiereDate), episode);
+            }
+        }
+
+        public Dictionary<string, Series> Series { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        public Dictionary<(Guid SeriesId, int Number), Season> Seasons { get; } = [];
+
+        public Dictionary<string, Episode> Episodes { get; } = new(StringComparer.Ordinal);
+
+        /// <summary>Sezon içinde bölüm anahtarı: numara, numara yoksa yayın tarihi.</summary>
+        public static string EpisodeKey(Guid seasonId, int? number, DateOnly? airDate) =>
+            number is { } value
+                ? $"{seasonId:N}|E{value.ToString(System.Globalization.CultureInfo.InvariantCulture)}"
+                : $"{seasonId:N}|D{airDate?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)}";
+    }
 
     /// <summary>Taramada bulunan, veritabanında karşılığı olmayan video dosyası.</summary>
     private sealed record NewFile(LibraryFolder Folder, FileEntry Entry, ParsedMediaPath Parsed)
@@ -296,15 +335,20 @@ public sealed class LibraryScanner(
             var movies = new Dictionary<string, Movie>(StringComparer.OrdinalIgnoreCase);
             foreach (var movie in _items.OfType<Movie>().Where(item => item.ParentId is null).OrderBy(item => item.DateAdded))
             {
-                movies.TryAdd(MovieKey(movie.Title, movie.Year), movie);
+                movies.TryAdd(TitleKey(movie.Title, movie.Year), movie);
             }
 
+            var series = new SeriesIndex(_items);
             var ordered = _new.OrderBy(file => file.Entry.RelativePath, StringComparer.OrdinalIgnoreCase).ToList();
             foreach (var newFile in ordered.Where(file => file.Parsed.Kind != MediaPathKind.Extra))
             {
                 if (newFile.Parsed is { Kind: MediaPathKind.Movie, Movie: { } name })
                 {
                     AddMovieFile(newFile, name, movies);
+                }
+                else if (newFile.Parsed is { Kind: MediaPathKind.Episode, Episode: { } episode })
+                {
+                    AddEpisodeFile(newFile, episode, series);
                 }
                 else
                 {
@@ -338,7 +382,7 @@ public sealed class LibraryScanner(
         /// </summary>
         private void AddMovieFile(NewFile newFile, ParsedName name, Dictionary<string, Movie> movies)
         {
-            var key = MovieKey(newFile.Parsed.Title, newFile.Parsed.Year);
+            var key = TitleKey(newFile.Parsed.Title, newFile.Parsed.Year);
             if (!movies.TryGetValue(key, out var movie))
             {
                 if (TryCreate(newFile, () => new Movie(library.Id, newFile.Parsed.Title, newFile.Parsed.Year, now)) is not Movie created)
@@ -355,6 +399,55 @@ public sealed class LibraryScanner(
                 && SameLabel(other.VersionLabel, label) && other.PartNumber == name.PartNumber);
             var file = AttachFile(movie, newFile);
             file.SetVersion(label, name.PartNumber);
+            if (duplicate is not null)
+            {
+                Issue(newFile.Folder, newFile.Entry.RelativePath, ScanIssueSeverity.Info, ScanIssueCode.Duplicate, duplicate.RelativePath);
+            }
+        }
+
+        /// <summary>
+        /// Bölüm dosyası (İB 6.4a): dizi ad ve yıla, sezon numaraya, bölüm numaraya (yoksa yayın tarihine) göre bulunur veya
+        /// oluşturulur. Yayın tarihli bölümler yayın yılı numaralı sezona gider (kullanıcı kararı). Aynı bölümün ikinci dosyası
+        /// yine eklenir ama "kopya" sorunu olarak raporlanır.
+        /// </summary>
+        private void AddEpisodeFile(NewFile newFile, ParsedEpisode parsed, SeriesIndex index)
+        {
+            var seriesKey = TitleKey(newFile.Parsed.Title, newFile.Parsed.Year);
+            if (!index.Series.TryGetValue(seriesKey, out var series))
+            {
+                if (TryCreate(newFile, () => new Series(library.Id, newFile.Parsed.Title, newFile.Parsed.Year, now)) is not Series created)
+                {
+                    return;
+                }
+
+                series = index.Series[seriesKey] = created;
+            }
+
+            var seasonNumber = parsed.Season ?? parsed.AirDate?.Year ?? 1;
+            if (!index.Seasons.TryGetValue((series.Id, seasonNumber), out var season))
+            {
+                if (TryCreate(newFile, () => new Season(library.Id, series.Id, seasonNumber, now)) is not Season created)
+                {
+                    return;
+                }
+
+                season = index.Seasons[(series.Id, seasonNumber)] = created;
+            }
+
+            var episodeKey = SeriesIndex.EpisodeKey(season.Id, parsed.Episode, parsed.AirDate);
+            if (!index.Episodes.TryGetValue(episodeKey, out var episode))
+            {
+                if (TryCreate(newFile, () => new Episode(library.Id, series.Id, season.Id, parsed.Episode, parsed.EpisodeEnd, parsed.AirDate, parsed.EpisodeTitle, now))
+                    is not Episode created)
+                {
+                    return;
+                }
+
+                episode = index.Episodes[episodeKey] = created;
+            }
+
+            var duplicate = episode.Files.FirstOrDefault(other => other.State == MediaFileState.Present);
+            AttachFile(episode, newFile);
             if (duplicate is not null)
             {
                 Issue(newFile.Folder, newFile.Entry.RelativePath, ScanIssueSeverity.Info, ScanIssueCode.Duplicate, duplicate.RelativePath);
@@ -408,6 +501,11 @@ public sealed class LibraryScanner(
         /// </summary>
         private MediaItem? FindOwner(NewFile newFile, ParsedExtra extra)
         {
+            if (library.Kind == LibraryKind.TvShows)
+            {
+                return FindSeriesOwner(newFile, extra);
+            }
+
             var candidates = _items
                 .Where(item => item is Movie && item.ParentId is null)
                 .Where(item => item.Files.Any(file => file.State == MediaFileState.Present && file.LibraryFolderId == newFile.Folder.Id
@@ -426,6 +524,24 @@ public sealed class LibraryScanner(
                 .FirstOrDefault()
                 ?.ToList();
             return matches is [var only] ? only : null;
+        }
+
+        /// <summary>
+        /// Dizi ekstrasının sahibi: bölüm dosyaları ekstranın klasöründe veya altında olan tek dizi (<c>Dizi\Trailers</c>,
+        /// <c>Dizi\Season 01\Extras</c>). Birden çok dizi varsa (ör. kütüphane kökü) sahip belirlenemez.
+        /// </summary>
+        private Series? FindSeriesOwner(NewFile newFile, ParsedExtra extra)
+        {
+            var prefix = extra.OwnerFolder.Length == 0 ? string.Empty : extra.OwnerFolder + Path.DirectorySeparatorChar;
+            var owners = _items
+                .Where(item => item.Kind == MediaItemKind.Episode && item.Files.Any(file => file.State == MediaFileState.Present
+                    && file.LibraryFolderId == newFile.Folder.Id
+                    && (string.Equals(DirectoryOf(file.RelativePath), extra.OwnerFolder, StringComparison.OrdinalIgnoreCase)
+                        || file.RelativePath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))))
+                .Select(item => item.SeriesId)
+                .Distinct()
+                .ToList();
+            return owners is [{ } seriesId] ? _items.OfType<Series>().SingleOrDefault(series => series.Id == seriesId) : null;
         }
 
         /// <summary>
@@ -559,8 +675,6 @@ public sealed class LibraryScanner(
             _pending = 0;
             progress.Report(0, JobMessage.Of(JobMessageKind.ScanProgress, _filesSeen, _added));
         }
-
-        private static string MovieKey(string title, int? year) => $"{year}|{title}";
 
         private static string BaseName(MediaFile file) => Path.GetFileNameWithoutExtension(file.RelativePath);
 

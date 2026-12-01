@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-30
 **Güncel faz:** Phase 6 — Media Management
-**Güncel adım:** İB 6.3b tamamlandı (commit onayı bekliyor); sıradaki İB 6.4
+**Güncel adım:** İB 6.4a tamamlandı (commit onayı bekliyor); sıradaki İB 6.4b
 
 ---
 
@@ -800,8 +800,9 @@ Yok.
 | 6.2 | Dosya adı ayrıştırıcıları (film sürüm/parça, dizi/sezon/bölüm, ekstralar, altyazı, yerel görsel ve NFO adları), ≥200 örnekli test seti | ✔ (184332e) |
 | 6.1 | Medya kaynakları, `SourceHealthMonitor`, çevrimdışı rozeti, yeniden bağlanınca artımlı tarama; kütüphane adını düzenleme, klasör çıkarma, kütüphane silme | ✔ (e2e81ee) |
 | 6.3a | Tarayıcı çekirdeği: diff, parmak izi ile taşınma, Missing, sürüm/parça, ekstralar, eşleşmemiş içerik, harici altyazılar, ScanIssue | ✔ (af8668f) |
-| 6.3b | `FolderWatcher`, zamanlanmış tarama, 30 günlük Missing temizliği, tarama sorunları arayüzü | ✔ (commit bekliyor) |
-| 6.4 | Dizi, sezon, bölüm modeli ve sayfaları; "Sıradaki Bölüm" | ☐ |
+| 6.3b | `FolderWatcher`, zamanlanmış tarama, 30 günlük Missing temizliği, tarama sorunları arayüzü | ✔ (cb4478d) |
+| 6.4a | Dizi, sezon, bölüm modeli; TV Shows taraması; dizi sayfası (sezon seçici), bölüm sayfası; ebeveyn kontrolü dizi üzerinden | ✔ (commit bekliyor) |
+| 6.4b | "Sıradaki bölüm" (dizi sayfası ve ana sayfa şeridi), Devam Et etiketleri, dizinin izlenme durumu, TV için son eklenenler | ☐ |
 | 6.5 | Yerel metadata: NFO, gömülü etiketler, öncelik, elle düzenleme, alan kilitleme, toplu düzenleme | ☐ |
 | 6.6 | Görsel hattı: kaynak önceliği, aday kareler, HDR, elle kare seçimi, görsel yükleme, dizi/sezon kapakları | ☐ |
 | 6.7 | Eşleşmemiş içerik sayfası; içerik derecelendirmesi düzenleme | ☐ |
@@ -974,9 +975,53 @@ Yok.
   - `MediaLibraryTests` (+6), `LibraryServiceTests` (+2), `LibrarySettingsTests` (+1).
 - Test sonucu: 1116 test; 1115 başarılı, 1 atlandı; 0 uyarı. 2 ardışık tam çalıştırma yeşil.
 
+### İB 6.4 kararları (2026-11-30, kullanıcı)
+
+- 6.4 ikiye bölündü. **6.4a:** model, TV Shows taraması, sayfalar, ebeveyn kontrolü. **6.4b:** "Sıradaki bölüm", Devam Et etiketleri, dizinin izlenme durumu, TV için son eklenenler.
+- Dizi sayfası tek sayfa: sezon seçici (`?season=N`, sunucu tarafı bağlantı) ve seçilen sezonun bölüm listesi. P0'daki "Seasons" sayfası, sezonu seçilmiş dizi sayfasıdır. Bölüm sayfası içerik sayfasını "Dizi › Sezon" yoluyla kullanır.
+- Yayın tarihli bölümler (`Dizi 2024-01-15`) yayın yılı numaralı sezona gider (sezon 2024) ve yayın tarihine göre sıralanır (`PremiereDate`).
+
+### İB 6.4a notları
+
+- **Domain:**
+  - `Series`, `Season`, `Episode` (TPH).
+  - `MediaItem`: `SeriesId`, `IndexNumber`, `IndexNumberEnd`, `PremiereDate` (`DateOnly`: takvim tarihi, saat dilimi kayması olmaz; Database-Design güncellendi).
+  - Dizi ve sezona dosya eklenemez.
+  - Sezon ve bölümün adı boş olabilir. Arayüz "1. Sezon", "Özel bölümler", "2. Bölüm", "3–4. Bölüm" veya yayın tarihini kullanıcının dilinde gösterir (metin koda gömülmez).
+- **Veri:** Migration `P6_4_Series`: yeni sütunlar, IX (ParentId, IndexNumber), IX (SeriesId), SeriesId FK (NoAction; silme ParentId zinciriyle yürür).
+- **Tarayıcı:**
+  - TV Shows kütüphaneleri artık taranır (`LibraryService.SupportedKinds`).
+  - Bölümler dizi (ad + yıl; klasörler ve diskler arası) → sezon → bölüm (numara, yoksa yayın tarihi) olarak bağlanır. Yayın tarihli bölümler yayın yılı sezonuna gider.
+  - Aynı bölümün ikinci dosyası kopya sorunu olarak raporlanır.
+  - Dizi ekstraları diziye bağlanır: sahip, bölüm dosyaları ekstranın klasöründe veya altında olan tek dizidir.
+  - Kayıp/taşınma kuralları filmlerle aynıdır.
+- **Boş kalan sezon ve diziler:** `MediaHierarchy.RemoveEmptyContainersAsync`, kayıp dosya temizliğinden ve klasör çıkarmadan sonra boş kalan sezonları ve bölümü kalmayan dizileri siler (ekstraları ve izleme verisiyle).
+- **Erişim:** Yaş sınırı sırası: öğe → üst öğe → dizi → kütüphane varsayılanı. 18+ dizinin bölümü, akışı ve sayfası çocuk profiline 404 döner (`AccessControlTests`). Yeni rota `/series/{id}` erişim rota listesine eklendi.
+- **Sorgular:**
+  - Kütüphane listesinde yalnızca diziler görünür; sezon ve bölümler görünmez.
+  - Dizi kartı: kendi posteri yoksa ilk bölümün görselleri (`MediaCard.ImageItemId`). Gerçek dizi kapakları İB 6.6'da.
+  - Dizi kartının çevrimdışı durumu bölümlerinin dosyalarından türetilir.
+  - `GetSeriesAsync`: sezonlar (özel bölümler en sonda), seçilen sezonun bölümleri (kullanıcının izlendi/yarım durumu), ekstralar.
+- **Web:**
+  - `/series/{id}?season=N`: dizi sayfası (koyu başlık, sezon seçici, bölüm listesi, ekstralar).
+  - Bölüm sayfası "Dizi › Sezon" yolunu gösterir. `/items/{diziId}` ve `/items/{sezonId}` dizi sayfasına yönlenir.
+  - Kart bağlantıları türe göre (`MediaImages.Link`).
+  - Yeni metinler (tr/en/de).
+- **Gerçek çalıştırma (Edge, FFmpeg ile üretilen 4 bölüm + fragman):**
+  - Kütüphanede tek dizi kartı (ilk bölümün görseliyle).
+  - Dizi sayfasında "2015 · Dizi · 3 sezon · 4 bölüm", sezon seçici (özel bölümler en sonda), bölüm listesi, fragman ekstralarda.
+  - Özel bölümler seçilebildi. Bölüm sayfasında "Dizi › 1. Sezon" yolu ve oynatıcı var.
+  - Bulunan küçük tekrar (adsız bölümde etiketin iki kez görünmesi) düzeltildi.
+- **Bilinen aralıklı test:** `FfmpegFrameSourceTests.Temporary_frame_file_is_removed_on_dispose` bir çalıştırmada başarısız oldu, sonraki iki tam çalıştırmada geçti. Bu İB'nin değiştirmediği bir alan; izleniyor.
+- **Testler:**
+  - `TvScannerTests` (5), `SeriesQueriesTests` (2), `SeriesTests` (4, Domain), `SeriesPagesTests` (2).
+  - `AccessControlTests` (+2), `MissingFileCleanupTests` (+1), `LibraryServiceTests` (+1).
+  - Desteklenmeyen tür testleri artık Photos'u kullanıyor.
+- Test sonucu: 1132 test; 1131 başarılı, 1 atlandı; 0 uyarı. 2 ardışık tam çalıştırma yeşil.
+
 ## Sıradaki adım
 
-İB 6.4: dizi, sezon ve bölüm modeli ile sayfaları; TV Shows kütüphanesi taraması; "Sıradaki Bölüm". Başlarken bölme ve karar noktaları sorulacak.
+İB 6.4b: "Sıradaki bölüm" (dizi sayfasında düğme, ana sayfada şerit), Devam Et kartlarında "Dizi · S01E02" etiketi, dizinin izlenme durumu, TV kütüphaneleri için son eklenenler (son bölüme göre dizi).
 
 Phase 5 için kullanıcı testleri:
 - Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.

@@ -14,8 +14,8 @@ public enum MediaItemKind
 }
 
 /// <summary>
-/// Bütün medya öğelerinin ortak tabanı (ADR-0011: tek TPH tablosu). Phase 3'te yalnızca
-/// <see cref="Movie"/> ve <see cref="Video"/> vardır; diğer türler kendi fazlarında eklenir.
+/// Bütün medya öğelerinin ortak tabanı (ADR-0011: tek TPH tablosu): <see cref="Movie"/>, <see cref="Series"/>, <see cref="Season"/>,
+/// <see cref="Episode"/>, <see cref="Video"/>. Fotoğraf Phase 8'de eklenir.
 /// </summary>
 public abstract class MediaItem
 {
@@ -60,8 +60,22 @@ public abstract class MediaItem
 
     public DateTime DateModified { get; private set; }
 
-    /// <summary>Ekstranın ait olduğu film veya dizi (Database-Design §3.2); ana içerikte <see langword="null"/>.</summary>
+    /// <summary>
+    /// Üst öğe (Database-Design §3.3): sezon → dizi, bölüm → sezon, ekstra → film veya dizi. Ana içerikte <see langword="null"/>.
+    /// </summary>
     public Guid? ParentId { get; private set; }
+
+    /// <summary>Sezon ve bölümün dizisi (denormalize; dizi sorguları ve ebeveyn kontrolü için).</summary>
+    public Guid? SeriesId { get; private set; }
+
+    /// <summary>Sezon numarası (0 = özel bölümler) veya bölüm numarası.</summary>
+    public int? IndexNumber { get; private set; }
+
+    /// <summary>Çok bölümlü dosyada son bölüm (<c>S01E01-E03</c> → 3).</summary>
+    public int? IndexNumberEnd { get; private set; }
+
+    /// <summary>Yayın tarihi (yayın tarihli bölümler; ileride NFO).</summary>
+    public DateOnly? PremiereDate { get; private set; }
 
     /// <summary>Ekstra türü; ana içerikte <see langword="null"/>. Ekstralar ana listelerde gösterilmez.</summary>
     public ExtraType? ExtraType { get; private set; }
@@ -86,6 +100,11 @@ public abstract class MediaItem
 
     public MediaFile AddFile(Guid libraryFolderId, string relativePath, long sizeBytes, DateTime modifiedAtUtc)
     {
+        if (Kind is MediaItemKind.Series or MediaItemKind.Season)
+        {
+            throw new DomainException("Dizi ve sezonun dosyası olmaz; dosyalar bölümlere aittir.");
+        }
+
         var file = new MediaFile(Id, libraryFolderId, relativePath, sizeBytes, modifiedAtUtc);
         _files.Add(file);
         return file;
@@ -131,12 +150,30 @@ public abstract class MediaItem
         Version++;
     }
 
+    /// <summary>Sezon ve bölümün dizi içindeki yeri.</summary>
+    protected void PlaceInSeries(Guid seriesId, Guid parentId, int? indexNumber, int? indexNumberEnd = null, DateOnly? premiereDate = null)
+    {
+        if (indexNumber is < 0 || (indexNumberEnd is not null && (indexNumber is null || indexNumberEnd < indexNumber)))
+        {
+            throw new DomainException($"Geçersiz sezon veya bölüm numarası: {indexNumber}–{indexNumberEnd}");
+        }
+
+        SeriesId = seriesId;
+        ParentId = parentId;
+        IndexNumber = indexNumber;
+        IndexNumberEnd = indexNumberEnd;
+        PremiereDate = premiereDate;
+    }
+
     private void SetTitle(string title)
     {
         var trimmed = title?.Trim() ?? string.Empty;
-        if (trimmed.Length is 0 or > MaxTitleLength)
+
+        // Sezon ve bölümün adı bilinmeyebilir; arayüz yerine "Sezon 1" / "Bölüm 2" gösterir (metin koda gömülmez).
+        var minimum = Kind is MediaItemKind.Season or MediaItemKind.Episode ? 0 : 1;
+        if (trimmed.Length < minimum || trimmed.Length > MaxTitleLength)
         {
-            throw new DomainException($"Başlık 1–{MaxTitleLength} karakter olmalıdır.");
+            throw new DomainException($"Başlık {minimum}–{MaxTitleLength} karakter olmalıdır.");
         }
 
         Title = trimmed;
@@ -177,5 +214,55 @@ public sealed class Video : MediaItem
     public Video(Guid libraryId, string title, DateTime nowUtc)
         : base(MediaItemKind.Video, libraryId, title, year: null, nowUtc)
     {
+    }
+}
+
+/// <summary>Dizi. Dosyası olmaz; sezonları ve ekstraları vardır.</summary>
+public sealed class Series : MediaItem
+{
+    private Series()
+    {
+    }
+
+    public Series(Guid libraryId, string title, int? year, DateTime nowUtc)
+        : base(MediaItemKind.Series, libraryId, title, year, nowUtc)
+    {
+    }
+}
+
+/// <summary>Sezon (<see cref="MediaItem.IndexNumber"/> = sezon numarası, 0 = özel bölümler). Dosyası olmaz.</summary>
+public sealed class Season : MediaItem
+{
+    public const int Specials = 0;
+
+    private Season()
+    {
+    }
+
+    public Season(Guid libraryId, Guid seriesId, int seasonNumber, DateTime nowUtc)
+        : base(MediaItemKind.Season, libraryId, string.Empty, year: null, nowUtc) =>
+        PlaceInSeries(seriesId, seriesId, seasonNumber);
+}
+
+/// <summary>
+/// Bölüm. Numarası (<see cref="MediaItem.IndexNumber"/>, çok bölümlü dosyada <see cref="MediaItem.IndexNumberEnd"/>) veya yayın
+/// tarihi (<see cref="MediaItem.PremiereDate"/>) olur. Aynı bölümün birden çok dosyası olabilir.
+/// </summary>
+public sealed class Episode : MediaItem
+{
+    private Episode()
+    {
+    }
+
+    public Episode(
+        Guid libraryId, Guid seriesId, Guid seasonId, int? episodeNumber, int? episodeNumberEnd, DateOnly? airDate, string? title, DateTime nowUtc)
+        : base(MediaItemKind.Episode, libraryId, title ?? string.Empty, year: null, nowUtc)
+    {
+        if (episodeNumber is null && airDate is null)
+        {
+            throw new DomainException("Bölümün numarası veya yayın tarihi olmalıdır.");
+        }
+
+        PlaceInSeries(seriesId, seasonId, episodeNumber, episodeNumberEnd, airDate);
     }
 }

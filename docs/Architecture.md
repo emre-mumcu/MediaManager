@@ -400,8 +400,15 @@ ScanWorker(library)
 ```
 
 - **Tanınmayan dosyalar:** Movies veya TV Shows kütüphanesinde ayrıştırılamayan video, `Video` türünde "eşleşmemiş" olarak kaydedilir ve Unmatched Media sayfasında listelenir.
-- **Uygulama (İB 6.3a):** `LibraryScanner` kütüphane genelinde çalışır: klasör yoklaması (çevrimdışı klasöre dokunulmaz, erişim yoksa sorun kaydı) → fark (yeni, değişmiş, geri gelen, kaybolan) → parmak iziyle taşınma → yeni dosyalar (aynı ad+yıl tek `Movie`, dosyada `VersionLabel`/`PartNumber`; ekstralar filmlerden sonra sahibine `ParentId` ile bağlanır) → harici altyazılar (`ExternalSubtitle`) → taranan klasörlerin `ScanIssue` kayıtlarının yenilenmesi. Kurallar: docs/Media-Naming.md. NFO (adım 5) İB 6.5, TV taraması İB 6.4, `FolderWatcher` ve zamanlanmış tarama İB 6.3b.
-- **Ekstralar ve erişim:** Ekstralar listelerde gösterilmez. Ebeveyn kontrolünde yaş sınırı sırası: öğe → sahibi (ParentId) → kütüphane varsayılanı.
+- **Uygulama (İB 6.3a):** `LibraryScanner` kütüphane genelinde çalışır: klasör yoklaması (çevrimdışı klasöre dokunulmaz, erişim yoksa sorun kaydı) → fark (yeni, değişmiş, geri gelen, kaybolan) → parmak iziyle taşınma → yeni dosyalar (aynı ad+yıl tek `Movie`, dosyada `VersionLabel`/`PartNumber`; ekstralar filmlerden sonra sahibine `ParentId` ile bağlanır) → harici altyazılar (`ExternalSubtitle`) → taranan klasörlerin `ScanIssue` kayıtlarının yenilenmesi. Kurallar: docs/Media-Naming.md. NFO (adım 5) İB 6.5; TV taraması İB 6.4a'da eklendi (aşağıda); `FolderWatcher` ve zamanlanmış tarama İB 6.3b.
+- **Ekstralar ve erişim:** Ekstralar listelerde gösterilmez. Ebeveyn kontrolünde yaş sınırı sırası: öğe → üst öğe (ParentId) → dizi (SeriesId) → kütüphane varsayılanı.
+- **Diziler (İB 6.4a):**
+  - TV Shows taraması: bölümler dizi (ad + yıl) → sezon (numara; yayın tarihli bölümlerde yayın yılı) → bölüm (numara veya yayın tarihi) hiyerarşisine bağlanır. Sezon ve bölüm `SeriesId` taşır; dizi ekstraları diziye bağlanır.
+  - Bölüm silen işlemler (kayıp dosya temizliği, klasör çıkarma) ardından `MediaHierarchy.RemoveEmptyContainersAsync` ile boş kalan sezonları ve bölümü kalmayan dizileri siler.
+  - Sayfalar:
+    - Dizi sayfası `/series/{id}?season=N`: sezon seçici ve bölüm listesi, kullanıcının izleme durumu ve ilerlemesiyle. P0'daki "Seasons" sayfası budur.
+    - Bölüm, içerik sayfasında "Dizi › Sezon" yoluyla gösterilir. `/items/{diziId}` ve `/items/{sezonId}` dizi sayfasına yönlenir.
+  - Kapaklar: kendi posteri olmayan dizi kartı ve sayfası, ilk bölümün görsellerini kullanır (sorgu anında). Gerçek dizi ve sezon kapakları İB 6.6'da gelir.
 - **FFprobe:** `ffprobe -v error -print_format json -show_format -show_streams -show_chapters`. Sonuç `MediaFile` ve `MediaStream`'e yazılır. Boyut ve mtime değişmedikçe yeniden çalıştırılmaz.
 
 ### 6.4 Erişim kontrolü (ADR-0015)

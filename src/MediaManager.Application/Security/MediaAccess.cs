@@ -71,8 +71,8 @@ public sealed class MediaAccess(IMediaDbContext db, ICurrentUser currentUser, IU
         await (await ItemsAsync(cancellationToken)).AnyAsync(item => item.Id == itemId, cancellationToken);
 
     /// <summary>
-    /// Erişim filtresi: kütüphane erişimi ve ebeveyn kontrolü. Öğenin yaş sınırı yoksa sahibinin (ekstralar için film), o da yoksa
-    /// kütüphanenin varsayılanı geçerlidir; hiçbiri yoksa öğe "derecelendirilmemiş" sayılır ve <see cref="UserAccessContext.HideUnrated"/> ise gizlenir.
+    /// Erişim filtresi: kütüphane erişimi ve ebeveyn kontrolü. Yaş sınırı sırası: öğe → üst öğe (ekstranın filmi veya dizisi,
+    /// bölümün sezonu) → dizi (sezon ve bölümler) → kütüphane varsayılanı; hiçbiri yoksa öğe "derecelendirilmemiş" sayılır ve <see cref="UserAccessContext.HideUnrated"/> ise gizlenir.
     /// </summary>
     public static IQueryable<MediaItem> Filter(IQueryable<MediaItem> items, IMediaDbContext db, UserAccessContext context)
     {
@@ -95,6 +95,9 @@ public sealed class MediaAccess(IMediaDbContext db, ICurrentUser currentUser, IU
             (db.ContentRatings.Where(r => r.Id == item.ContentRatingId).Select(r => (int?)r.MinAge).FirstOrDefault()
              ?? db.MediaItems.Where(parent => parent.Id == item.ParentId)
                  .SelectMany(parent => db.ContentRatings.Where(r => r.Id == parent.ContentRatingId))
+                 .Select(r => (int?)r.MinAge).FirstOrDefault()
+             ?? db.MediaItems.Where(series => series.Id == item.SeriesId)
+                 .SelectMany(series => db.ContentRatings.Where(r => r.Id == series.ContentRatingId))
                  .Select(r => (int?)r.MinAge).FirstOrDefault()
              ?? db.MediaLibraries.Where(l => l.Id == item.LibraryId)
                  .SelectMany(l => db.ContentRatings.Where(r => r.Id == l.DefaultContentRatingId))

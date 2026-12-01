@@ -53,6 +53,41 @@ public sealed class MissingFileCleanupTests
         Assert.Equal(JobMessage.Of(JobMessageKind.MissingFilesRemoved, 3, 2), progress.Reports.Single().Message);
     }
 
+    /// <summary>İB 6.4a: bölümleri giden sezon silinir; dizinin başka sezonu kaldıysa dizi kalır, hiç bölümü kalmayan dizi gider.</summary>
+    [Fact]
+    public async Task Seasons_and_series_without_episodes_are_removed_with_their_last_episode()
+    {
+        using var database = await TestDatabase.CreateAsync();
+        var library = MediaLibrary.Create("Diziler", LibraryKind.TvShows, Now.AddDays(-60));
+        var folder = library.AddFolder(@"D:\Diziler", Now.AddDays(-60));
+        var kept = new Series(library.Id, "Kalan", 2015, Now);
+        var keptOne = new Season(library.Id, kept.Id, 1, Now);
+        var keptTwo = new Season(library.Id, kept.Id, 2, Now);
+        var keptEpisode = new Episode(library.Id, kept.Id, keptOne.Id, 1, null, null, null, Now);
+        keptEpisode.AddFile(folder.Id, @"Kalan\S01E01.mkv", 1, Now);
+        var goneEpisode = new Episode(library.Id, kept.Id, keptTwo.Id, 1, null, null, null, Now);
+        goneEpisode.AddFile(folder.Id, @"Kalan\S02E01.mkv", 1, Now).MarkMissing(Now.AddDays(-31));
+        var gone = new Series(library.Id, "Giden", 2016, Now);
+        var goneSeason = new Season(library.Id, gone.Id, 1, Now);
+        var lastEpisode = new Episode(library.Id, gone.Id, goneSeason.Id, 1, null, null, null, Now);
+        lastEpisode.AddFile(folder.Id, @"Giden\S01E01.mkv", 1, Now).MarkMissing(Now.AddDays(-31));
+        var trailer = new Video(library.Id, "Giden fragman", Now);
+        trailer.MarkAsExtra(gone.Id, ExtraType.Trailer, Now);
+        trailer.AddFile(folder.Id, @"Giden\Trailers\f.mkv", 1, Now);
+        await using (var seed = database.CreateContext())
+        {
+            seed.MediaLibraries.Add(library);
+            seed.MediaItems.AddRange(kept, keptOne, keptTwo, keptEpisode, goneEpisode, gone, goneSeason, lastEpisode, trailer);
+            await seed.SaveChangesAsync(Ct);
+        }
+
+        await RunAsync(database);
+
+        await using var context = database.CreateContext();
+        var remaining = await context.MediaItems.Select(i => i.Id).ToListAsync(Ct);
+        Assert.Equal(new[] { kept.Id, keptOne.Id, keptEpisode.Id }.Order(), remaining.Order());
+    }
+
     private static async Task<MissingCleanupResult> RunAsync(TestDatabase database, DateTime? now = null)
     {
         await using var context = database.CreateContext();

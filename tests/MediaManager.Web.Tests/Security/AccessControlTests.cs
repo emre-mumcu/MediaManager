@@ -46,6 +46,7 @@ public sealed partial class AccessControlTests
     [
         "/items/{Id:guid}",
         "/libraries/{Id:guid}",
+        "/series/{Id:guid}",
         "/api/img/{itemId:guid}/{type}",
         "/api/stream/{fileId:guid}",
     ];
@@ -213,6 +214,54 @@ public sealed partial class AccessControlTests
         var library = await (await SendAsync(client, $"/libraries/{seed.LibraryId}", child)).Content.ReadAsStringAsync(Ct);
         Assert.Equal(expected == HttpStatusCode.OK, library.Contains("Erişim Filmi", StringComparison.Ordinal));
     }
+
+    /// <summary>
+    /// İB 6.4a: dizi sayfası, bölüm sayfası, bölüm akışı ve görseli. Bölümün kendi derecesi yoksa dizinin derecesi geçerlidir;
+    /// kütüphane erişimi olmayan kullanıcı diziyi de bölümü de bulamaz.
+    /// </summary>
+    [Theory]
+    [InlineData("13+", HttpStatusCode.OK)]
+    [InlineData("18+", HttpStatusCode.NotFound)]
+    public async Task Series_and_episodes_follow_library_access_and_the_series_rating(string rating, HttpStatusCode expectedForChild)
+    {
+        using var media = new TemporaryDirectory("mm-acl-");
+        using var factory = new MediaManagerWebFactory();
+        using var client = factory.CreateClient(MediaManagerWebFactory.NoRedirect());
+        var seed = await SeedSeriesAsync(factory, media.Path, rating);
+        var child = await factory.CreateUserAsync("cocuk", AppRoles.Child, maxRatingAge: 13, libraryIds: seed.LibraryId);
+        var outsider = await factory.CreateUserAsync("mehmet", AppRoles.User);
+
+        foreach (var (userId, expected) in new[] { ((Guid?)null, HttpStatusCode.OK), (child, expectedForChild), (outsider, HttpStatusCode.NotFound) })
+        {
+            Assert.Equal(expected, (await SendAsync(client, $"/series/{seed.ItemId}", userId)).StatusCode);
+            Assert.Equal(expected, (await SendAsync(client, $"/items/{seed.EpisodeId}", userId)).StatusCode);
+            Assert.Equal(expected, (await SendAsync(client, $"/api/stream/{seed.FileId}", userId)).StatusCode);
+        }
+    }
+
+    private static async Task<SeriesSeed> SeedSeriesAsync(MediaManagerWebFactory factory, string folderPath, string rating)
+    {
+        Directory.CreateDirectory(Path.Combine(folderPath, "Dizi", "Season 01"));
+        await File.WriteAllBytesAsync(Path.Combine(folderPath, "Dizi", "Season 01", "Dizi S01E01.mp4"), new byte[512], Ct);
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<MediaDbContext>();
+        var now = DateTime.UtcNow;
+
+        var library = MediaLibrary.Create("Diziler", LibraryKind.TvShows, now);
+        var folder = library.AddFolder(folderPath, now);
+        folder.UpdateStatus(SourceStatus.Online, now);
+        var series = new Series(library.Id, "Erişim Dizisi", 2024, now);
+        series.SetContentRating(await db.ContentRatings.Where(r => r.Code == rating).Select(r => r.Id).SingleAsync(Ct), now);
+        var season = new Season(library.Id, series.Id, 1, now);
+        var episode = new Episode(library.Id, series.Id, season.Id, 1, null, null, "Pilot", now);
+        var file = episode.AddFile(folder.Id, @"Dizi\Season 01\Dizi S01E01.mp4", 512, now);
+        db.MediaLibraries.Add(library);
+        db.MediaItems.AddRange(series, season, episode);
+        await db.SaveChangesAsync(Ct);
+        return new SeriesSeed(library.Id, series.Id, episode.Id, file.Id);
+    }
+
+    private sealed record SeriesSeed(Guid LibraryId, Guid ItemId, Guid EpisodeId, Guid FileId);
 
     private static IEnumerable<RouteEndpoint> RouteEndpoints(MediaManagerWebFactory factory) =>
         factory.Services.GetRequiredService<EndpointDataSource>().Endpoints

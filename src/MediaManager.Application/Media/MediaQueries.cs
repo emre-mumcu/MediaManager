@@ -9,9 +9,42 @@ namespace MediaManager.Application.Media;
 
 /// <summary>
 /// Liste kartı. Görsel sürümleri <c>/api/img/...?v=</c> için kullanılır; görsel yoksa <c>null</c>.
-/// <c>IsOffline</c>: öğenin oynatılabilir dosyası yok (dosyaların hiçbiri çevrimiçi bir klasörde mevcut değil; ADR-0028 D6).
+/// <c>IsOffline</c>: öğenin oynatılabilir dosyası yok (dosyaların hiçbiri çevrimiçi bir klasörde mevcut değil; ADR-0028 D6). Dizide
+/// bölümlerinin dosyalarına bakılır. <c>ImageItemId</c>: görsellerin ait olduğu öğe; kendi posteri olmayan dizide ilk bölüm
+/// (dizi kapakları İB 6.6'da), diğerlerinde öğenin kendisi.
 /// </summary>
-public sealed record MediaCard(Guid Id, string Title, int? Year, MediaItemKind Kind, int? PosterVersion, int? ThumbVersion, bool IsOffline);
+public sealed record MediaCard(
+    Guid Id, string Title, int? Year, MediaItemKind Kind, int? PosterVersion, int? ThumbVersion, bool IsOffline, Guid? ImageItemId = null);
+
+/// <summary>Dizi sayfasındaki sezon seçeneği. <c>Number</c> 0 ise özel bölümler.</summary>
+public sealed record SeasonSummary(Guid Id, int Number, int EpisodeCount);
+
+/// <summary>
+/// Dizi sayfasındaki bölüm satırı. <c>Number</c> yoksa yayın tarihli bölümdür; <c>Title</c> boşsa arayüz "N. Bölüm" gösterir.
+/// <c>ProgressPercent</c> kullanıcının yarım kalan izlemesidir.
+/// </summary>
+public sealed record EpisodeSummary(
+    Guid Id, int? Number, int? NumberEnd, DateOnly? AirDate, string Title, TimeSpan? Duration, int? ThumbVersion, bool IsAvailable,
+    bool IsPlayed, int? ProgressPercent);
+
+/// <summary>
+/// Dizi sayfası (İB 6.4a): seçilen sezonun bölümleri. Görseller <c>ImageItemId</c> öğesine aittir (kendi posteri yoksa ilk bölüm).
+/// <c>SelectedSeason</c> istenen sezon yoksa ilk normal sezondur (özel bölümler en sonda).
+/// </summary>
+public sealed record SeriesDetails(
+    Guid Id,
+    Guid LibraryId,
+    string LibraryName,
+    string Title,
+    int? Year,
+    Guid ImageItemId,
+    int? PosterVersion,
+    int? BackdropVersion,
+    int? ThumbVersion,
+    IReadOnlyList<SeasonSummary> Seasons,
+    SeasonSummary? SelectedSeason,
+    IReadOnlyList<EpisodeSummary> Episodes,
+    IReadOnlyList<ExtraCard> Extras);
 
 /// <summary>Film veya dizinin ekstrası (fragman, kamera arkası …); içerik sayfasında listelenir.</summary>
 public sealed record ExtraCard(Guid Id, string Title, ExtraType Type, int? ThumbVersion, bool IsOffline);
@@ -54,7 +87,8 @@ public sealed record FileDetails(
 
 /// <summary>
 /// İçerik ayrıntısı. Ekstralarda <c>ParentId</c>/<c>ParentTitle</c> ait olunan içeriği (kullanıcı görebiliyorsa) ve
-/// <c>ExtraType</c> türü verir; ana içerikte <c>Extras</c> ekstraları listeler.
+/// <c>ExtraType</c> türü verir; ana içerikte <c>Extras</c> ekstraları listeler. Sezon ve bölümde <c>SeriesId</c>/<c>SeriesTitle</c>
+/// diziyi, <c>SeasonNumber</c> sezonu, <c>IndexNumber</c>/<c>IndexNumberEnd</c>/<c>PremiereDate</c> bölümü tanımlar.
 /// </summary>
 public sealed record MediaDetails(
     Guid Id,
@@ -70,7 +104,13 @@ public sealed record MediaDetails(
     Guid? ParentId = null,
     string? ParentTitle = null,
     ExtraType? ExtraType = null,
-    IReadOnlyList<ExtraCard>? Extras = null);
+    IReadOnlyList<ExtraCard>? Extras = null,
+    Guid? SeriesId = null,
+    string? SeriesTitle = null,
+    int? SeasonNumber = null,
+    int? IndexNumber = null,
+    int? IndexNumberEnd = null,
+    DateOnly? PremiereDate = null);
 
 /// <summary>
 /// Medya listeleme ve detay sorguları. Bütün sorgular <see cref="MediaAccess.ItemsAsync"/> ile başlar (ADR-0015):
@@ -95,17 +135,41 @@ public sealed class MediaQueries(IMediaDbContext db, MediaAccess access)
                 .Take(take))
             .ToListAsync(cancellationToken);
 
-    /// <summary>Kart projeksiyonu: görsel sürümleri ve çevrimdışı durumu (çevrimiçi klasörde mevcut dosyası yok).</summary>
+    /// <summary>
+    /// Kart projeksiyonu: görsel sürümleri ve çevrimdışı durumu (çevrimiçi klasörde mevcut dosyası yok). Dizide görseller kendi
+    /// posteri yoksa ilk bölümden, çevrimdışı durumu bölümlerin dosyalarından gelir.
+    /// </summary>
     private IQueryable<MediaCard> ToCards(IQueryable<MediaItem> items) =>
-        items.Select(item => new MediaCard(
-                item.Id,
-                item.Title,
-                item.Year,
-                item.Kind,
-                db.Artworks.Where(a => a.MediaItemId == item.Id && a.Type == ArtworkType.Poster).Select(a => (int?)a.Version).FirstOrDefault(),
-                db.Artworks.Where(a => a.MediaItemId == item.Id && a.Type == ArtworkType.Thumb).Select(a => (int?)a.Version).FirstOrDefault(),
-                !item.Files.Any(file => file.State == MediaFileState.Present
-                    && db.LibraryFolders.Any(folder => folder.Id == file.LibraryFolderId && folder.Status == SourceStatus.Online))));
+        items
+            .Select(item => new
+            {
+                Item = item,
+                // Bölümler izleme sırasıyla: normal sezonlar numara sırasıyla, özel bölümler en sonda.
+                ImageId = item.Kind == MediaItemKind.Series && !db.Artworks.Any(a => a.MediaItemId == item.Id && a.Type == ArtworkType.Poster)
+                    ? db.MediaItems
+                        .Where(e => e.SeriesId == item.Id && e.Kind == MediaItemKind.Episode
+                            && db.Artworks.Any(a => a.MediaItemId == e.Id && a.Type == ArtworkType.Poster))
+                        .OrderBy(e => db.MediaItems.Where(s => s.Id == e.ParentId)
+                            .Select(s => s.IndexNumber == Season.Specials ? int.MaxValue : s.IndexNumber).FirstOrDefault())
+                        .ThenBy(e => e.IndexNumber)
+                        .ThenBy(e => e.PremiereDate)
+                        .Select(e => (Guid?)e.Id)
+                        .FirstOrDefault() ?? item.Id
+                    : item.Id,
+            })
+            .Select(x => new MediaCard(
+                x.Item.Id,
+                x.Item.Title,
+                x.Item.Year,
+                x.Item.Kind,
+                db.Artworks.Where(a => a.MediaItemId == x.ImageId && a.Type == ArtworkType.Poster).Select(a => (int?)a.Version).FirstOrDefault(),
+                db.Artworks.Where(a => a.MediaItemId == x.ImageId && a.Type == ArtworkType.Thumb).Select(a => (int?)a.Version).FirstOrDefault(),
+                x.Item.Kind == MediaItemKind.Series
+                    ? !db.MediaItems.Any(e => e.SeriesId == x.Item.Id && e.Files.Any(file => file.State == MediaFileState.Present
+                        && db.LibraryFolders.Any(folder => folder.Id == file.LibraryFolderId && folder.Status == SourceStatus.Online)))
+                    : !x.Item.Files.Any(file => file.State == MediaFileState.Present
+                        && db.LibraryFolders.Any(folder => folder.Id == file.LibraryFolderId && folder.Status == SourceStatus.Online)),
+                x.ImageId));
 
     public async Task<MediaDetails?> GetItemAsync(Guid itemId, CancellationToken cancellationToken)
     {
@@ -135,8 +199,17 @@ public sealed class MediaQueries(IMediaDbContext db, MediaAccess access)
         var parentTitle = item.ParentId is { } parentId
             ? await items.Where(p => p.Id == parentId).Select(p => p.Title).SingleOrDefaultAsync(cancellationToken)
             : null;
+        var seriesTitle = item.SeriesId is { } seriesId
+            ? await items.Where(s => s.Id == seriesId).Select(s => s.Title).SingleOrDefaultAsync(cancellationToken)
+            : null;
+        var seasonNumber = item.Kind switch
+        {
+            MediaItemKind.Season => item.IndexNumber,
+            MediaItemKind.Episode => await db.MediaItems.Where(s => s.Id == item.ParentId).Select(s => s.IndexNumber).SingleOrDefaultAsync(cancellationToken),
+            _ => null,
+        };
         var extras = await items
-            .Where(extra => extra.ParentId == itemId)
+            .Where(extra => extra.ParentId == itemId && extra.ExtraType != null)
             .OrderBy(extra => extra.ExtraType).ThenBy(extra => extra.SortTitle)
             .Select(extra => new ExtraCard(
                 extra.Id,
@@ -187,6 +260,103 @@ public sealed class MediaQueries(IMediaDbContext db, MediaAccess access)
             item.ParentId,
             parentTitle,
             item.ExtraType,
-            extras);
+            extras,
+            item.SeriesId,
+            seriesTitle,
+            seasonNumber,
+            item.IndexNumber,
+            item.IndexNumberEnd,
+            item.PremiereDate);
+    }
+
+    /// <summary>
+    /// Dizi sayfası (İB 6.4a): sezonlar, seçilen sezonun bölümleri (kullanıcının izleme durumuyla) ve ekstralar. Erişilemeyen dizi
+    /// "yok" sayılır; sezon ve bölümler de erişim filtresinden geçer.
+    /// </summary>
+    /// <param name="seriesId">Dizi.</param>
+    /// <param name="seasonNumber">İstenen sezon; yoksa veya bulunamazsa ilk normal sezon (özel bölümler en sonda).</param>
+    /// <param name="cancellationToken">İptal.</param>
+    public async Task<SeriesDetails?> GetSeriesAsync(Guid seriesId, int? seasonNumber, CancellationToken cancellationToken)
+    {
+        var items = await access.ItemsAsync(cancellationToken);
+        var series = await items.Where(i => i.Id == seriesId && i.Kind == MediaItemKind.Series)
+            .Select(i => new { i.Id, i.LibraryId, i.Title, i.Year })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (series is null)
+        {
+            return null;
+        }
+
+        var library = await db.MediaLibraries.AsNoTracking().Where(l => l.Id == series.LibraryId).Select(l => l.Name).SingleAsync(cancellationToken);
+        var card = await ToCards(items.Where(i => i.Id == seriesId)).SingleAsync(cancellationToken);
+        var imageItemId = card.ImageItemId ?? seriesId;
+        var backdrop = await db.Artworks.AsNoTracking()
+            .Where(a => a.MediaItemId == imageItemId && a.Type == ArtworkType.Backdrop)
+            .Select(a => (int?)a.Version)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        var seasons = (await items
+                .Where(i => i.ParentId == seriesId && i.Kind == MediaItemKind.Season)
+                .Select(i => new SeasonSummary(i.Id, i.IndexNumber ?? 0, items.Count(e => e.ParentId == i.Id && e.Kind == MediaItemKind.Episode)))
+                .ToListAsync(cancellationToken))
+            .Where(season => season.EpisodeCount > 0)
+            .OrderBy(season => season.Number == Season.Specials ? int.MaxValue : season.Number)
+            .ToList();
+        var selected = seasons.FirstOrDefault(season => season.Number == seasonNumber) ?? seasons.FirstOrDefault();
+
+        IReadOnlyList<EpisodeSummary> episodes = [];
+        if (selected is not null)
+        {
+            var userId = (await access.GetContextAsync(cancellationToken)).UserId;
+            var rows = await items
+                .Where(e => e.ParentId == selected.Id && e.Kind == MediaItemKind.Episode)
+                .Select(e => new
+                {
+                    e.Id,
+                    e.IndexNumber,
+                    e.IndexNumberEnd,
+                    e.PremiereDate,
+                    e.Title,
+                    DurationTicks = e.Files.Where(f => f.State == MediaFileState.Present).Select(f => f.DurationTicks).FirstOrDefault(),
+                    Thumb = db.Artworks.Where(a => a.MediaItemId == e.Id && a.Type == ArtworkType.Thumb).Select(a => (int?)a.Version).FirstOrDefault(),
+                    IsAvailable = e.Files.Any(file => file.State == MediaFileState.Present
+                        && db.LibraryFolders.Any(folder => folder.Id == file.LibraryFolderId && folder.Status == SourceStatus.Online)),
+                    Data = db.UserItemData.Where(d => d.UserId == userId && d.MediaItemId == e.Id)
+                        .Select(d => new { d.IsPlayed, d.PositionTicks }).FirstOrDefault(),
+                })
+                .ToListAsync(cancellationToken);
+            episodes = rows
+                .OrderBy(e => e.IndexNumber ?? int.MaxValue).ThenBy(e => e.PremiereDate)
+                .Select(e => new EpisodeSummary(
+                    e.Id,
+                    e.IndexNumber,
+                    e.IndexNumberEnd,
+                    e.PremiereDate,
+                    e.Title,
+                    e.DurationTicks is { } ticks ? TimeSpan.FromTicks(ticks) : null,
+                    e.Thumb,
+                    e.IsAvailable,
+                    e.Data?.IsPlayed ?? false,
+                    e.Data is { PositionTicks: > 0 } data && e.DurationTicks is > 0
+                        ? (int)Math.Clamp(100 * data.PositionTicks / e.DurationTicks.Value, 1, 99)
+                        : null))
+                .ToList();
+        }
+
+        var extras = await items
+            .Where(extra => extra.ParentId == seriesId && extra.ExtraType != null)
+            .OrderBy(extra => extra.ExtraType).ThenBy(extra => extra.SortTitle)
+            .Select(extra => new ExtraCard(
+                extra.Id,
+                extra.Title,
+                extra.ExtraType ?? ExtraType.Other,
+                db.Artworks.Where(a => a.MediaItemId == extra.Id && a.Type == ArtworkType.Thumb).Select(a => (int?)a.Version).FirstOrDefault(),
+                !extra.Files.Any(file => file.State == MediaFileState.Present
+                    && db.LibraryFolders.Any(folder => folder.Id == file.LibraryFolderId && folder.Status == SourceStatus.Online))))
+            .ToListAsync(cancellationToken);
+
+        return new SeriesDetails(
+            series.Id, series.LibraryId, library, series.Title, series.Year, imageItemId, card.PosterVersion, backdrop, card.ThumbVersion,
+            seasons, selected, episodes, extras);
     }
 }
