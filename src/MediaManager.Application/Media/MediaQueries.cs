@@ -3,6 +3,7 @@ using MediaManager.Application.Security;
 using MediaManager.Domain.Artworks;
 using MediaManager.Domain.Libraries;
 using MediaManager.Domain.Media;
+using MediaManager.Domain.Metadata;
 using Microsoft.EntityFrameworkCore;
 
 namespace MediaManager.Application.Media;
@@ -46,7 +47,29 @@ public sealed record SeriesDetails(
     SeasonSummary? SelectedSeason,
     IReadOnlyList<EpisodeSummary> Episodes,
     IReadOnlyList<ExtraCard> Extras,
-    int PlayedEpisodeCount = 0);
+    int PlayedEpisodeCount = 0,
+    ItemMetadata? Metadata = null);
+
+/// <summary>İçerikteki kişi: oyuncu, yönetmen … (<c>Character</c> oyuncunun canlandırdığı karakter).</summary>
+public sealed record PersonCredit(Guid PersonId, string Name, PersonRole Role, string? Character);
+
+/// <summary>Öğenin üyesi olduğu koleksiyon.</summary>
+public sealed record CollectionLink(Guid Id, string Name);
+
+/// <summary>
+/// Yerel metadata (İB 6.5a): açıklama, türler, etiketler, kişiler, ülke kodları (ISO 3166-1), orijinal dil (ISO 639-2), kişisel puan,
+/// koleksiyonlar. Adların çevirisi arayüzdedir.
+/// </summary>
+public sealed record ItemMetadata(
+    string? OriginalTitle,
+    string? Overview,
+    int? PersonalRating,
+    string? OriginalLanguage,
+    IReadOnlyList<string> Genres,
+    IReadOnlyList<string> Tags,
+    IReadOnlyList<string> Countries,
+    IReadOnlyList<PersonCredit> People,
+    IReadOnlyList<CollectionLink> Collections);
 
 /// <summary>Film veya dizinin ekstrası (fragman, kamera arkası …); içerik sayfasında listelenir.</summary>
 public sealed record ExtraCard(Guid Id, string Title, ExtraType Type, int? ThumbVersion, bool IsOffline);
@@ -112,7 +135,8 @@ public sealed record MediaDetails(
     int? SeasonNumber = null,
     int? IndexNumber = null,
     int? IndexNumberEnd = null,
-    DateOnly? PremiereDate = null);
+    DateOnly? PremiereDate = null,
+    ItemMetadata? Metadata = null);
 
 /// <summary>
 /// Medya listeleme ve detay sorguları. Bütün sorgular <see cref="MediaAccess.ItemsAsync"/> ile başlar (ADR-0015):
@@ -270,7 +294,8 @@ public sealed class MediaQueries(IMediaDbContext db, MediaAccess access)
             seasonNumber,
             item.IndexNumber,
             item.IndexNumberEnd,
-            item.PremiereDate);
+            item.PremiereDate,
+            await MetadataAsync(item.Id, cancellationToken));
     }
 
     /// <summary>
@@ -365,6 +390,33 @@ public sealed class MediaQueries(IMediaDbContext db, MediaAccess access)
 
         return new SeriesDetails(
             series.Id, series.LibraryId, library, series.Title, series.Year, imageItemId, card.PosterVersion, backdrop, card.ThumbVersion,
-            seasons, selected, episodes, extras, playedCount);
+            seasons, selected, episodes, extras, playedCount, await MetadataAsync(seriesId, cancellationToken));
+    }
+
+    /// <summary>Öğenin yerel metadata'sı; türler ve etiketler Türkçe sırayla, kişiler sırasıyla.</summary>
+    private async Task<ItemMetadata> MetadataAsync(Guid itemId, CancellationToken cancellationToken)
+    {
+        var item = await db.MediaItems.AsNoTracking()
+            .Where(i => i.Id == itemId)
+            .Select(i => new { i.OriginalTitle, i.Overview, i.PersonalRating, i.OriginalLanguage, Countries = i.Countries.Select(c => c.Code).ToList() })
+            .SingleAsync(cancellationToken);
+        var genres = await db.MediaItems.Where(i => i.Id == itemId).SelectMany(i => i.Genres).OrderBy(g => g.Name).Select(g => g.Name).ToListAsync(cancellationToken);
+        var tags = await db.MediaItems.Where(i => i.Id == itemId).SelectMany(i => i.Tags).OrderBy(t => t.Name).Select(t => t.Name).ToListAsync(cancellationToken);
+        var people = await (
+                from link in db.MediaPeople.AsNoTracking()
+                where link.MediaItemId == itemId
+                join person in db.People on link.PersonId equals person.Id
+                orderby link.SortOrder
+                select new PersonCredit(person.Id, person.Name, link.Role, link.CharacterName))
+            .ToListAsync(cancellationToken);
+        var collections = await (
+                from link in db.CollectionItems.AsNoTracking()
+                where link.MediaItemId == itemId
+                join collection in db.Collections on link.CollectionId equals collection.Id
+                orderby collection.Name
+                select new CollectionLink(collection.Id, collection.Name))
+            .ToListAsync(cancellationToken);
+
+        return new ItemMetadata(item.OriginalTitle, item.Overview, item.PersonalRating, item.OriginalLanguage, genres, tags, item.Countries, people, collections);
     }
 }

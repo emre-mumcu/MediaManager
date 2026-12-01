@@ -23,6 +23,22 @@ public sealed class FfprobeOutputParserTests
         }
         """;
 
+    /// <summary>İB 6.5a: kapsayıcı etiketleri (MKV büyük harf, MP4 küçük harf); yıl tarihten.</summary>
+    [Theory]
+    [InlineData("""{ "TITLE": "Başlık", "DATE": "2010-05-03", "GENRE": "Dram", "DESCRIPTION": "Açıklama" }""", "Başlık", 2010, "Dram", "Açıklama")]
+    [InlineData("""{ "title": "Başlık", "date": "1999", "synopsis": "Özet" }""", "Başlık", 1999, null, "Özet")]
+    [InlineData("""{ "comment": "Yorum", "encoder": "Lavf" }""", null, null, null, "Yorum")]
+    public void Container_tags_are_read(string tags, string? title, int? year, string? genre, string? overview)
+    {
+        var result = FfprobeOutputParser.Parse($$"""{ "streams": [], "format": { "format_name": "matroska,webm", "tags": {{tags}} } }""");
+
+        Assert.Equal(new EmbeddedMetadata(title, year, genre, overview), result.Tags);
+    }
+
+    [Fact]
+    public void Missing_or_irrelevant_container_tags_give_no_metadata() =>
+        Assert.Null(FfprobeOutputParser.Parse("""{ "streams": [], "format": { "tags": { "encoder": "Lavf" } } }""").Tags);
+
     [Fact]
     public void Format_fields_are_parsed_with_invariant_culture()
     {

@@ -109,7 +109,7 @@ public sealed class MediaProbeServiceTests
     private static async Task<int> ProbeAsync(TestDatabase database, IMediaProbe probe, Guid libraryId)
     {
         await using var context = database.CreateContext();
-        var service = new MediaProbeService(context, probe, new PassThroughWriteGate(), new FixedTimeProvider(Now), NullLogger<MediaProbeService>.Instance);
+        var service = new MediaProbeService(context, probe, new PassThroughWriteGate(), new FixedTimeProvider(Now), TestServices.Metadata(context, new FakeMediaFileSystem(), Now), NullLogger<MediaProbeService>.Instance);
         return await service.ProbePendingAsync(libraryId, new RecordingProgress(), Ct);
     }
 }

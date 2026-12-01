@@ -366,4 +366,43 @@
   <data name="Series.PlayedCount" xml:space="preserve">
     <value>{0}/{1} bölüm izlendi</value>
   </data>
+  <data name="Item.Info" xml:space="preserve">
+    <value>Bilgiler</value>
+  </data>
+  <data name="Item.OriginalTitle" xml:space="preserve">
+    <value>Orijinal başlık</value>
+  </data>
+  <data name="Item.Cast" xml:space="preserve">
+    <value>Oyuncular</value>
+  </data>
+  <data name="Item.Directors" xml:space="preserve">
+    <value>Yönetmen</value>
+  </data>
+  <data name="Item.Writers" xml:space="preserve">
+    <value>Senaryo</value>
+  </data>
+  <data name="Item.Producers" xml:space="preserve">
+    <value>Yapımcı</value>
+  </data>
+  <data name="Item.Countries" xml:space="preserve">
+    <value>Ülke</value>
+  </data>
+  <data name="Item.OriginalLanguage" xml:space="preserve">
+    <value>Orijinal dil</value>
+  </data>
+  <data name="Item.PersonalRating" xml:space="preserve">
+    <value>Kişisel puan</value>
+  </data>
+  <data name="Item.PersonalRatingValue" xml:space="preserve">
+    <value>{0}/10</value>
+  </data>
+  <data name="Item.Tags" xml:space="preserve">
+    <value>Etiketler</value>
+  </data>
+  <data name="Item.Collections" xml:space="preserve">
+    <value>Koleksiyon</value>
+  </data>
+  <data name="Item.Genres" xml:space="preserve">
+    <value>Türler</value>
+  </data>
 </root>

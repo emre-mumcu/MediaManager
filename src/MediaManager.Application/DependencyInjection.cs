@@ -2,6 +2,7 @@ using MediaManager.Application.Accounts;
 using MediaManager.Application.Artworks;
 using MediaManager.Application.Jobs;
 using MediaManager.Application.Libraries;
+using MediaManager.Application.Metadata;
 using MediaManager.Application.Media;
 using MediaManager.Application.Playback;
 using MediaManager.Application.Scanning;
@@ -18,6 +19,8 @@ public static class DependencyInjection
     public static IServiceCollection AddMediaManagerApplication(this IServiceCollection services)
     {
         services.AddScoped<LibraryScanner>();
+        services.AddScoped<LocalMetadataService>();
+        services.AddScoped<OrphanMetadataCleanup>();
         services.AddScoped<MediaProbeService>();
         services.AddScoped<ArtworkService>();
         services.AddScoped<ArtworkQueries>();

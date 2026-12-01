@@ -2,6 +2,7 @@ using MediaManager.Domain.Accounts;
 using MediaManager.Domain.Artworks;
 using MediaManager.Domain.Libraries;
 using MediaManager.Domain.Media;
+using MediaManager.Domain.Metadata;
 using MediaManager.Domain.Operations;
 using MediaManager.Domain.Playback;
 using Microsoft.EntityFrameworkCore;
@@ -47,6 +48,18 @@ public interface IMediaDbContext
     DbSet<ExternalSubtitle> ExternalSubtitles { get; }
 
     DbSet<ScanIssue> ScanIssues { get; }
+
+    DbSet<Genre> Genres { get; }
+
+    DbSet<Tag> Tags { get; }
+
+    DbSet<Person> People { get; }
+
+    DbSet<MediaPerson> MediaPeople { get; }
+
+    DbSet<Collection> Collections { get; }
+
+    DbSet<CollectionItem> CollectionItems { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

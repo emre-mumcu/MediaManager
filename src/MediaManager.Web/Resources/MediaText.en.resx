@@ -366,4 +366,43 @@
   <data name="Series.PlayedCount" xml:space="preserve">
     <value>{0} of {1} episodes watched</value>
   </data>
+  <data name="Item.Info" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="Item.OriginalTitle" xml:space="preserve">
+    <value>Original title</value>
+  </data>
+  <data name="Item.Cast" xml:space="preserve">
+    <value>Cast</value>
+  </data>
+  <data name="Item.Directors" xml:space="preserve">
+    <value>Director</value>
+  </data>
+  <data name="Item.Writers" xml:space="preserve">
+    <value>Writers</value>
+  </data>
+  <data name="Item.Producers" xml:space="preserve">
+    <value>Producers</value>
+  </data>
+  <data name="Item.Countries" xml:space="preserve">
+    <value>Country</value>
+  </data>
+  <data name="Item.OriginalLanguage" xml:space="preserve">
+    <value>Original language</value>
+  </data>
+  <data name="Item.PersonalRating" xml:space="preserve">
+    <value>Personal rating</value>
+  </data>
+  <data name="Item.PersonalRatingValue" xml:space="preserve">
+    <value>{0}/10</value>
+  </data>
+  <data name="Item.Tags" xml:space="preserve">
+    <value>Tags</value>
+  </data>
+  <data name="Item.Collections" xml:space="preserve">
+    <value>Collection</value>
+  </data>
+  <data name="Item.Genres" xml:space="preserve">
+    <value>Genres</value>
+  </data>
 </root>

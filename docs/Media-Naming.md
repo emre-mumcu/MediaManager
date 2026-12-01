@@ -150,4 +150,17 @@ Biçim: `<video adı>[.dil][.bayraklar].uzantı`. Uzantılar: `srt`, `ass`, `ssa
 | `season.nfo` | Sezon |
 | `<video adı>.nfo` | Aynı addaki film veya bölüm |
 
-NFO içeriğinin okunması ve öncelik sırası (NFO > gömülü etiket > dosya adı) İB 6.5'te eklenecek.
+**NFO içeriği ve öncelik (İB 6.5a, ADR-0033):**
+- **Öncelik:** Her alan için sırayla kullanıcının kilitlediği değer → NFO → videonun gömülü etiketi → dosya adı.
+- **Gömülü başlık:** Yalnızca "temiz" görünüyorsa kullanılır. Sürüm adı (`Film.2010.1080p.x264-GRP`), adres veya dosya uzantısı içeren başlık yok sayılır; dosya adından ayrıştırılan başlık kalır.
+- **Okunan NFO alanları (Kodi/Jellyfin biçimi):**
+  - `title`, `originaltitle`, `sorttitle`.
+  - `year` (yoksa `premiered`/`aired` yılı), `premiered` veya `aired`.
+  - `plot` (yoksa `outline`), `userrating` (1–10).
+  - `genre` (birden çok; `Dram / Aile` gibi yazımlar bölünür), `tag`.
+  - `country` (ad veya kod; `Türkiye`, `Turkey`, `TR` → `TR`).
+  - `set` (koleksiyon), `actor` (`name`, `role`, `order`), `director`, `credits`/`writer`, `producer`.
+- **Film NFO'su:** Önce videoyla aynı adlı `.nfo`, yoksa klasördeki `movie.nfo` (kütüphane kökünde `movie.nfo` kullanılmaz).
+- **Dizi ve sezon NFO'su:** `tvshow.nfo` dizi klasöründe, `season.nfo` sezon klasöründe aranır.
+- **Değişiklik tespiti:** NFO eklenir, değiştirilir veya silinirse sonraki taramada öğe yeniden birleştirilir. Silinen NFO'nun alanları gömülü etikete veya dosya adına döner.
+- **Güvenlik:** NFO yalnızca okunur, en fazla 1 MB. DTD ve dış varlık içeren XML reddedilir. Yalnızca adres içeren NFO'lar yok sayılır.

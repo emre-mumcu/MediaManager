@@ -36,6 +36,7 @@ Tablolar ilgili fazda, yalnızca o fazın kullandığı sütunlarla eklenir (Roa
 | `P5_6_Notifications` | Notification | İB 5.6'dan itibaren yeni cihaz girişlerinde yazılır; zil İB 9.3'te |
 | `P6_3_Scanner` | ExternalSubtitle, ScanIssue; MediaItem: ParentId, ExtraType, IsUnmatched; MediaFile: Fingerprint, VersionLabel, PartNumber | İndeksler: IX (ParentId) (IndexNumber İB 6.4'te gelince (ParentId, IndexNumber) olur), kısmi IX_MediaFile_Fingerprint_Missing. IsUnmatched kısmi indeksi eşleşmemiş içerik sayfasıyla (İB 6.7) eklenir. MediaItem için SQLite tablo yeniden oluşturma uyarısı beklenen durumdur |
 | `P6_4_Series` | MediaItem (Series, Season, Episode türleri); MediaItem: SeriesId (FK NoAction), IndexNumber, IndexNumberEnd, PremiereDate | IX (ParentId) yerini IX (ParentId, IndexNumber) aldı; IX (SeriesId). PremiereDate `DateOnly` (takvim tarihi; saat dilimi kayması olmaz) |
+| `P6_5_Metadata` | Genre, Tag, Person, MediaPerson, Collection, CollectionItem, MediaItemGenre, MediaItemTag, MediaItemCountry; MediaItem: OriginalTitle, Overview, PersonalRating, OriginalLanguage, LockedFields, NfoModifiedAt, MetadataRefreshedAt; MediaFile: EmbeddedTitle, EmbeddedYear, EmbeddedGenres, EmbeddedOverview | ADR-0033. Person.SortName/ImagePath ve Collection.Overview henüz yok (İB 6.5b/6.6). Tür, etiket, kişi ve koleksiyon adları `MM_TR` ile sıralanır |
 
 ## 2. İlişki diyagramı (özet)
 
@@ -208,6 +209,9 @@ UX (LibraryId, Path COLLATE NOCASE) — Windows yolları büyük/küçük harf d
 | IsUnmatched | bool | Ayrıştırılamayan dosya |
 | ExtraType | int? | Trailer=1, BehindTheScenes=2, Deleted=3, Other=9; null = ana içerik |
 | LockedFields | int | Bayraklar: Title, Overview, Year, Genres, People, Artwork, … (yeniden taramada ezilmez) |
+| OriginalLanguage | TEXT(3)? | ISO 639-2/B (ADR-0033) |
+| NfoModifiedAt | DateTime? | Son birleştirmede kullanılan NFO'nun değişiklik zamanı; NFO değişince yeniden birleştirilir |
+| MetadataRefreshedAt | DateTime? | Son yerel metadata birleştirmesi; boşsa (6.5 öncesi kayıt) bir sonraki taramada birleştirilir |
 | DateAdded | DateTime | "Son eklenenler" için |
 | DateModified | DateTime | |
 | DateTaken | DateTime? | Photo/Video için zaman çizelgesi anahtarı (yerel saat, ADR-0010) |
@@ -252,6 +256,7 @@ Ekstralar ve fragmanlar: `Kind = Video`, `ParentId` = ilgili film veya dizi, `Ex
 | MissingSince | DateTime? | |
 | VersionLabel | TEXT(50)? | "1080p", "4K", "Director's Cut" |
 | PartNumber | int? | cd1/part1 |
+| EmbeddedTitle / EmbeddedYear / EmbeddedGenres / EmbeddedOverview | TEXT(500)? / int? / TEXT(500)? / TEXT? | FFprobe kapsayıcı etiketleri (P0 §6 kaynak 3); birleştirme FFprobe'u yeniden çalıştırmadan yapılabilsin diye saklanır |
 | Container | TEXT(30)? | FFprobe `format_name` |
 | DurationTicks | long? | |
 | Bitrate | int? | bps |
@@ -357,6 +362,7 @@ Kullanıcının yüklediği orijinal görseller `Uploads\artwork\{id}.{ext}` alt
 | **Person** | Id, Name, NormalizedName, SortName, ImagePath? | IX (NormalizedName) — aynı adlı farklı kişilere izin verilir |
 | **MediaPerson** | Id, MediaItemId, PersonId, Role (Actor=1, Director=2, Writer=3, Producer=4, Other=9), CharacterName?, SortOrder | FK'ler Cascade; IX (PersonId); UX (MediaItemId, PersonId, Role, CharacterName) |
 | **Collection** | Id, Name, NormalizedName, Overview?, CreatedAt | UX (NormalizedName) |
+| **MediaItemCountry** | MediaItemId, Code (ISO 3166-1 alpha-2) | PK (ikisi); Cascade; IX (Code). ADR-0033 |
 | **CollectionItem** | CollectionId, MediaItemId, SortOrder | PK (ikisi); Cascade |
 | **ContentRating** | Id, Code (ör. "7+"), MinAge, SortOrder | UX (Code). Ayrı bir ad sütunu yoktur; kod evrenseldir ve arayüzde doğrudan gösterilir. Seed (`P5_4_Access`, sabit kimlikler): 0+, 7+, 13+, 16+, 18+ |
 

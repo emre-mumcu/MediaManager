@@ -1,4 +1,5 @@
 using MediaManager.Domain.Common;
+using MediaManager.Domain.Metadata;
 
 namespace MediaManager.Domain.Media;
 
@@ -23,7 +24,14 @@ public abstract class MediaItem
 
     private static readonly string[] LeadingArticles = ["The ", "A ", "An "];
 
+    /// <summary>Açıklamanın en fazla uzunluğu.</summary>
+    public const int MaxOverviewLength = 10_000;
+
     private readonly List<MediaFile> _files = [];
+    private readonly List<Genre> _genres = [];
+    private readonly List<Tag> _tags = [];
+    private readonly List<MediaPerson> _people = [];
+    private readonly List<ItemCountry> _countries = [];
 
     protected MediaItem()
     {
@@ -91,6 +99,146 @@ public abstract class MediaItem
 
     public IReadOnlyCollection<MediaFile> Files => _files;
 
+    /// <summary>Orijinal başlık (yabancı yapımın kendi dilindeki adı).</summary>
+    public string? OriginalTitle { get; private set; }
+
+    /// <summary>Açıklama (konu özeti).</summary>
+    public string? Overview { get; private set; }
+
+    /// <summary>Kişisel puan, 1–10 (yönetici atar; NFO <c>userrating</c>).</summary>
+    public int? PersonalRating { get; private set; }
+
+    /// <summary>Orijinal dil: ISO 639-2/B kodu (ADR-0033).</summary>
+    public string? OriginalLanguage { get; private set; }
+
+    /// <summary>Kullanıcının kilitlediği alanlar; yerel kaynaklardan yeniden okumada ezilmez (P0 §6).</summary>
+    public MetadataField LockedFields { get; private set; }
+
+    /// <summary>Son birleştirmede kullanılan NFO dosyasının değişiklik zamanı; NFO yoksa <see langword="null"/>.</summary>
+    public DateTime? NfoModifiedAt { get; private set; }
+
+    /// <summary>Son yerel metadata birleştirmesi; hiç birleştirilmemiş (6.5 öncesi) öğede <see langword="null"/>.</summary>
+    public DateTime? MetadataRefreshedAt { get; private set; }
+
+    public IReadOnlyCollection<Genre> Genres => _genres;
+
+    public IReadOnlyCollection<Tag> Tags => _tags;
+
+    public IReadOnlyCollection<MediaPerson> People => _people;
+
+    public IReadOnlyCollection<ItemCountry> Countries => _countries;
+
+    public bool IsLocked(MetadataField field) => (LockedFields & field) == field && field != MetadataField.None;
+
+    public void SetLockedFields(MetadataField fields, DateTime nowUtc)
+    {
+        LockedFields = fields;
+        Touch(nowUtc);
+    }
+
+    /// <summary>Başlık ve isteğe bağlı sıralama başlığı (verilmezse başlıktan türetilir).</summary>
+    public void Rename(string title, string? sortTitle, DateTime nowUtc)
+    {
+        SetTitle(title);
+        if (sortTitle?.Trim() is { Length: > 0 } custom)
+        {
+            SortTitle = custom.Length > MaxTitleLength ? custom[..MaxTitleLength] : custom;
+        }
+
+        Touch(nowUtc);
+    }
+
+    public void SetOriginalTitle(string? originalTitle, DateTime nowUtc)
+    {
+        OriginalTitle = Limit(originalTitle, MaxTitleLength);
+        Touch(nowUtc);
+    }
+
+    public void SetOverview(string? overview, DateTime nowUtc)
+    {
+        OverviewLimitCheck(overview);
+        Overview = string.IsNullOrWhiteSpace(overview) ? null : overview.Trim();
+        Touch(nowUtc);
+    }
+
+    public void ChangeYear(int? year, DateTime nowUtc)
+    {
+        SetYear(year);
+        Touch(nowUtc);
+    }
+
+    public void SetPremiereDate(DateOnly? premiereDate, DateTime nowUtc)
+    {
+        PremiereDate = premiereDate;
+        Touch(nowUtc);
+    }
+
+    public void SetPersonalRating(int? rating, DateTime nowUtc)
+    {
+        if (rating is < 1 or > 10)
+        {
+            throw new DomainException("Kişisel puan 1–10 arasında olmalıdır.");
+        }
+
+        PersonalRating = rating;
+        Touch(nowUtc);
+    }
+
+    public void SetOriginalLanguage(string? language, DateTime nowUtc)
+    {
+        if (language is not null && (language.Length != 3 || !language.All(char.IsAsciiLetterLower)))
+        {
+            throw new DomainException("Dil üç harfli küçük ISO 639-2 kodu olmalıdır.");
+        }
+
+        OriginalLanguage = language;
+        Touch(nowUtc);
+    }
+
+    public void SetGenres(IEnumerable<Genre> genres, DateTime nowUtc)
+    {
+        Replace(_genres, genres.DistinctBy(genre => genre.NormalizedName, StringComparer.Ordinal));
+        Touch(nowUtc);
+    }
+
+    public void SetTags(IEnumerable<Tag> tags, DateTime nowUtc)
+    {
+        Replace(_tags, tags.DistinctBy(tag => tag.NormalizedName, StringComparer.Ordinal));
+        Touch(nowUtc);
+    }
+
+    /// <summary>Kişileri verilen sırayla yerleştirir; aynı kişi aynı görevde bir kez yer alır.</summary>
+    public void SetPeople(IEnumerable<(Person Person, PersonRole Role, string? Character)> people, DateTime nowUtc)
+    {
+        _people.Clear();
+        var order = 0;
+        foreach (var (person, role, character) in people.DistinctBy(entry => (entry.Person.Id, entry.Role)))
+        {
+            _people.Add(new MediaPerson(Id, person.Id, role, character, order++));
+        }
+
+        Touch(nowUtc);
+    }
+
+    public void SetCountries(IEnumerable<string> codes, DateTime nowUtc)
+    {
+        var wanted = codes.Distinct(StringComparer.Ordinal).Select(code => new ItemCountry(code)).ToList();
+        if (!wanted.Select(c => c.Code).SequenceEqual(_countries.Select(c => c.Code), StringComparer.Ordinal))
+        {
+            _countries.Clear();
+            _countries.AddRange(wanted);
+        }
+
+        Touch(nowUtc);
+    }
+
+    /// <summary>Birleştirme tamamlandı: kullanılan NFO'nun zamanı (yoksa <see langword="null"/>) ve birleştirme zamanı.</summary>
+    public void MarkMetadataRefreshed(DateTime? nfoModifiedAtUtc, DateTime nowUtc)
+    {
+        NfoModifiedAt = nfoModifiedAtUtc;
+        MetadataRefreshedAt = nowUtc;
+    }
+
     /// <summary>Öğenin yaş sınırını belirler; <see langword="null"/> kütüphane varsayılanına döner.</summary>
     public void SetContentRating(Guid? contentRatingId, DateTime nowUtc)
     {
@@ -142,6 +290,31 @@ public abstract class MediaItem
         }
 
         return trimmed;
+    }
+
+    private static string? Limit(string? value, int maxLength) =>
+        value?.Trim() is { Length: > 0 } trimmed ? trimmed.Length > maxLength ? trimmed[..maxLength] : trimmed : null;
+
+    private static void OverviewLimitCheck(string? overview)
+    {
+        if (overview is { Length: > MaxOverviewLength })
+        {
+            throw new DomainException($"Açıklama en fazla {MaxOverviewLength} karakter olabilir.");
+        }
+    }
+
+    /// <summary>Listeyi yeni içerikle değiştirir; içerik aynıysa dokunmaz (EF gereksiz silme/ekleme yapmasın).</summary>
+    private static void Replace<T>(List<T> list, IEnumerable<T> items)
+        where T : NamedEntity
+    {
+        var wanted = items.ToList();
+        if (wanted.Select(item => item.Id).Order().SequenceEqual(list.Select(item => item.Id).Order()))
+        {
+            return;
+        }
+
+        list.Clear();
+        list.AddRange(wanted);
     }
 
     protected void Touch(DateTime nowUtc)

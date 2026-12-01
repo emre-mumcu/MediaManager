@@ -1,5 +1,6 @@
 using MediaManager.Application.Abstractions;
 using MediaManager.Application.Jobs;
+using MediaManager.Application.Metadata;
 using MediaManager.Domain.Common;
 using MediaManager.Domain.Libraries;
 using MediaManager.Domain.Media;
@@ -17,6 +18,7 @@ public sealed class MediaProbeService(
     IMediaProbe probe,
     IDbWriteGate writeGate,
     TimeProvider timeProvider,
+    LocalMetadataService metadata,
     ILogger<MediaProbeService> logger)
 {
     internal const int ChunkSize = 32;
@@ -71,7 +73,7 @@ public sealed class MediaProbeService(
                 {
                     try
                     {
-                        file.RecordProbe(result.Container, result.Duration, result.Bitrate, result.Streams, now);
+                        file.RecordProbe(result.Container, result.Duration, result.Bitrate, result.Streams, now, result.Tags);
                     }
                     catch (DomainException exception)
                     {
@@ -91,6 +93,9 @@ public sealed class MediaProbeService(
             }
 
             processed += chunk.Length;
+
+            // Gömülü etiketler artık biliniyor; öğelerin metadata'sı yeniden birleştirilir (ADR-0033).
+            await metadata.RefreshAsync(chunk.Where(entry => entry.File.ProbeError is null).Select(entry => entry.File.MediaItemId).ToList(), cancellationToken);
             progress.Report((double)processed / pending.Count, JobMessage.Of(JobMessageKind.ProbeProgress, processed, pending.Count));
         }
 

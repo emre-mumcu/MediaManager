@@ -35,6 +35,7 @@ Bu dosyadaki veya P0.md'deki "kesin" bir kural bir gereksinimi teknik olarak imk
 
 Onaylanmış istisnalar:
 - Video oynatıcı için **hls.js** kullanılabilir.
+- Gömülü video başlığı, dosya adı başlığının önüne yalnızca "temiz" görünüyorsa geçer (P0 §6 metadata sırası; ADR-0033).
 
 ---
 

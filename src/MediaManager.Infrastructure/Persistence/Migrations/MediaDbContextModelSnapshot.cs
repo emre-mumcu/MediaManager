@@ -15,12 +15,44 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130192838_P6_4_Series";
+    public override string LastMigrationId => "20261201134343_P6_5_Metadata";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder.HasAnnotation("ProductVersion", "11.0.0");
+
+        modelBuilder.Entity("MediaItemGenre", b =>
+            {
+                b.Property<Guid>("GenreId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("MediaItemId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("GenreId", "MediaItemId");
+
+                b.HasIndex("GenreId");
+
+                b.HasIndex("MediaItemId");
+
+                b.ToTable("MediaItemGenre");
+            });
+
+        modelBuilder.Entity("MediaItemTag", b =>
+            {
+                b.Property<Guid>("MediaItemId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("TagId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("MediaItemId", "TagId");
+
+                b.HasIndex("TagId");
+
+                b.ToTable("MediaItemTag");
+            });
 
         modelBuilder.Entity("MediaManager.Domain.Accounts.Invitation", b =>
             {
@@ -425,6 +457,21 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                 b.Property<long?>("DurationTicks")
                     .HasColumnType("INTEGER");
 
+                b.Property<string>("EmbeddedGenres")
+                    .HasMaxLength(500)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("EmbeddedOverview")
+                    .HasMaxLength(10000)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("EmbeddedTitle")
+                    .HasMaxLength(500)
+                    .HasColumnType("TEXT");
+
+                b.Property<int?>("EmbeddedYear")
+                    .HasColumnType("INTEGER");
+
                 b.Property<string>("Fingerprint")
                     .HasMaxLength(32)
                     .HasColumnType("TEXT");
@@ -515,8 +562,32 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("LibraryId")
                     .HasColumnType("TEXT");
 
+                b.Property<int>("LockedFields")
+                    .HasColumnType("INTEGER");
+
+                b.Property<DateTime?>("MetadataRefreshedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime?>("NfoModifiedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("OriginalLanguage")
+                    .HasMaxLength(3)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("OriginalTitle")
+                    .HasMaxLength(500)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Overview")
+                    .HasMaxLength(10000)
+                    .HasColumnType("TEXT");
+
                 b.Property<Guid?>("ParentId")
                     .HasColumnType("TEXT");
+
+                b.Property<int?>("PersonalRating")
+                    .HasColumnType("INTEGER");
 
                 b.Property<DateOnly?>("PremiereDate")
                     .HasColumnType("TEXT");
@@ -636,6 +707,152 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("MediaStream");
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Metadata.Collection", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("TEXT")
+                    .UseCollation("MM_TR");
+
+                b.Property<string>("NormalizedName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("NormalizedName")
+                    .IsUnique();
+
+                b.ToTable("Collection");
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Metadata.CollectionItem", b =>
+            {
+                b.Property<Guid>("CollectionId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("MediaItemId")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("CollectionId", "MediaItemId");
+
+                b.HasIndex("MediaItemId");
+
+                b.ToTable("CollectionItem");
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Metadata.Genre", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("TEXT")
+                    .UseCollation("MM_TR");
+
+                b.Property<string>("NormalizedName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("NormalizedName")
+                    .IsUnique();
+
+                b.ToTable("Genre");
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Metadata.MediaPerson", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("CharacterName")
+                    .HasMaxLength(200)
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("MediaItemId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("PersonId")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Role")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("Id");
+
+                b.HasIndex("PersonId");
+
+                b.HasIndex("MediaItemId", "SortOrder");
+
+                b.ToTable("MediaPerson");
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Metadata.Person", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("TEXT")
+                    .UseCollation("MM_TR");
+
+                b.Property<string>("NormalizedName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("NormalizedName");
+
+                b.ToTable("Person");
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Metadata.Tag", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("TEXT")
+                    .UseCollation("MM_TR");
+
+                b.Property<string>("NormalizedName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("NormalizedName")
+                    .IsUnique();
+
+                b.ToTable("Tag");
             });
 
         modelBuilder.Entity("MediaManager.Domain.Operations.AuditEntry", b =>
@@ -1199,6 +1416,36 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                 b.HasDiscriminator().HasValue(5);
             });
 
+        modelBuilder.Entity("MediaItemGenre", b =>
+            {
+                b.HasOne("MediaManager.Domain.Metadata.Genre", null)
+                    .WithMany()
+                    .HasForeignKey("GenreId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("MediaManager.Domain.Media.MediaItem", null)
+                    .WithMany()
+                    .HasForeignKey("MediaItemId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("MediaItemTag", b =>
+            {
+                b.HasOne("MediaManager.Domain.Media.MediaItem", null)
+                    .WithMany()
+                    .HasForeignKey("MediaItemId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("MediaManager.Domain.Metadata.Tag", null)
+                    .WithMany()
+                    .HasForeignKey("TagId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("MediaManager.Domain.Accounts.Invitation", b =>
             {
                 b.HasOne("MediaManager.Infrastructure.Identity.ApplicationUser", null)
@@ -1328,6 +1575,27 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("SeriesId")
                     .OnDelete(DeleteBehavior.NoAction);
+
+                b.OwnsMany("MediaManager.Domain.Metadata.ItemCountry", "Countries", b1 =>
+                    {
+                        b1.Property<Guid>("MediaItemId")
+                            .HasColumnType("TEXT");
+
+                        b1.Property<string>("Code")
+                            .HasMaxLength(2)
+                            .HasColumnType("TEXT");
+
+                        b1.HasKey("MediaItemId", "Code");
+
+                        b1.HasIndex("Code");
+
+                        b1.ToTable("MediaItemCountry");
+
+                        b1.WithOwner()
+                            .HasForeignKey("MediaItemId");
+                    });
+
+                b.Navigation("Countries");
             });
 
         modelBuilder.Entity("MediaManager.Domain.Media.MediaStream", b =>
@@ -1335,6 +1603,36 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("MediaManager.Domain.Media.MediaFile", null)
                     .WithMany("Streams")
                     .HasForeignKey("MediaFileId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Metadata.CollectionItem", b =>
+            {
+                b.HasOne("MediaManager.Domain.Metadata.Collection", null)
+                    .WithMany()
+                    .HasForeignKey("CollectionId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("MediaManager.Domain.Media.MediaItem", null)
+                    .WithMany()
+                    .HasForeignKey("MediaItemId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Metadata.MediaPerson", b =>
+            {
+                b.HasOne("MediaManager.Domain.Media.MediaItem", null)
+                    .WithMany("People")
+                    .HasForeignKey("MediaItemId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("MediaManager.Domain.Metadata.Person", null)
+                    .WithMany()
+                    .HasForeignKey("PersonId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
@@ -1470,6 +1768,8 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("MediaManager.Domain.Media.MediaItem", b =>
             {
                 b.Navigation("Files");
+
+                b.Navigation("People");
             });
 #pragma warning restore 612, 618
     }

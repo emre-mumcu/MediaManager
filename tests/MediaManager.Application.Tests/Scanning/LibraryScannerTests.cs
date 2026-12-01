@@ -490,7 +490,7 @@ public sealed class LibraryScannerTests
     private static async Task<ScanSummary> ScanAsync(TestDatabase database, FakeMediaFileSystem fileSystem, Guid libraryId, RecordingProgress? progress = null)
     {
         await using var context = database.CreateContext();
-        var scanner = new LibraryScanner(context, fileSystem, new PassThroughWriteGate(), new FixedTimeProvider(Now), NullLogger<LibraryScanner>.Instance);
+        var scanner = new LibraryScanner(context, fileSystem, new PassThroughWriteGate(), new FixedTimeProvider(Now), TestServices.Metadata(context, fileSystem, Now), NullLogger<LibraryScanner>.Instance);
         return await scanner.ScanAsync(libraryId, null, progress ?? new RecordingProgress(), Ct);
     }
 

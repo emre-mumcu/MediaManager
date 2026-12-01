@@ -40,4 +40,10 @@ public interface IMediaFileSystem
     /// okunur. Dosya yoksa, gizli/sistem/reparse point ise veya okunamıyorsa <see langword="null"/>.
     /// </summary>
     string? ComputeFingerprint(string root, string relativePath);
+
+    /// <summary>
+    /// Küçük bir metin dosyasını (NFO) salt okunur okur; BOM varsa kodlamasını, yoksa UTF-8 kullanır. Dosya yoksa, gizli/sistem/reparse
+    /// point ise, <paramref name="maxBytes"/> değerinden büyükse veya okunamıyorsa <see langword="null"/>.
+    /// </summary>
+    string? ReadText(string root, string relativePath, int maxBytes);
 }

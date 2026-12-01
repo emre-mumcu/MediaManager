@@ -149,7 +149,8 @@ public sealed class MediaFile
     }
 
     /// <summary>Başarılı FFprobe analizinin sonucunu kaydeder; önceki akışların yerini alır.</summary>
-    public void RecordProbe(string? container, TimeSpan? duration, long? bitrate, IEnumerable<MediaStream> streams, DateTime nowUtc)
+    public void RecordProbe(
+        string? container, TimeSpan? duration, long? bitrate, IEnumerable<MediaStream> streams, DateTime nowUtc, EmbeddedMetadata? embedded = null)
     {
         var list = streams.ToList();
         if (list.GroupBy(stream => stream.StreamIndex).Any(group => group.Count() > 1))
@@ -162,6 +163,10 @@ public sealed class MediaFile
         Bitrate = bitrate;
         _streams.Clear();
         _streams.AddRange(list);
+        EmbeddedTitle = Limit(embedded?.Title, MaxEmbeddedTextLength);
+        EmbeddedYear = embedded?.Year is >= 1880 and <= 2200 ? embedded.Year : null;
+        EmbeddedGenres = Limit(embedded?.Genres, MaxEmbeddedTextLength);
+        EmbeddedOverview = Limit(embedded?.Overview, MediaItem.MaxOverviewLength);
         ProbedAt = nowUtc;
         ProbeError = null;
     }
@@ -174,6 +179,24 @@ public sealed class MediaFile
     }
 
     public const int MaxProbeErrorLength = 1000;
+
+    /// <summary>Gömülü başlık ve tür metninin en fazla uzunluğu.</summary>
+    public const int MaxEmbeddedTextLength = 500;
+
+    /// <summary>Gömülü başlık etiketi (ADR-0033: yalnızca "temiz" ise kullanılır).</summary>
+    public string? EmbeddedTitle { get; private set; }
+
+    /// <summary>Gömülü tarih etiketinden yıl.</summary>
+    public int? EmbeddedYear { get; private set; }
+
+    /// <summary>Gömülü tür etiketi (ham metin; birleştirmede ayrıştırılır).</summary>
+    public string? EmbeddedGenres { get; private set; }
+
+    /// <summary>Gömülü açıklama etiketi (<c>description</c>, <c>synopsis</c>, <c>comment</c>).</summary>
+    public string? EmbeddedOverview { get; private set; }
+
+    private static string? Limit(string? value, int maxLength) =>
+        value?.Trim() is { Length: > 0 } trimmed ? trimmed.Length > maxLength ? trimmed[..maxLength] : trimmed : null;
 
     public static string ValidateRelativePath(string relativePath)
     {
@@ -207,3 +230,6 @@ public sealed class MediaFile
         ModifiedAt = modifiedAtUtc;
     }
 }
+
+/// <summary>Video dosyasının gömülü metadata etiketleri (FFprobe <c>format.tags</c>; P0 §6 kaynak 3).</summary>
+public sealed record EmbeddedMetadata(string? Title, int? Year, string? Genres, string? Overview);

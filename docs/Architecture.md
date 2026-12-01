@@ -80,6 +80,7 @@ Tur 2'de kabul edilenler (her biri `docs/adr/` altında ayrı dosya):
 | 0030 | Tema tercihi `mm.theme` çerezinde; koyu/açık sunucuda çizilir, sistem modu `theme-init.js` (head, eşzamanlı) ile ilk boyamadan önce çözülür; `POST /theme` | Yanıp sönme yok; JavaScript yalnızca sunucunun bilemeyeceği sistem tercihi için |
 | 0031 | Dile bağımsız hata kodları (`DomainErrorCode`, `LibraryError`) ve iş mesajları (`JobMessage`, `ProgressText` = `Tür;1;2`); metin arayüzde `EnumText` kaynağından | Application/Domain katmanından arayüze Türkçe metin gitmez; şema değişmez |
 | 0032 | Identity çekirdeği: `ApplicationUser` Infrastructure'da, tek `IdentityDbContext`, `TurkishLookupNormalizer` (TextFolding), `LockoutEnd` UTC DateTime (ADR-0010 istisnası), roller migration tohumu | Domain bağımsız kalır; Türkçe kullanıcı adları harf büyüklüğünden bağımsız |
+| 0033 | Yerel metadata birleştirme (NFO → gömülü → dosya adı, kilitli alanlar korunur, her seferinde yeniden hesaplanır); gömülü başlık yalnızca "temiz" ise (P0 istisnası); dil ISO 639-2, ülke ISO 3166-1 kodları | Kaynak sırası iş sırasından bağımsız; bozuk sürüm adları başlığı ezmez |
 
 ---
 
@@ -132,7 +133,8 @@ MediaManager/
 │  │  ├─ Libraries/                   # LibraryService, MediaSourceService
 │  │  ├─ Scanning/                    # LibraryScanner, MediaProbeService, iş yürütücüleri, Naming/ (MovieNameParser, EpisodeNameParser, ...)
 │  │  ├─ Jobs/                        # IBackgroundJobHandler, IJobProgress
-│  │  ├─ Media/                       # MediaQueryService, MetadataEditService, LocalMetadataMerger
+│  │  ├─ Media/                       # MediaQueries, MediaHierarchy
+│  │  ├─ Metadata/                    # NfoParser, NfoLocator, LocalMetadataService, EmbeddedTitles, CountryCodes (İB 6.5a)
 │  │  ├─ Artwork/                     # ArtworkService, FrameSelectionPolicy
 │  │  ├─ Photos/                      # PhotoQueryService, TimelineService
 │  │  ├─ Playback/                    # PlaybackDecisionService, ClientProfile, ProgressService
@@ -151,7 +153,7 @@ MediaManager/
 │  │  ├─ Health/                      # Database, FFmpeg, NVENC, DiskSpace health check'leri
 │  │  ├─ Transcoding/                 # TranscodeSessionManager, HlsArgumentsBuilder, TempDirectoryJanitor
 │  │  ├─ Imaging/                     # SkiaImageProcessor, ExifReader, ImageCache
-│  │  ├─ Metadata/                    # NfoReader
+│  │  ├─ Metadata/                    # (NFO dosyası IMediaFileSystem.ReadText ile okunur; ayrıştırma Application'da)
 │  │  ├─ Search/                      # Fts5SearchIndex
 │  │  ├─ Jobs/                        # JobQueue, JobWorker'lar (Scan, Probe, Artwork, Photo, Maintenance, Backup)
 │  │  ├─ Backup/                      # SqliteBackupService
@@ -392,7 +394,7 @@ ScanWorker(library)
                   → Yeni | Değişmiş | Değişmemiş | Kayıp
  3. Move detect : Kayıp ↔ Yeni eşleştirme, parmak izi ile (ADR-0018) → MediaFile yeniden bağlanır, MediaItem ID'si korunur
  4. Parse       : Naming/ ayrıştırıcıları (saf kod) → Movie/Series/Season/Episode/Video/Photo + sürüm/parça/ekstra
- 5. Local meta  : NFO (varsa) → LocalMetadataMerger (kilitli alanlara dokunmaz)
+ 5. Local meta  : LocalMetadataService: NFO → gömülü etiket (temiz başlık) → dosya adı; kilitli alanlara dokunmaz (ADR-0033)
  6. Persist     : 500'lük gruplar halinde, yazma kapısı altında kısa transaction'lar
  7. Enqueue     : Yeni/değişmiş dosyalar için Probe; ardından Artwork veya PhotoExif + PhotoThumb
  8. Missing     : Kayıp dosyalar MediaFile.State = Missing (silinmez); 30 gün sonra bakım işi temizler
@@ -539,6 +541,7 @@ Ayrıca:
 
 - **Yazma kapısı:** Arka plan toplu yazmaları `IDbWriteGate` (`SemaphoreSlim(1)`) üzerinden sırayla yapılır. Web isteklerinin küçük yazmaları (ilerleme, favori) kapıya girmez; `busy_timeout` bunlar için yeterlidir.
 - **Bakım:** Günlük `PRAGMA optimize`, haftalık `PRAGMA wal_checkpoint(TRUNCATE)`, isteğe bağlı `VACUUM`.
+- **Bölünmüş sorgular (İB 6.5a):** Birden çok koleksiyon yükleyen sorgular varsayılan olarak bölünür (`QuerySplittingBehavior.SplitQuery`, `SqliteDatabase.Configure`). Öğe + dosyalar + türler + kişiler gibi yüklemelerde kartezyen çoğalma ve EF uyarısı olmaz.
 
 ### 6.10 Backup
 

@@ -85,6 +85,22 @@
                     <span class="badge text-bg-success"><i class="bi bi-check2 me-1" aria-hidden="true"></i>@T["Item.Watched"]</span>
                 }
             </div>
+            @if (_item.Metadata is { } heroMetadata)
+            {
+                @if (heroMetadata.Genres.Count > 0)
+                {
+                    <ul class="list-inline mb-2" aria-label="@T["Item.Genres"]">
+                        @foreach (var genre in heroMetadata.Genres)
+                        {
+                            <li class="list-inline-item"><span class="badge rounded-pill text-bg-secondary">@genre</span></li>
+                        }
+                    </ul>
+                }
+                @if (heroMetadata.Overview is { } overview)
+                {
+                    <p class="col-lg-9 mb-3 text-break">@overview</p>
+                }
+            }
             @if (_state.ResumePosition > TimeSpan.Zero)
             {
                 <div class="d-flex flex-wrap align-items-center gap-3">
@@ -128,6 +144,11 @@
         </div>
     }
 </section>
+
+@if (_item.Metadata is { } metadata)
+{
+    <MetadataPanel Metadata="metadata" Title="@DisplayTitle" />
+}
 
 @if (_item.Extras is { Count: > 0 } extras)
 {

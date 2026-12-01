@@ -8,12 +8,14 @@ namespace MediaManager.Application.Abstractions;
 /// <param name="Duration">Süre.</param>
 /// <param name="Bitrate">Toplam bit hızı (bit/sn).</param>
 /// <param name="Streams">Akışlar.</param>
+/// <param name="Tags">Kapsayıcının gömülü metadata etiketleri (başlık, yıl, tür, açıklama); yoksa <c>null</c>.</param>
 public sealed record ProbeResult(
     string? Error,
     string? Container,
     TimeSpan? Duration,
     long? Bitrate,
-    IReadOnlyList<MediaStream> Streams)
+    IReadOnlyList<MediaStream> Streams,
+    EmbeddedMetadata? Tags = null)
 {
     public bool Succeeded => Error is null;
 

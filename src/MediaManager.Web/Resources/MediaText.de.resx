@@ -366,4 +366,43 @@
   <data name="Series.PlayedCount" xml:space="preserve">
     <value>{0} von {1} Folgen gesehen</value>
   </data>
+  <data name="Item.Info" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="Item.OriginalTitle" xml:space="preserve">
+    <value>Originaltitel</value>
+  </data>
+  <data name="Item.Cast" xml:space="preserve">
+    <value>Besetzung</value>
+  </data>
+  <data name="Item.Directors" xml:space="preserve">
+    <value>Regie</value>
+  </data>
+  <data name="Item.Writers" xml:space="preserve">
+    <value>Drehbuch</value>
+  </data>
+  <data name="Item.Producers" xml:space="preserve">
+    <value>Produktion</value>
+  </data>
+  <data name="Item.Countries" xml:space="preserve">
+    <value>Land</value>
+  </data>
+  <data name="Item.OriginalLanguage" xml:space="preserve">
+    <value>Originalsprache</value>
+  </data>
+  <data name="Item.PersonalRating" xml:space="preserve">
+    <value>Persönliche Bewertung</value>
+  </data>
+  <data name="Item.PersonalRatingValue" xml:space="preserve">
+    <value>{0}/10</value>
+  </data>
+  <data name="Item.Tags" xml:space="preserve">
+    <value>Schlagwörter</value>
+  </data>
+  <data name="Item.Collections" xml:space="preserve">
+    <value>Sammlung</value>
+  </data>
+  <data name="Item.Genres" xml:space="preserve">
+    <value>Genres</value>
+  </data>
 </root>

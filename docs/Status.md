@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-30
 **Güncel faz:** Phase 6 — Media Management
-**Güncel adım:** İB 6.4b tamamlandı (commit onayı bekliyor); sıradaki İB 6.5
+**Güncel adım:** İB 6.5a tamamlandı (commit onayı bekliyor); sıradaki İB 6.5b
 
 ---
 
@@ -802,8 +802,10 @@ Yok.
 | 6.3a | Tarayıcı çekirdeği: diff, parmak izi ile taşınma, Missing, sürüm/parça, ekstralar, eşleşmemiş içerik, harici altyazılar, ScanIssue | ✔ (af8668f) |
 | 6.3b | `FolderWatcher`, zamanlanmış tarama, 30 günlük Missing temizliği, tarama sorunları arayüzü | ✔ (cb4478d) |
 | 6.4a | Dizi, sezon, bölüm modeli; TV Shows taraması; dizi sayfası (sezon seçici), bölüm sayfası; ebeveyn kontrolü dizi üzerinden | ✔ (fdef51b) |
-| 6.4b | "Sıradaki bölüm" (dizi sayfası ve ana sayfa şeridi), Devam Et etiketleri, dizinin izlenme durumu, TV için son eklenenler | ✔ (commit bekliyor) |
-| 6.5 | Yerel metadata: NFO, gömülü etiketler, öncelik, elle düzenleme, alan kilitleme, toplu düzenleme | ☐ |
+| 6.4b | "Sıradaki bölüm" (dizi sayfası ve ana sayfa şeridi), Devam Et etiketleri, dizinin izlenme durumu, TV için son eklenenler | ✔ (2addfa7) |
+| 6.5a | Metadata modeli (tür, etiket, kişi, koleksiyon, dil/ülke, kilitler), NFO okuyucu, gömülü etiketler, öncelikli birleştirme, gösterim | ✔ (commit bekliyor) |
+| 6.5b | Elle düzenleme ve alan kilitleri, toplu düzenleme | ☐ |
+| 6.5c | Kişi ve koleksiyon sayfaları, tür/etiket filtresi | ☐ |
 | 6.6 | Görsel hattı: kaynak önceliği, aday kareler, HDR, elle kare seçimi, görsel yükleme, dizi/sezon kapakları | ☐ |
 | 6.7 | Eşleşmemiş içerik sayfası; içerik derecelendirmesi düzenleme | ☐ |
 | 6.8 | `Media-Naming.md` (tarayıcı bölümü), `Media-Processing.md`, hedef ölçek seed aracı | ☐ |
@@ -1047,9 +1049,59 @@ Yok.
   - `SeriesPagesTests` (+1).
 - Test sonucu: 1139 test; 1138 başarılı, 1 atlandı; 0 uyarı. 2 ardışık tam çalıştırma yeşil.
 
+### İB 6.5 kararları (2026-12-01, kullanıcı)
+
+- 6.5 üçe bölündü:
+  - **6.5a:** metadata veri modeli (açıklama, orijinal başlık, tür, etiket, kişi, koleksiyon, dil/ülke, alan kilitleri); NFO okuyucu; gömülü etiketler; tarayıcıda öncelikli birleştirme; içerik ve dizi sayfasında gösterim.
+  - **6.5b:** elle düzenleme formu ve alan kilitleri; kütüphane sayfasından toplu düzenleme.
+  - **6.5c:** gezinme: kişi sayfası, koleksiyon sayfası, kütüphane sayfasında tür/etiket filtresi.
+- **Gömülü başlık (P0 §6 istisnası, ADR-0033):** Yalnızca "temiz" görünüyorsa dosya adı başlığının önüne geçer. Diğer gömülü alanlar P0 sırasına uyar. CLAUDE.md onaylı istisnalar listesine ve P0'a işlendi.
+- **Dil ve ülke (ADR-0033):**
+  - Dil `OriginalLanguage` alanında ISO 639-2/B kodu.
+  - Ülkeler `MediaItemCountry` tablosunda ISO 3166-1 kodları.
+  - NFO ülke adları `RegionInfo` ile çevrimdışı koda çevrilir.
+
+### İB 6.5a notları
+
+- **ADR-0033:** yerel metadata birleştirme, gömülü başlık istisnası, dil/ülke kodları. CLAUDE.md onaylı istisnalarına ve P0'a işlendi.
+- **Domain (`Domain/Metadata`):**
+  - `Genre`, `Tag`, `Person`, `Collection` (`NamedEntity`: kırpılmış ad + `TextFolding` anahtarı), `CollectionItem`, `MediaPerson` (`PersonRole`), `ItemCountry`.
+  - `MetadataField` bayrakları (kilitler).
+  - `MediaItem`: `OriginalTitle`, `Overview`, `PersonalRating`, `OriginalLanguage`, `LockedFields`, `NfoModifiedAt`, `MetadataRefreshedAt`; türler, etiketler, kişiler, ülkeler; doğrulamalı setter'lar.
+  - `MediaFile`: gömülü başlık, yıl, tür, açıklama (`EmbeddedMetadata`).
+- **Veri:** Migration `P6_5_Metadata` (8 yeni tablo, yeni sütunlar). Database-Design güncellendi.
+- **Altyapı:**
+  - FFprobe kapsayıcı etiketleri okunur (MKV büyük harf, MP4 küçük harf; yıl tarihten).
+  - `IMediaFileSystem.ReadText`: salt okunur, boyut sınırlı, gizli/reparse point dosya okunmaz.
+  - **Bölünmüş sorgular varsayılan** (`QuerySplittingBehavior.SplitQuery`). 6.3a'da not edilen EF "birden çok koleksiyon" uyarısı giderildi; gerçek çalıştırmada log uyarısız.
+- **Application (`Application/Metadata`):**
+  - `NfoParser` (XXE kapalı, 1 MB sınırı, adres-NFO yok sayılır), `NfoLocator`, `EmbeddedTitles.IsClean`, `CountryCodes` (`RegionInfo` ile çevrimdışı).
+  - `MetadataFiles.Primary`.
+  - `LocalMetadataService`: her seferinde bütün kaynakları yeniden okur; kilitli alanlar korunur; tür/etiket/kişi/koleksiyon ada göre paylaşılır; film koleksiyonu NFO `set` ile eşitlenir.
+  - `OrphanMetadataCleanup`: günlük bakımda boşta kalan adlar silinir.
+- **Tarayıcı:**
+  - `.nfo` dosyaları listelenir.
+  - Yeni, değişen ve taşınan öğeler, NFO'su eklenen, değişen veya silinen öğeler ve hiç birleştirilmemiş (6.5 öncesi) öğeler taramanın sonunda birleştirilir. Analiz servisi de analiz ettiği öğeleri birleştirir.
+- **Bulunan ve düzeltilen hata (tasarımda):** NFO filmi veya diziyi yeniden adlandırınca sonraki taramada yeni sürüm/bölüm ayrı öğe olacaktı (gruplama anahtarı başlıktı). Gruplama artık öğenin dosyalarından ayrıştırılan anahtarı da kullanır (`New_version_joins_a_movie_renamed_by_its_nfo`, dizi testi).
+- **Web:**
+  - İçerik ve dizi sayfasında tür rozetleri ve açıklama.
+  - "Bilgiler" bölümü: orijinal başlık (başlıktan farklıysa), yönetmen, senaryo, yapımcı, ülke ve dil adları kullanıcının dilinde, kişisel puan, etiketler, koleksiyon.
+  - "Oyuncular" (karakterleriyle).
+  - Metinler tr/en/de.
+- **Gerçek çalıştırma (Edge; FFmpeg ile etiketli dosyalar ve elle yazılmış NFO):**
+  - NFO'lu film: başlık, yıl 2005, türler, açıklama, yönetmen/senaryo, "Türkiye", 9/10, koleksiyon, oyuncular ve karakterleri.
+  - Temiz gömülü başlıklı dosya: başlık, yıl 1999, tür ve açıklama gömülü etiketlerden geldi.
+  - Sürüm adı gömülü başlıklı dosya: dosya adı başlığı "Kirli" korundu.
+  - Log uyarısız.
+- **Testler:**
+  - `NfoParserTests` (37: NFO, XXE, temiz başlık, ülke kodları, NFO yerleri).
+  - `LocalMetadataTests` (7: NFO, gömülü etiket, kilit, NFO değişimi/silinmesi, yeniden adlandırılan filme yeni sürüm, dizi/sezon/bölüm NFO, 6.5 öncesi öğe, boşta kalan ad temizliği).
+  - `FfprobeOutputParserTests` (+4), `MetadataRulesTests` (3), `MetadataPagesTests` (1).
+- Test sonucu: 1191 test; 1190 başarılı, 1 atlandı; 0 uyarı. 2 ardışık tam çalıştırma yeşil.
+
 ## Sıradaki adım
 
-İB 6.5: yerel metadata (NFO okuyucu, gömülü etiketler, öncelik birleştirme, elle düzenleme, alan kilitleme, toplu düzenleme; tür, etiket, kişi, koleksiyon). Büyük İB; başlarken bölme ve karar noktaları sorulacak.
+İB 6.5b: elle metadata düzenleme formu (alan kilitleri; düzenlenen alan otomatik kilitlenir mi kararı), toplu düzenleme (kütüphane sayfasından çoklu seçim), yetki tablosu (Admin, FamilyAdmin erişebildiği kütüphanelerde).
 
 Phase 5 için kullanıcı testleri:
 - Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.

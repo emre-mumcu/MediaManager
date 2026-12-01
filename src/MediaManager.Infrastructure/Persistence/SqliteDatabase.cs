@@ -17,8 +17,12 @@ internal static class SqliteDatabase
             Pooling = true,
         }.ToString();
 
+    /// <summary>
+    /// Birden çok koleksiyon yükleyen sorgular varsayılan olarak bölünür (öğe + dosyalar + türler + kişiler …): tek sorguda kartezyen
+    /// çoğalma olmaz ve EF uyarısı çıkmaz. Sorgular kısa ve aynı bağlantıdadır.
+    /// </summary>
     public static DbContextOptionsBuilder Configure(DbContextOptionsBuilder options, string databasePath) =>
         options
-            .UseSqlite(ConnectionString(databasePath))
+            .UseSqlite(ConnectionString(databasePath), sqlite => sqlite.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery))
             .AddInterceptors(new SqliteConnectionSetupInterceptor());
 }

@@ -26,14 +26,40 @@ internal static class FfprobeOutputParser
         string? container = null;
         TimeSpan? duration = null;
         long? bitrate = null;
+        EmbeddedMetadata? tags = null;
         if (root.TryGetProperty("format", out var format))
         {
             container = String(format, "format_name");
             duration = Double(format, "duration") is { } seconds ? TimeSpan.FromSeconds(seconds) : null;
             bitrate = Long(format, "bit_rate");
+            tags = Tags(format);
         }
 
-        return new ProbeResult(null, container, duration, bitrate, streams);
+        return new ProbeResult(null, container, duration, bitrate, streams, tags);
+    }
+
+    /// <summary>
+    /// Kapsayıcının metadata etiketleri (P0 §6 kaynak 3). Etiket adları kapsayıcıya göre büyük/küçük harf değişir (MKV <c>TITLE</c>,
+    /// MP4 <c>title</c>); açıklama <c>description</c>, <c>synopsis</c> veya <c>comment</c> olabilir. Yıl <c>date</c> veya <c>year</c>
+    /// etiketinin ilk dört hanesidir.
+    /// </summary>
+    private static EmbeddedMetadata? Tags(JsonElement format)
+    {
+        if (!format.TryGetProperty("tags", out var tags) || tags.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        var values = tags.EnumerateObject()
+            .Where(property => property.Value.ValueKind == JsonValueKind.String)
+            .GroupBy(property => property.Name, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.First().Value.GetString(), StringComparer.OrdinalIgnoreCase);
+        string? Get(params string[] names) => names.Select(name => values.GetValueOrDefault(name)).FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
+
+        var date = Get("date", "year", "date_released", "creation_date");
+        int? year = date is { Length: >= 4 } && int.TryParse(date.AsSpan(0, 4), NumberStyles.None, CultureInfo.InvariantCulture, out var parsed) ? parsed : null;
+        var metadata = new EmbeddedMetadata(Get("title"), year, Get("genre"), Get("description", "synopsis", "comment"));
+        return metadata is { Title: null, Year: null, Genres: null, Overview: null } ? null : metadata;
     }
 
     private static MediaStream? ParseStream(JsonElement stream)

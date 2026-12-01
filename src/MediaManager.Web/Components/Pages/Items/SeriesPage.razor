@@ -44,6 +44,22 @@
                     <span>@T["Series.PlayedCount", _series.PlayedEpisodeCount, _series.Seasons.Sum(season => season.EpisodeCount)]</span>
                 }
             </div>
+            @if (_series.Metadata is { } heroMetadata)
+            {
+                @if (heroMetadata.Genres.Count > 0)
+                {
+                    <ul class="list-inline mb-2" aria-label="@T["Item.Genres"]">
+                        @foreach (var genre in heroMetadata.Genres)
+                        {
+                            <li class="list-inline-item"><span class="badge rounded-pill text-bg-secondary">@genre</span></li>
+                        }
+                    </ul>
+                }
+                @if (heroMetadata.Overview is { } overview)
+                {
+                    <p class="col-lg-9 mb-3 text-break">@overview</p>
+                }
+            }
             @if (_next is { } next)
             {
                 @* Oynatma düğmesi (İB 6.4b): yarıda kalan bölüm, yoksa izlenmemiş ilk bölüm. *@
@@ -126,6 +142,11 @@
         </ol>
     }
 </section>
+
+@if (_series.Metadata is { } metadata)
+{
+    <MetadataPanel Metadata="metadata" Title="@_series.Title" />
+}
 
 @if (_series.Extras.Count > 0)
 {

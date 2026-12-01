@@ -144,6 +144,13 @@ public sealed class FakeMediaFileSystem : IMediaFileSystem
         return Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes($"{file.SizeBytes}|{content}")))[..16];
     }
 
+    /// <summary>Metin dosyasının içeriği <c>AddFile(..., content:)</c> ile verilen metindir.</summary>
+    public string? ReadText(string root, string relativePath, int maxBytes) =>
+        GetFile(root, relativePath) is not null && !_unreadable.Contains((root, relativePath))
+        && _contents.TryGetValue((root, relativePath), out var text) && text.Length <= maxBytes
+            ? text
+            : null;
+
     private sealed class FolderPathComparer : IEqualityComparer<(string Folder, string Path)>
     {
         public static readonly FolderPathComparer Instance = new();
@@ -258,4 +265,13 @@ public sealed class FixedUserAccounts(params UserAccountInfo[] users) : IUserAcc
         throw new NotSupportedException();
 
     public Task DeleteAsync(Guid userId, CancellationToken cancellationToken) => throw new NotSupportedException();
+}
+
+/// <summary>Testlerde sık kurulan Application servisleri.</summary>
+public static class TestServices
+{
+    /// <summary>Yerel metadata birleştirme (NFO'lar <paramref name="fileSystem"/>'den okunur).</summary>
+    public static Application.Metadata.LocalMetadataService Metadata(IMediaDbContext db, IMediaFileSystem fileSystem, DateTime nowUtc) =>
+        new(db, fileSystem, new PassThroughWriteGate(), new FixedTimeProvider(new DateTimeOffset(nowUtc)),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<Application.Metadata.LocalMetadataService>.Instance);
 }

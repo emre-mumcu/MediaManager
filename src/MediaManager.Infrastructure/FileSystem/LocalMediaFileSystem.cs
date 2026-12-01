@@ -120,6 +120,26 @@ internal sealed class LocalMediaFileSystem : IMediaFileSystem
         }
     }
 
+    public string? ReadText(string root, string relativePath, int maxBytes)
+    {
+        try
+        {
+            var file = new FileInfo(Path.Join(root, relativePath));
+            if (!file.Exists || (file.Attributes & Options.AttributesToSkip) != 0 || file.Length > maxBytes)
+            {
+                return null;
+            }
+
+            using var stream = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var reader = new StreamReader(stream, System.Text.Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+            return reader.ReadToEnd();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     private static void AppendChunk(FileStream stream, long offset, int count, byte[] buffer, XxHash64 hash)
     {
         stream.Position = offset;

@@ -3,6 +3,7 @@ using MediaManager.Domain.Accounts;
 using MediaManager.Domain.Artworks;
 using MediaManager.Domain.Libraries;
 using MediaManager.Domain.Media;
+using MediaManager.Domain.Metadata;
 using MediaManager.Domain.Operations;
 using MediaManager.Domain.Playback;
 using MediaManager.Infrastructure.Identity;
@@ -49,6 +50,18 @@ public sealed class MediaDbContext(DbContextOptions<MediaDbContext> options)
     public DbSet<ExternalSubtitle> ExternalSubtitles => Set<ExternalSubtitle>();
 
     public DbSet<ScanIssue> ScanIssues => Set<ScanIssue>();
+
+    public DbSet<Genre> Genres => Set<Genre>();
+
+    public DbSet<Tag> Tags => Set<Tag>();
+
+    public DbSet<Person> People => Set<Person>();
+
+    public DbSet<MediaPerson> MediaPeople => Set<MediaPerson>();
+
+    public DbSet<Collection> Collections => Set<Collection>();
+
+    public DbSet<CollectionItem> CollectionItems => Set<CollectionItem>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

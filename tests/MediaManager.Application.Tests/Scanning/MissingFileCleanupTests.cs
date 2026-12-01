@@ -47,7 +47,7 @@ public sealed class MissingFileCleanupTests
         Assert.Equal(new MissingCleanupResult(0, 0), await RunAsync(database, Now.AddDays(-20)));
 
         await using var context = database.CreateContext();
-        var handler = new MaintenanceJobHandler(Cleanup(context, Now));
+        var handler = new MaintenanceJobHandler(Cleanup(context, Now), new Application.Metadata.OrphanMetadataCleanup(context, new PassThroughWriteGate()));
         var progress = new RecordingProgress();
         await handler.ExecuteAsync(BackgroundJob.Create(JobKind.Maintenance, JobPriority.Low, Now, null), progress, Ct);
         Assert.Equal(JobMessage.Of(JobMessageKind.MissingFilesRemoved, 3, 2), progress.Reports.Single().Message);

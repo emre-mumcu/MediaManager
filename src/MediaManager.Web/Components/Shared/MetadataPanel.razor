@@ -1,0 +1,93 @@
+@using MediaManager.Application.Media
+@using MediaManager.Domain.Metadata
+@inject IStringLocalizer<MediaText> T
+
+@* Yerel metadata (İB 6.5a): bilgiler (orijinal başlık, yönetmen, senaryo, ülke, dil, puan, etiket, koleksiyon) ve oyuncular.
+   Boş alanlar gösterilmez; hiç bilgi yoksa bölüm çizilmez. *@
+@if (HasInfo)
+{
+    <section class="my-4" aria-labelledby="info-heading">
+        <h2 id="info-heading" class="h5 mb-3">@T["Item.Info"]</h2>
+        <dl class="row small mb-0">
+            @if (OriginalTitle is { } originalTitle)
+            {
+                <dt class="col-sm-3">@T["Item.OriginalTitle"]</dt><dd class="col-sm-9 text-break">@originalTitle</dd>
+            }
+            @foreach (var (role, label) in Roles)
+            {
+                var names = Names(role);
+                if (names.Length > 0)
+                {
+                    <dt class="col-sm-3">@T[label]</dt><dd class="col-sm-9">@names</dd>
+                }
+            }
+            @if (Metadata.Countries.Count > 0)
+            {
+                <dt class="col-sm-3">@T["Item.Countries"]</dt><dd class="col-sm-9">@string.Join(", ", Metadata.Countries.Select(RegionNames.Country))</dd>
+            }
+            @if (Metadata.OriginalLanguage is { } language)
+            {
+                <dt class="col-sm-3">@T["Item.OriginalLanguage"]</dt><dd class="col-sm-9">@RegionNames.Language(language)</dd>
+            }
+            @if (Metadata.PersonalRating is { } rating)
+            {
+                <dt class="col-sm-3">@T["Item.PersonalRating"]</dt><dd class="col-sm-9">@T["Item.PersonalRatingValue", rating]</dd>
+            }
+            @if (Metadata.Tags.Count > 0)
+            {
+                <dt class="col-sm-3">@T["Item.Tags"]</dt><dd class="col-sm-9">@string.Join(", ", Metadata.Tags)</dd>
+            }
+            @if (Metadata.Collections.Count > 0)
+            {
+                <dt class="col-sm-3">@T["Item.Collections"]</dt><dd class="col-sm-9">@string.Join(", ", Metadata.Collections.Select(c => c.Name))</dd>
+            }
+        </dl>
+    </section>
+}
+
+@if (Cast.Count > 0)
+{
+    <section class="my-4" aria-labelledby="cast-heading">
+        <h2 id="cast-heading" class="h5 mb-3">@T["Item.Cast"]</h2>
+        <ul class="list-unstyled row row-cols-2 row-cols-md-3 row-cols-xl-4 g-3 small mb-0">
+            @foreach (var person in Cast)
+            {
+                <li class="col">
+                    <div class="fw-semibold text-break">@person.Name</div>
+                    @if (person.Character is { } character)
+                    {
+                        <div class="text-body-secondary text-break">@character</div>
+                    }
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+@code {
+    private static readonly (PersonRole Role, string Label)[] Roles =
+    [
+        (PersonRole.Director, "Item.Directors"),
+        (PersonRole.Writer, "Item.Writers"),
+        (PersonRole.Producer, "Item.Producers"),
+    ];
+
+    [Parameter, EditorRequired]
+    public ItemMetadata Metadata { get; set; } = null!;
+
+    /// <summary>Öğenin başlığı; orijinal başlık aynıysa tekrar gösterilmez.</summary>
+    [Parameter]
+    public string Title { get; set; } = string.Empty;
+
+    /// <summary>Asıl başlıktan farklıysa orijinal başlık.</summary>
+    private string? OriginalTitle =>
+        Metadata.OriginalTitle is { } original && !string.Equals(original, Title, StringComparison.CurrentCultureIgnoreCase) ? original : null;
+
+    private List<PersonCredit> Cast => Metadata.People.Where(p => p.Role == PersonRole.Actor).ToList();
+
+    private bool HasInfo =>
+        OriginalTitle is not null || Metadata.People.Any(p => p.Role != PersonRole.Actor) || Metadata.Countries.Count > 0
+        || Metadata.OriginalLanguage is not null || Metadata.PersonalRating is not null || Metadata.Tags.Count > 0 || Metadata.Collections.Count > 0;
+
+    private string Names(PersonRole role) => string.Join(", ", Metadata.People.Where(p => p.Role == role).Select(p => p.Name));
+}

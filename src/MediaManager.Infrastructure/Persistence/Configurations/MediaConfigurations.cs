@@ -2,6 +2,7 @@ using MediaManager.Infrastructure.Identity;
 using MediaManager.Domain.Artworks;
 using MediaManager.Domain.Libraries;
 using MediaManager.Domain.Media;
+using MediaManager.Domain.Metadata;
 using MediaManager.Domain.Playback;
 using MediaManager.Infrastructure.Persistence.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -106,6 +107,39 @@ internal sealed class MediaItemConfiguration : IEntityTypeConfiguration<MediaIte
             .WithOne()
             .HasForeignKey(data => data.MediaItemId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        // Yerel metadata (İB 6.5a, Database-Design §3.5, ADR-0033).
+        builder.Property(item => item.OriginalTitle).HasMaxLength(MediaItem.MaxTitleLength);
+        builder.Property(item => item.Overview).HasMaxLength(MediaItem.MaxOverviewLength);
+        builder.Property(item => item.OriginalLanguage).HasMaxLength(3);
+        builder.Property(item => item.LockedFields).HasConversion<int>();
+
+        builder.HasMany(item => item.Genres).WithMany().UsingEntity(
+            "MediaItemGenre",
+            right => right.HasOne(typeof(Genre)).WithMany().HasForeignKey("GenreId").OnDelete(DeleteBehavior.Cascade),
+            left => left.HasOne(typeof(MediaItem)).WithMany().HasForeignKey("MediaItemId").OnDelete(DeleteBehavior.Cascade),
+            join => join.HasIndex("GenreId"));
+        builder.Navigation(item => item.Genres).HasField("_genres").UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        builder.HasMany(item => item.Tags).WithMany().UsingEntity(
+            "MediaItemTag",
+            right => right.HasOne(typeof(Tag)).WithMany().HasForeignKey("TagId").OnDelete(DeleteBehavior.Cascade),
+            left => left.HasOne(typeof(MediaItem)).WithMany().HasForeignKey("MediaItemId").OnDelete(DeleteBehavior.Cascade),
+            join => join.HasIndex("TagId"));
+        builder.Navigation(item => item.Tags).HasField("_tags").UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        builder.HasMany(item => item.People).WithOne().HasForeignKey(link => link.MediaItemId).OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(item => item.People).HasField("_people").UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        builder.OwnsMany(item => item.Countries, country =>
+        {
+            country.ToTable("MediaItemCountry");
+            country.WithOwner().HasForeignKey("MediaItemId");
+            country.Property(c => c.Code).HasMaxLength(2);
+            country.HasKey("MediaItemId", nameof(ItemCountry.Code));
+            country.HasIndex(nameof(ItemCountry.Code));
+        });
+        builder.Navigation(item => item.Countries).HasField("_countries").UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }
 
@@ -121,6 +155,9 @@ internal sealed class MediaFileConfiguration : IEntityTypeConfiguration<MediaFil
         builder.Property(file => file.ProbeError).HasMaxLength(MediaFile.MaxProbeErrorLength);
         builder.Property(file => file.Fingerprint).HasMaxLength(MediaFile.MaxFingerprintLength);
         builder.Property(file => file.VersionLabel).HasMaxLength(MediaFile.MaxVersionLabelLength);
+        builder.Property(file => file.EmbeddedTitle).HasMaxLength(MediaFile.MaxEmbeddedTextLength);
+        builder.Property(file => file.EmbeddedGenres).HasMaxLength(MediaFile.MaxEmbeddedTextLength);
+        builder.Property(file => file.EmbeddedOverview).HasMaxLength(MediaItem.MaxOverviewLength);
 
         builder.HasIndex(file => new { file.LibraryFolderId, file.RelativePath }).IsUnique();
         builder.HasIndex(file => file.MediaItemId);

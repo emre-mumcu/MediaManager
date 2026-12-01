@@ -2,6 +2,7 @@ using System.Collections.Frozen;
 using MediaManager.Application.Abstractions;
 using MediaManager.Application.Jobs;
 using MediaManager.Application.Libraries;
+using MediaManager.Application.Metadata;
 using MediaManager.Application.Scanning.Naming;
 using MediaManager.Domain.Common;
 using MediaManager.Domain.Libraries;
@@ -43,6 +44,7 @@ public sealed class LibraryScanner(
     IMediaFileSystem fileSystem,
     IDbWriteGate writeGate,
     TimeProvider timeProvider,
+    LocalMetadataService metadata,
     ILogger<LibraryScanner> logger)
 {
     /// <summary>Bir transaction'da kaydedilen en fazla yeni/değişen kayıt (ADR-0017).</summary>
@@ -53,6 +55,8 @@ public sealed class LibraryScanner(
     private IMediaFileSystem FileSystem => fileSystem;
 
     private ILogger Logger => logger;
+
+    private LocalMetadataService Metadata => metadata;
 
     /// <summary>Videonun yanındaki altyazı klasörleri (docs/Media-Naming.md): içindeki altyazılar üst klasördeki videolara aittir.</summary>
     private static readonly FrozenSet<string> SubtitleFolders =
@@ -99,12 +103,29 @@ public sealed class LibraryScanner(
     /// <summary>Kütüphanedeki diziler, sezonlar ve bölümler; yeni bölüm dosyalarını mevcut kayıtlara bağlamak için.</summary>
     private sealed class SeriesIndex
     {
+        /// <summary>
+        /// Dizi anahtarı hem dizinin kayıtlı adından hem de bölümlerinin dosya yollarından üretilir; NFO veya kullanıcı diziyi yeniden
+        /// adlandırsa da yeni bölümler aynı diziye bağlanır.
+        /// </summary>
         public SeriesIndex(IEnumerable<MediaItem> items)
         {
             var all = items.ToList();
+            var bySeriesId = all.OfType<Series>().ToDictionary(series => series.Id);
             foreach (var series in all.OfType<Series>().OrderBy(item => item.DateAdded))
             {
                 Series.TryAdd(TitleKey(series.Title, series.Year), series);
+            }
+
+            foreach (var episode in all.OfType<Episode>().Where(item => item.SeriesId is not null))
+            {
+                foreach (var file in episode.Files)
+                {
+                    if (MediaPathParser.Parse(file.RelativePath, LibraryKind.TvShows) is { Kind: MediaPathKind.Episode } parsed
+                        && bySeriesId.TryGetValue(episode.SeriesId!.Value, out var owner))
+                    {
+                        Series.TryAdd(TitleKey(parsed.Title, parsed.Year), owner);
+                    }
+                }
             }
 
             foreach (var season in all.OfType<Season>().Where(item => item.SeriesId is not null && item.IndexNumber is not null))
@@ -147,6 +168,8 @@ public sealed class LibraryScanner(
         private readonly HashSet<Guid> _reportedFolders = [];
         private readonly HashSet<MediaFile> _seen = [];
         private readonly HashSet<MediaFile> _markedMissing = [];
+        private readonly HashSet<Guid> _refresh = [];
+        private readonly Dictionary<string, DateTime> _nfos = new(StringComparer.OrdinalIgnoreCase);
         private readonly List<NewFile> _new = [];
         private readonly List<(LibraryFolder Folder, FileEntry Entry)> _subtitles = [];
         private List<MediaFile> _files = [];
@@ -175,7 +198,55 @@ public sealed class LibraryScanner(
             library.MarkScanned(now);
             await scanner.SaveAsync(cancellationToken);
 
+            // Yerel metadata (İB 6.5a, ADR-0033): yeni, değişen, taşınan ve NFO'su değişen öğeler.
+            CollectNfoChanges();
+            await scanner.Metadata.RefreshAsync(_refresh, cancellationToken);
+
             return new ScanSummary(_filesSeen, _added, _changed, _skipped, _offline, _missing, _restored, _moved, _issues.Count);
+        }
+
+        /// <summary>
+        /// NFO'su eklenen, değişen veya silinen öğeler (taranan klasörlerde): öğenin NFO yeri (<see cref="NfoLocator"/>) ana dosyasından,
+        /// dizi ve sezonda bir bölümünün dosyasından bulunur; dosyanın değişiklik zamanı öğede saklanan zamanla karşılaştırılır.
+        /// </summary>
+        private void CollectNfoChanges()
+        {
+            var scannedIds = _scanned.Select(folder => folder.Id).ToHashSet();
+            var episodeFiles = _items
+                .Where(item => item.Kind == MediaItemKind.Episode)
+                .Select(item => (item.SeriesId, item.ParentId, File: MetadataFiles.Primary(item.Files)))
+                .Where(entry => entry.File is not null)
+                .OrderBy(entry => entry.File!.RelativePath, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            foreach (var item in _items)
+            {
+                var file = item.Kind switch
+                {
+                    MediaItemKind.Series => episodeFiles.FirstOrDefault(entry => entry.SeriesId == item.Id).File,
+                    MediaItemKind.Season => episodeFiles.FirstOrDefault(entry => entry.ParentId == item.Id).File,
+                    _ => MetadataFiles.Primary(item.Files),
+                };
+                if (file is null || !scannedIds.Contains(file.LibraryFolderId))
+                {
+                    continue;
+                }
+
+                DateTime? current = null;
+                foreach (var candidate in NfoLocator.Candidates(item.Kind, file.RelativePath))
+                {
+                    if (_nfos.TryGetValue(Key(file.LibraryFolderId, candidate), out var modified))
+                    {
+                        current = modified;
+                        break;
+                    }
+                }
+
+                if (current != item.NfoModifiedAt || item.MetadataRefreshedAt is null)
+                {
+                    _refresh.Add(item.Id);
+                }
+            }
         }
 
         /// <summary>Klasörlerin erişilebilirliği. Çevrimdışı kaynak içeriğin silindiği anlamına gelmez (P0 §6).</summary>
@@ -215,6 +286,12 @@ public sealed class LibraryScanner(
             {
                 foreach (var entry in _fileSystem.EnumerateFiles(folder.Path, cancellationToken))
                 {
+                    if (entry.RelativePath.EndsWith(NfoLocator.Extension, StringComparison.OrdinalIgnoreCase))
+                    {
+                        _nfos[Key(folder.Id, entry.RelativePath)] = entry.ModifiedAtUtc;
+                        continue;
+                    }
+
                     if (SubtitleNameParser.IsSubtitle(entry.RelativePath))
                     {
                         if (!MediaPathParser.IsIgnored(entry.RelativePath))
@@ -250,6 +327,7 @@ public sealed class LibraryScanner(
                     {
                         _changed++;
                         _pending++;
+                        _refresh.Add(file.MediaItemId);
                         needsFingerprint.Add((folder, file));
                     }
                     else if (file.Fingerprint is null)
@@ -315,6 +393,7 @@ public sealed class LibraryScanner(
 
                 var file = queue.Dequeue();
                 file.Relocate(newFile.Folder.Id, newFile.Entry.RelativePath, newFile.Entry.SizeBytes, newFile.Entry.ModifiedAtUtc);
+                _refresh.Add(file.MediaItemId);
                 _new.Remove(newFile);
                 _seen.Add(file);
                 _moved++;
@@ -336,6 +415,15 @@ public sealed class LibraryScanner(
             foreach (var movie in _items.OfType<Movie>().Where(item => item.ParentId is null).OrderBy(item => item.DateAdded))
             {
                 movies.TryAdd(TitleKey(movie.Title, movie.Year), movie);
+
+                // NFO veya kullanıcı filmi yeniden adlandırmış olabilir; yeni sürümler dosya adından gelen anahtarla da bulunur.
+                foreach (var file in movie.Files)
+                {
+                    if (MediaPathParser.Parse(file.RelativePath, LibraryKind.Movies) is { Kind: MediaPathKind.Movie } parsed)
+                    {
+                        movies.TryAdd(TitleKey(parsed.Title, parsed.Year), movie);
+                    }
+                }
             }
 
             var series = new SeriesIndex(_items);
@@ -470,6 +558,7 @@ public sealed class LibraryScanner(
             {
                 var item = create();
                 _db.MediaItems.Add(item);
+                _refresh.Add(item.Id);
                 _items.Add(item);
                 return item;
             }
@@ -489,6 +578,7 @@ public sealed class LibraryScanner(
             }
 
             _files.Add(file);
+            _refresh.Add(item.Id);
             _seen.Add(file);
             _added++;
             _pending++;

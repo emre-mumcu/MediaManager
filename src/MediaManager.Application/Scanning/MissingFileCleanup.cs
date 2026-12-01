@@ -1,6 +1,7 @@
 using MediaManager.Application.Abstractions;
 using MediaManager.Application.Jobs;
 using MediaManager.Application.Media;
+using MediaManager.Application.Metadata;
 using MediaManager.Domain.Media;
 using MediaManager.Domain.Operations;
 using Microsoft.EntityFrameworkCore;
@@ -62,14 +63,18 @@ public sealed class MissingFileCleanup(
     }
 }
 
-/// <summary>Günlük bakım işi (<see cref="JobKind.Maintenance"/>): şimdilik kayıp dosya temizliği; önbellek temizliği İB 10.x'te.</summary>
-public sealed class MaintenanceJobHandler(MissingFileCleanup cleanup) : IBackgroundJobHandler
+/// <summary>
+/// Günlük bakım işi (<see cref="JobKind.Maintenance"/>): kayıp dosya temizliği, ardından boşta kalan tür/etiket/kişi/koleksiyon
+/// kayıtları. Önbellek temizliği İB 10.x'te.
+/// </summary>
+public sealed class MaintenanceJobHandler(MissingFileCleanup cleanup, OrphanMetadataCleanup metadataCleanup) : IBackgroundJobHandler
 {
     public JobKind Kind => JobKind.Maintenance;
 
     public async Task ExecuteAsync(BackgroundJob job, IJobProgress progress, CancellationToken cancellationToken)
     {
         var result = await cleanup.RunAsync(cancellationToken);
+        await metadataCleanup.RunAsync(cancellationToken);
         progress.Report(1, JobMessage.Of(JobMessageKind.MissingFilesRemoved, result.Files, result.Items));
     }
 }
