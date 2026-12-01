@@ -744,4 +744,43 @@
   <data name="Player.Unavailable" xml:space="preserve">
     <value>Bu dosya bu tarayıcıda veya bu hesapla oynatılamıyor.</value>
   </data>
+  <data name="Player.Subtitles" xml:space="preserve">
+    <value>Altyazı</value>
+  </data>
+  <data name="Player.SubtitlesOff" xml:space="preserve">
+    <value>Kapalı</value>
+  </data>
+  <data name="Player.SubtitlesToggle" xml:space="preserve">
+    <value>Altyazıyı aç/kapat</value>
+  </data>
+  <data name="Player.SubtitleTiming" xml:space="preserve">
+    <value>Altyazı zamanı</value>
+  </data>
+  <data name="Player.SubtitleEarlier" xml:space="preserve">
+    <value>Altyazı 0,5 sn erken</value>
+  </data>
+  <data name="Player.SubtitleLater" xml:space="preserve">
+    <value>Altyazı 0,5 sn geç</value>
+  </data>
+  <data name="Player.SubtitleOffset" xml:space="preserve">
+    <value>{0} sn</value>
+  </data>
+  <data name="Player.SubtitleReset" xml:space="preserve">
+    <value>Sıfırla</value>
+  </data>
+  <data name="Player.SubtitleImage" xml:space="preserve">
+    <value>görüntü · dönüştürme gerekir</value>
+  </data>
+  <data name="Player.SubtitleExternal" xml:space="preserve">
+    <value>harici</value>
+  </data>
+  <data name="Player.SubtitleUnknownLanguage" xml:space="preserve">
+    <value>Bilinmeyen dil</value>
+  </data>
+  <data name="Player.SubtitleForced" xml:space="preserve">
+    <value>zorunlu</value>
+  </data>
+  <data name="Player.SubtitleSdh" xml:space="preserve">
+    <value>işitme engelliler için</value>
+  </data>
 </root>

@@ -234,3 +234,16 @@
   border-radius: var(--mm-radius);
   transform: translate(-50%, -50%);
 }
+
+// İB 7.3: altyazı görünümü; tarayıcının ::cue desteklediği özellikler (renk, arka plan, yazı tipi).
+.mm-player video::cue {
+  font-family: $font-family-sans-serif;
+  font-size: 1.5rem;
+  line-height: 1.35;
+  color: #fff;
+  background: rgba(0, 0, 0, .65);
+}
+
+.mm-icon-btn.active {
+  color: $mm-dark-accent;
+}

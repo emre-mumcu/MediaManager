@@ -79,6 +79,7 @@ try
     app.MapStreamEndpoints();
     app.MapProgressEndpoints();
     app.MapPlaybackEndpoints();
+    app.MapSubtitleEndpoints();
     app.MapCultureEndpoints();
     app.MapThemeEndpoints();
     app.MapCertificateEndpoints();

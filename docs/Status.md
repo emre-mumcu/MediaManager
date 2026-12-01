@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-30
 **Güncel faz:** Phase 6 — Media Management
-**Güncel adım:** İB 7.3 (altyazılar)
+**Güncel adım:** İB 7.4 (HLS oturumları, DirectStream, hls.js)
 
 ---
 
@@ -19,7 +19,7 @@
 | Phase 4 — UI Foundation | ✔ Tamamlandı (2026-11-29); kabul maddeleri 5 (375 px) ve 6 (Lighthouse) kullanıcı kontrolünde |
 | Phase 5 — Identity & Security | ✔ Otomatik kriterler tamamlandı (2026-11-30); kriter 3 ve 9 telefonla kullanıcı testinde |
 | Phase 6 — Media Management | ✔ Tamamlandı (2026-12-01); kişi fotoğrafları ertelendi |
-| Phase 7 — Playback | Devam ediyor: 7.1–7.2 tamamlandı |
+| Phase 7 — Playback | Devam ediyor: 7.1–7.3 tamamlandı |
 | Phase 8 — Photo Gallery | Başlamadı |
 | Phase 9 — Advanced Features | Başlamadı |
 | Phase 10 — Administration | Başlamadı |
@@ -1239,8 +1239,8 @@ Yok.
 | İB | İçerik | Durum |
 |---|---|---|
 | 7.1 | Oynatıcı arayüzü: özel kontroller, klavye, tam ekran, PiP, hız, bölüm işaretleri, gizlenen kontroller | ✔ (49c2570) |
-| 7.2 | İstemci profili + oynatma kararı + gerekçe kaydı | ✔ |
-| 7.3 | Altyazılar (WebVTT, harici, zaman kaydırma) | ☐ |
+| 7.2 | İstemci profili + oynatma kararı + gerekçe kaydı | ✔ (4a3ffcb) |
+| 7.3 | Altyazılar (WebVTT, harici, zaman kaydırma) | ✔ |
 | 7.4 | HLS oturumları, DirectStream, hls.js | ☐ |
 | 7.5 | Transcoding (libx264 / NVENC) | ☐ |
 | 7.6 | Ses parçası değiştirme | ☐ |
@@ -1266,9 +1266,19 @@ Yok.
 - **Tarayıcı doğrulaması (Edge):** profil `mp4, webm, matroska` / `h264, h264-10, av1, av1-10, vp9, vp9-10` / `aac, mp3, opus, flac, vorbis`; HEVC ve AC-3 "no". MP4 → DirectPlay ve oynar; MKV H.264 + AC-3 → DirectStream, akış durur, "Tarayıcı bu ses biçimini oynatamıyor." gösterilir; kararlar logda.
 - **Testler:** karar matrisi (12), API (2: yerelleştirilmiş gerekçe, izin, 404, başlık), erişim rota listesi.
 - Test sonucu: 1245 test; 1243 başarılı, 2 atlandı; 0 uyarı.
+
+### İB 7.3 notları
+
+- Gömülü metin ve harici altyazılar ilk istekte FFmpeg ile WebVTT'ye çevrilir, önbellekte saklanır; kaynak dosya değişince yeniden çevrilir, eski sürüm silinir. İstek iptal edilse de çeviri tamamlanır.
+- **Türkçe karakter kodlaması:** harici dosya UTF-8 (veya BOM'lu) değilse CP1254 ile okunur (`MediaManager:Subtitles:FallbackEncoding`). Gerçek FFmpeg testiyle doğrulandı.
+- Oynatıcı: altyazı listesi (dil adı, başlık, zorunlu, işitme engelliler, harici notu), görüntü tabanlılar devre dışı ("görüntü · dönüştürme gerekir", İB 7.5), CC düğmesi ve C, zaman kaydırma ±10 sn.
+- **Bilinen sınır:** gömülü altyazı çevirisi bütün dosyayı okur (MKV'de altyazı paketleri dağınıktır); büyük dosyada ilk açılış onlarca saniye sürebilir, sonrası önbellekten. ASS/SSA biçimlendirmesi düz metne indirgenir (P0 §7).
+- **Tarayıcı doğrulaması (Edge):** zorunlu Türkçe gömülü parça kendiliğinden seçildi ve oynatırken göründü; +1 sn kaydırma cue'yu 1 → 2 sn taşıdı, harici parçaya geçişte korundu; CP1254 harici dosyada "Çağrı, ğüşıöç" doğru; Sıfırla ve C aç/kapa çalıştı. İlk denemede altyazı kontrol çubuğunun altında kalıyordu → cue'lar 4 satır yukarı alındı.
+- **Testler:** gerçek FFmpeg (3: CP1254, gömülü çıkarma, UTF-8 algılama), servis (3: önbellek ve yeniden çeviri, erişim/görüntü/boyut, başarısız çeviri), web (1), erişim rota listesi (+2).
+- Test sonucu: 1252 test; 1250 başarılı, 2 atlandı; 0 uyarı.
 ## Sıradaki adım
 
-İB 7.3: altyazılar (WebVTT dönüştürme ve önbellek, harici altyazı, zaman kaydırma, görüntü tabanlı altyazı uyarısı).
+İB 7.4: HLS oturum yöneticisi, DirectStream (remux), hls.js, sarma ile yeniden başlatma, heartbeat zaman aşımı, temizlik.
 
 Phase 5 için kullanıcı testleri:
 - Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.

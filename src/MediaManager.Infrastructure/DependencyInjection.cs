@@ -60,6 +60,8 @@ public static class DependencyInjection
         services.AddScoped<IFfmpegConfiguration, FfmpegConfiguration>();
         services.AddSingleton<IMediaProbe, FfprobeClient>();
         services.AddSingleton<IVideoFrameSource, FfmpegFrameSource>();
+        services.Configure<SubtitleOptions>(configuration.GetSection(SubtitleOptions.SectionName));
+        services.AddSingleton<ISubtitleConverter, FfmpegSubtitleConverter>();
         services.AddSingleton<IArtworkRenderer, SkiaArtworkRenderer>();
         services.Configure<ArtworkOptions>(configuration.GetSection(ArtworkOptions.SectionName));
         services.AddOptions<PlaybackOptions>()

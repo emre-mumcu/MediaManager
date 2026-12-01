@@ -8,6 +8,7 @@ using MediaManager.Infrastructure.Identity;
 using MediaManager.Infrastructure.Persistence;
 using MediaManager.Web.Tests.Infrastructure;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using static MediaManager.Web.Tests.Integration.UserManagementTests;
 
@@ -67,6 +68,43 @@ public sealed class PlaybackApiTests
         using var stranger = ClientFor(factory, outsider);
         Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(stranger, seed.Mp4Item, withHeader: true)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(client, seed.Mp4Item, withHeader: false)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Player_lists_subtitles_and_subtitle_endpoints_check_access()
+    {
+        using var factory = Factory();
+        var seed = await SeedAsync(factory);
+        var outsider = await factory.CreateUserAsync("mehmet", AppRoles.User);
+        Guid externalId;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<MediaDbContext>();
+            var file = await db.MediaFiles.Include(f => f.Streams).SingleAsync(f => f.Id == seed.Mp4File, Ct);
+            file.RecordProbe("mov,mp4", TimeSpan.FromMinutes(90), 4_000_000,
+            [
+                new MediaStream(0, MediaStreamType.Video, "h264"),
+                new MediaStream(2, MediaStreamType.Subtitle, "mov_text") { Language = "tur", IsForced = true },
+                new MediaStream(3, MediaStreamType.Subtitle, "hdmv_pgs_subtitle") { Language = "eng", IsImageSubtitle = true },
+            ], DateTime.UtcNow);
+            var external = new ExternalSubtitle(seed.Mp4File, "Mp4 (2020).en.sdh.srt", "srt", "eng", false, false, true, 10, DateTime.UtcNow);
+            db.ExternalSubtitles.Add(external);
+            await db.SaveChangesAsync(Ct);
+            externalId = external.Id;
+        }
+
+        using var admin = ClientFor(factory, null);
+        var page = await admin.GetStringAsync($"/play/{seed.Mp4Item}", Ct);
+        Assert.Contains($"data-mm-subtitle=\"api/subs/{seed.Mp4File}/embedded/2\" data-mm-subtitle-label=\"Türkçe · zorunlu\" data-mm-subtitle-preferred=\"true\"", page, StringComparison.Ordinal);
+        Assert.Contains($"data-mm-subtitle=\"api/subs/{seed.Mp4File}/external/{externalId}\" data-mm-subtitle-label=\"İngilizce · işitme engelliler için\"", page, StringComparison.Ordinal);
+        Assert.Contains("görüntü · dönüştürme gerekir", page, StringComparison.Ordinal);
+        Assert.Contains("data-mm-action=\"subtitles\"", page, StringComparison.Ordinal);
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await admin.GetAsync($"/api/subs/{seed.Mp4File}/embedded/3", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"/api/subs/{seed.Mp4File}/embedded/9", Ct)).StatusCode);
+        using var stranger = ClientFor(factory, outsider);
+        Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync($"/api/subs/{seed.Mp4File}/embedded/2", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync($"/api/subs/{seed.Mp4File}/external/{externalId}", Ct)).StatusCode);
     }
 
     private static MediaManagerWebFactory Factory() =>

@@ -43,7 +43,39 @@
     </div>
 
     <aside class="mm-player-panel d-none" id="player-panel" aria-label="@T["Player.Settings"]" data-mm-panel>
-        <h2 class="h3">@T["Player.Speed"]</h2>
+        @if (_subtitles.Count > 0)
+        {
+            @* Altyazılar (İB 7.3): metin altyazıları WebVTT olarak <track> ile yüklenir; görüntü tabanlılar dönüştürme ister (İB 7.5). *@
+            <h2 class="h3">@T["Player.Subtitles"]</h2>
+            <div class="mm-player-chapters" role="group" aria-label="@T["Player.Subtitles"]">
+                <button type="button" class="mm-option" data-mm-subtitle="" aria-pressed="false"><span>@T["Player.SubtitlesOff"]</span></button>
+                @foreach (var option in _subtitles)
+                {
+                    <button type="button" class="mm-option" data-mm-subtitle="@option.Url" data-mm-subtitle-label="@option.Label"
+                            data-mm-subtitle-preferred="@(option.Preferred ? "true" : null)" disabled="@(option.Url.Length == 0)" aria-pressed="false">
+                        <span class="text-truncate">@option.Label</span>
+                        @if (option.Note is { } note)
+                        {
+                            <span class="small text-white-50 ms-2 text-nowrap">@note</span>
+                        }
+                    </button>
+                }
+            </div>
+            <div class="d-none align-items-center justify-content-between small text-white-50 mt-2 px-2" data-mm-subtitle-timing>
+                <span>@T["Player.SubtitleTiming"]</span>
+                <span class="d-flex align-items-center gap-1">
+                    <button type="button" class="btn btn-sm btn-glass rounded-pill px-2" data-mm-subtitle-shift="-0.5" aria-label="@T["Player.SubtitleEarlier"]">−</button>
+                    <output class="text-nowrap" data-mm-subtitle-offset data-mm-format="@T["Player.SubtitleOffset"]">@T["Player.SubtitleOffset", "0"]</output>
+                    <button type="button" class="btn btn-sm btn-glass rounded-pill px-2" data-mm-subtitle-shift="0.5" aria-label="@T["Player.SubtitleLater"]">+</button>
+                    <button type="button" class="btn btn-sm btn-link link-light px-1" data-mm-subtitle-shift="0">@T["Player.SubtitleReset"]</button>
+                </span>
+            </div>
+            <h2 class="h3 mt-3">@T["Player.Speed"]</h2>
+        }
+        else
+        {
+            <h2 class="h3">@T["Player.Speed"]</h2>
+        }
         <div role="group" aria-label="@T["Player.Speed"]">
             @foreach (var speed in Speeds)
             {
@@ -89,6 +121,12 @@
             <input type="range" class="form-range mm-volume d-none d-md-block" min="0" max="1" step="0.05" value="1" aria-label="@T["Player.Volume"]" data-mm-volume />
             <span class="mm-time" aria-live="off"><span data-mm-current>0:00</span> / <span data-mm-duration>@DisplayFormat.Duration(_file.Duration ?? TimeSpan.Zero)</span></span>
             <div class="ms-auto d-flex align-items-center gap-1">
+                @if (_subtitles.Any(option => option.Url.Length > 0))
+                {
+                    <button type="button" class="mm-icon-btn" data-mm-action="subtitles" aria-pressed="false" aria-label="@T["Player.SubtitlesToggle"]">
+                        <i class="bi bi-badge-cc" aria-hidden="true"></i>
+                    </button>
+                }
                 <button type="button" class="btn btn-glass btn-sm rounded-pill" data-mm-action="panel" aria-controls="player-panel" aria-expanded="false"
                         aria-label="@T["Player.Settings"]"><span data-mm-speed-label>1×</span></button>
                 <button type="button" class="mm-icon-btn d-none" data-mm-action="pip" aria-label="@T["Player.Pip"]"><i class="bi bi-pip" aria-hidden="true"></i></button>
@@ -107,6 +145,7 @@
     private TimeSpan _resume;
     private string _title = string.Empty;
     private string? _subtitle;
+    private IReadOnlyList<SubtitleOption> _subtitles = [];
 
     [Parameter]
     public Guid Id { get; set; }
@@ -156,7 +195,38 @@
             _title = _item.Title;
             _subtitle = _item.Year?.ToString(CultureInfo.InvariantCulture);
         }
+
+        _subtitles = Subtitles(_file);
     }
+
+    /// <summary>
+    /// Altyazı seçenekleri: önce gömülü, sonra harici. Varsayılan seçim önce zorunlu (yalnızca yabancı dil konuşmaları), yoksa
+    /// "varsayılan" işaretli metin altyazısıdır; ikisi de yoksa altyazı kapalı açılır.
+    /// </summary>
+    private List<SubtitleOption> Subtitles(FileDetails file)
+    {
+        var options = file.Streams.Where(s => s.Type == MediaStreamType.Subtitle)
+            .Select(s => (Url: s.IsImageSubtitle ? string.Empty : $"api/subs/{file.Id}/embedded/{s.StreamIndex.ToString(CultureInfo.InvariantCulture)}",
+                Label: SubtitleLabel(s.Language, s.Title, s.IsForced, hearingImpaired: false), s.IsForced, s.IsDefault,
+                Note: s.IsImageSubtitle ? T["Player.SubtitleImage"].Value : null))
+            .Concat((file.ExternalSubtitles ?? []).Select(s => (Url: $"api/subs/{file.Id}/external/{s.Id}",
+                Label: SubtitleLabel(s.Language, null, s.IsForced, s.IsHearingImpaired), s.IsForced, s.IsDefault, Note: (string?)T["Player.SubtitleExternal"].Value)))
+            .ToList();
+        var text = options.Where(o => o.Url.Length > 0).ToList();
+        var preferred = text.FirstOrDefault(o => o.IsForced).Url ?? text.FirstOrDefault(o => o.IsDefault).Url;
+        return options.Select(o => new SubtitleOption(o.Url, o.Label, o.Note, o.Url.Length > 0 && o.Url == preferred)).ToList();
+    }
+
+    private string SubtitleLabel(string? language, string? title, bool forced, bool hearingImpaired) =>
+        string.Join(" · ", new[]
+        {
+            language is null ? T["Player.SubtitleUnknownLanguage"].Value : RegionNames.Language(language),
+            string.IsNullOrWhiteSpace(title) ? null : title,
+            forced ? T["Player.SubtitleForced"].Value : null,
+            hearingImpaired ? T["Player.SubtitleSdh"].Value : null,
+        }.OfType<string>());
+
+    private sealed record SubtitleOption(string Url, string Label, string? Note, bool Preferred);
 
     private static string Seconds(TimeSpan time) => time.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture);
 }

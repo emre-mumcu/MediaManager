@@ -744,4 +744,43 @@
   <data name="Player.Unavailable" xml:space="preserve">
     <value>Diese Datei kann in diesem Browser oder mit diesem Konto nicht abgespielt werden.</value>
   </data>
+  <data name="Player.Subtitles" xml:space="preserve">
+    <value>Untertitel</value>
+  </data>
+  <data name="Player.SubtitlesOff" xml:space="preserve">
+    <value>Aus</value>
+  </data>
+  <data name="Player.SubtitlesToggle" xml:space="preserve">
+    <value>Untertitel ein/aus</value>
+  </data>
+  <data name="Player.SubtitleTiming" xml:space="preserve">
+    <value>Untertitel-Timing</value>
+  </data>
+  <data name="Player.SubtitleEarlier" xml:space="preserve">
+    <value>Untertitel 0,5 s früher</value>
+  </data>
+  <data name="Player.SubtitleLater" xml:space="preserve">
+    <value>Untertitel 0,5 s später</value>
+  </data>
+  <data name="Player.SubtitleOffset" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="Player.SubtitleReset" xml:space="preserve">
+    <value>Zurücksetzen</value>
+  </data>
+  <data name="Player.SubtitleImage" xml:space="preserve">
+    <value>Bild · Umwandlung nötig</value>
+  </data>
+  <data name="Player.SubtitleExternal" xml:space="preserve">
+    <value>extern</value>
+  </data>
+  <data name="Player.SubtitleUnknownLanguage" xml:space="preserve">
+    <value>Unbekannte Sprache</value>
+  </data>
+  <data name="Player.SubtitleForced" xml:space="preserve">
+    <value>erzwungen</value>
+  </data>
+  <data name="Player.SubtitleSdh" xml:space="preserve">
+    <value>für Hörgeschädigte</value>
+  </data>
 </root>

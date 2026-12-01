@@ -106,10 +106,12 @@ public sealed record StreamDetails(
     int? Channels,
     bool IsDefault,
     bool IsForced,
-    bool IsImageSubtitle);
+    bool IsImageSubtitle,
+    int StreamIndex = 0);
 
 /// <summary>Videonun yanındaki harici altyazı. <c>Language</c> ISO 639-2/B kodudur; belirtilmemişse <c>null</c>.</summary>
-public sealed record ExternalSubtitleDetails(string RelativePath, string Format, string? Language, bool IsForced, bool IsDefault, bool IsHearingImpaired);
+public sealed record ExternalSubtitleDetails(
+    string RelativePath, string Format, string? Language, bool IsForced, bool IsDefault, bool IsHearingImpaired, Guid Id = default);
 
 /// <summary>
 /// Dosya ayrıntısı. <c>RelativePath</c> klasöre göreli yoldur; mutlak yol istemciye gönderilmez (Database-Design §1).
@@ -388,13 +390,13 @@ public sealed class MediaQueries(IMediaDbContext db, MediaAccess access)
                 f.ProbedAt is not null,
                 f.State == MediaFileState.Present && onlineFolders.Contains(f.LibraryFolderId),
                 f.Streams.OrderBy(s => s.StreamIndex)
-                    .Select(s => new StreamDetails(s.Type, s.Codec, s.Language, s.Title, s.Width, s.Height, s.BitDepth, s.HdrFormat, s.Channels, s.IsDefault, s.IsForced, s.IsImageSubtitle))
+                    .Select(s => new StreamDetails(s.Type, s.Codec, s.Language, s.Title, s.Width, s.Height, s.BitDepth, s.HdrFormat, s.Channels, s.IsDefault, s.IsForced, s.IsImageSubtitle, s.StreamIndex))
                     .ToList(),
                 f.VersionLabel,
                 f.PartNumber,
                 subtitles[f.Id]
                     .OrderBy(s => s.RelativePath, StringComparer.OrdinalIgnoreCase)
-                    .Select(s => new ExternalSubtitleDetails(s.RelativePath, s.Format, s.Language, s.IsForced, s.IsDefault, s.IsHearingImpaired))
+                    .Select(s => new ExternalSubtitleDetails(s.RelativePath, s.Format, s.Language, s.IsForced, s.IsDefault, s.IsHearingImpaired, s.Id))
                     .ToList(),
                 f.Chapters.OrderBy(c => c.StartTicks).Select(c => new ChapterDetails(c.Start, c.Title)).ToList()))
             .ToList();

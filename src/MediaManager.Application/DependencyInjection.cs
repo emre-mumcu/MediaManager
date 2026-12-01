@@ -35,6 +35,8 @@ public static class DependencyInjection
         services.AddScoped<StreamableFiles>();
         services.AddScoped<PlaybackProgressService>();
         services.AddScoped<PlaybackStartService>();
+        services.AddScoped<SubtitleService>();
+        services.AddSingleton<SubtitleConversions>();
         services.AddScoped<SetupService>();
         services.AddScoped<LoginService>();
         services.AddScoped<SessionService>();

@@ -117,6 +117,76 @@ function bind(player) {
     }
     video.muted = localStorage.getItem(storage.muted) === '1';
 
+
+    // Altyazılar (İB 7.3): seçilen WebVTT <track> olarak eklenir; zaman kaydırma cue zamanlarını istemcide değiştirir (±10 sn).
+    const subtitleButtons = Array.from(panel.querySelectorAll('[data-mm-subtitle]'));
+    const subtitleTiming = panel.querySelector('[data-mm-subtitle-timing]');
+    const subtitleOutput = panel.querySelector('[data-mm-subtitle-offset]');
+    const originalCueTimes = new WeakMap();
+    const maxSubtitleOffset = 10;
+    const subtitleLine = -4;
+    let subtitleOffset = 0;
+    let activeSubtitle = '';
+    let lastSubtitle = subtitleButtons.find(b => b.dataset.mmSubtitlePreferred) ?? subtitleButtons.find(b => b.dataset.mmSubtitle && !b.disabled);
+
+    function shiftCues(track) {
+        for (const cue of Array.from(track?.cues ?? [])) {
+            let original = originalCueTimes.get(cue);
+            if (!original) {
+                original = { start: cue.startTime, end: cue.endTime };
+                originalCueTimes.set(cue, original);
+            }
+
+            cue.startTime = Math.max(0, original.start + subtitleOffset);
+            cue.endTime = Math.max(0, original.end + subtitleOffset);
+            if (cue.line === 'auto') {
+                // Alt kontrol çubuğunun üstünde kalsın (kendi konumu olan cue'lara dokunulmaz).
+                cue.line = subtitleLine;
+            }
+        }
+    }
+
+    function selectSubtitle(choice) {
+        const url = choice?.dataset.mmSubtitle ?? '';
+        activeSubtitle = url;
+        video.querySelectorAll('track').forEach(track => track.remove());
+        subtitleButtons.forEach(option => {
+            const selected = option.dataset.mmSubtitle === url;
+            option.classList.toggle('selected', selected);
+            option.setAttribute('aria-pressed', selected ? 'true' : 'false');
+        });
+        subtitleTiming?.classList.toggle('d-none', !url);
+        subtitleTiming?.classList.toggle('d-flex', !!url);
+        button('subtitles')?.setAttribute('aria-pressed', url ? 'true' : 'false');
+        button('subtitles')?.classList.toggle('active', !!url);
+        if (!url) {
+            return;
+        }
+
+        lastSubtitle = choice;
+        const track = document.createElement('track');
+        track.kind = 'subtitles';
+        track.label = choice.dataset.mmSubtitleLabel ?? '';
+        track.src = url;
+        track.default = true;
+        track.addEventListener('load', () => {
+            track.track.mode = 'showing';
+            shiftCues(track.track);
+        });
+        video.appendChild(track);
+        track.track.mode = 'showing';
+    }
+
+    function toggleSubtitles() {
+        selectSubtitle(activeSubtitle ? null : lastSubtitle);
+    }
+
+    function setSubtitleOffset(delta) {
+        subtitleOffset = delta === 0 ? 0 : Math.min(maxSubtitleOffset, Math.max(-maxSubtitleOffset, subtitleOffset + delta));
+        const lang = document.documentElement.lang || undefined;
+        subtitleOutput.textContent = subtitleOutput.dataset.mmFormat.replace('{0}', subtitleOffset.toLocaleString(lang, { signDisplay: 'exceptZero' }));
+        Array.from(video.textTracks).forEach(shiftCues);
+    }
     let blocked = false;
 
     function showError(text, reasons) {
@@ -262,12 +332,22 @@ function bind(player) {
     });
 
     player.addEventListener('click', event => {
-        const target = event.target.closest('[data-mm-action], [data-mm-speed], [data-mm-seek-to]');
+        const target = event.target.closest('[data-mm-action], [data-mm-speed], [data-mm-seek-to], [data-mm-subtitle], [data-mm-subtitle-shift]');
         if (!target) {
             if (event.target === video) {
                 togglePlay();
             }
 
+            return;
+        }
+
+        if (target.dataset.mmSubtitle !== undefined) {
+            selectSubtitle(target);
+            return;
+        }
+
+        if (target.dataset.mmSubtitleShift !== undefined) {
+            setSubtitleOffset(Number.parseFloat(target.dataset.mmSubtitleShift));
             return;
         }
 
@@ -288,6 +368,7 @@ function bind(player) {
             case 'mute': video.muted = !video.muted; break;
             case 'fullscreen': toggleFullscreen(); break;
             case 'panel': togglePanel(); break;
+            case 'subtitles': toggleSubtitles(); break;
             case 'pip':
                 (document.pictureInPictureElement ? document.exitPictureInPicture() : video.requestPictureInPicture()).catch(() => { });
                 break;
@@ -333,6 +414,10 @@ function bind(player) {
 
                 setVolume(video.volume + (event.key === 'ArrowUp' ? volumeStep : -volumeStep));
                 break;
+            case 'c':
+            case 'C':
+                toggleSubtitles();
+                break;
             case 'f':
             case 'F':
                 toggleFullscreen();
@@ -372,6 +457,10 @@ function bind(player) {
 
     if (document.pictureInPictureEnabled && !video.disablePictureInPicture) {
         button('pip').classList.remove('d-none');
+    }
+
+    if (lastSubtitle?.dataset.mmSubtitlePreferred) {
+        selectSubtitle(lastSubtitle);
     }
 
     renderPlay();
