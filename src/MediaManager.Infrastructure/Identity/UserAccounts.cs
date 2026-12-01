@@ -74,7 +74,7 @@ internal sealed class UserAccounts(
     {
         var user = await users.FindByIdAsync(userId.ToString());
         return user is { IsActive: true }
-            ? new AccessProfile((await users.GetRolesAsync(user)).ToList(), user.MaxContentRatingAge, user.HideUnratedContent)
+            ? new AccessProfile((await users.GetRolesAsync(user)).ToList(), user.MaxContentRatingAge, user.HideUnratedContent, user.CanTranscode, user.MaxStreamingBitrate)
             : null;
     }
 

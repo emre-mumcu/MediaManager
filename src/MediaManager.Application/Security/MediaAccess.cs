@@ -7,8 +7,11 @@ using Microsoft.Extensions.Caching.Memory;
 
 namespace MediaManager.Application.Security;
 
-/// <summary>Kullanıcının rolleri ve ebeveyn kontrolü ayarları (Identity'den).</summary>
-public sealed record AccessProfile(IReadOnlyList<string> Roles, int? MaxContentRatingAge, bool HideUnratedContent);
+/// <summary>
+/// Kullanıcının rolleri, ebeveyn kontrolü ve akış ayarları (Identity'den). <c>MaxStreamingBitrate</c> kbps; <see langword="null"/> sınırsız (İB 7.2).
+/// </summary>
+public sealed record AccessProfile(
+    IReadOnlyList<string> Roles, int? MaxContentRatingAge, bool HideUnratedContent, bool CanTranscode = true, int? MaxStreamingBitrate = null);
 
 /// <summary>
 /// Bir kullanıcının erişim bağlamı (Architecture §6.4, ADR-0015): erişebildiği kütüphaneler ve ebeveyn kontrolü.
@@ -22,7 +25,9 @@ public sealed record UserAccessContext(
     IReadOnlyList<Guid> LibraryIds,
     int? MaxRatingAge,
     bool HideUnrated,
-    bool CanEditMetadata = false)
+    bool CanEditMetadata = false,
+    bool CanTranscode = true,
+    int? MaxStreamingBitrate = null)
 {
     /// <summary>Hesap bulunamadı veya pasif: hiçbir içeriğe erişim yok.</summary>
     public static UserAccessContext None(Guid userId) => new(userId, false, false, [], null, false);
@@ -116,7 +121,8 @@ public sealed class MediaAccess(IMediaDbContext db, ICurrentUser currentUser, IU
 
         if (profile.Roles.Any(role => AdministratorRoles.Contains(role, StringComparer.Ordinal)))
         {
-            return new UserAccessContext(userId, AllLibraries: true, CanManageLibraries: true, [], null, false, CanEditMetadata: true);
+            return new UserAccessContext(userId, AllLibraries: true, CanManageLibraries: true, [], null, false, CanEditMetadata: true,
+                profile.CanTranscode, profile.MaxStreamingBitrate);
         }
 
         var libraryIds = await db.UserLibraryAccess.AsNoTracking()
@@ -124,7 +130,7 @@ public sealed class MediaAccess(IMediaDbContext db, ICurrentUser currentUser, IU
             .Select(access => access.LibraryId)
             .ToListAsync(cancellationToken);
         return new UserAccessContext(userId, false, false, libraryIds, profile.MaxContentRatingAge, profile.HideUnratedContent,
-            CanEditMetadata: profile.Roles.Contains(AppRoles.FamilyAdmin, StringComparer.Ordinal));
+            CanEditMetadata: profile.Roles.Contains(AppRoles.FamilyAdmin, StringComparer.Ordinal), profile.CanTranscode, profile.MaxStreamingBitrate);
     }
 
     /// <summary>Hesap, rol veya kütüphane erişimi değişince bağlamı hemen yeniden yükletir.</summary>

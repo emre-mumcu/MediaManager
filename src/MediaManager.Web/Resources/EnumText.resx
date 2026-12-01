@@ -318,4 +318,34 @@
   <data name="BulkMetadataAction.ClearContentRating" xml:space="preserve">
     <value>Yaş sınırını kaldır (devralınan)</value>
   </data>
+  <data name="PlaybackReason.ContainerNotSupported" xml:space="preserve">
+    <value>Tarayıcı bu dosya biçimini (kapsayıcı) oynatamıyor.</value>
+  </data>
+  <data name="PlaybackReason.VideoCodecNotSupported" xml:space="preserve">
+    <value>Tarayıcı bu video sıkıştırmasını oynatamıyor.</value>
+  </data>
+  <data name="PlaybackReason.AudioCodecNotSupported" xml:space="preserve">
+    <value>Tarayıcı bu ses biçimini oynatamıyor.</value>
+  </data>
+  <data name="PlaybackReason.ImageSubtitleBurnIn" xml:space="preserve">
+    <value>Seçilen altyazı görüntü tabanlı; videoya gömülmesi gerekiyor.</value>
+  </data>
+  <data name="PlaybackReason.BitrateAboveLimit" xml:space="preserve">
+    <value>Dosyanın bit hızı, hesabınızın akış sınırının üstünde.</value>
+  </data>
+  <data name="PlaybackReason.NoVideoStream" xml:space="preserve">
+    <value>Dosyada video akışı yok.</value>
+  </data>
+  <data name="PlaybackReason.NotAnalyzed" xml:space="preserve">
+    <value>Dosya henüz analiz edilmedi; doğrudan deneniyor.</value>
+  </data>
+  <data name="PlaybackReason.AdaptiveStreamingNotSupported" xml:space="preserve">
+    <value>Tarayıcı uyarlamalı akışı (HLS) desteklemiyor.</value>
+  </data>
+  <data name="PlaybackReason.TranscodingNotAllowed" xml:space="preserve">
+    <value>Hesabınız için dönüştürme kapalı.</value>
+  </data>
+  <data name="PlaybackReason.TranscodingUnavailable" xml:space="preserve">
+    <value>Sunucuda FFmpeg kullanılamıyor.</value>
+  </data>
 </root>

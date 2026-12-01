@@ -741,4 +741,7 @@
   <data name="Player.Unsupported" xml:space="preserve">
     <value>This file can't be played directly in the browser. Playback with conversion is coming in a later version.</value>
   </data>
+  <data name="Player.Unavailable" xml:space="preserve">
+    <value>This file can't be played in this browser or with this account.</value>
+  </data>
 </root>

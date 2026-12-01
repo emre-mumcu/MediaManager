@@ -515,6 +515,7 @@ Girdi: MediaFile + akışlar, seçili ses/altyazı, ClientProfile, kullanıcı l
 3. Diğer durumlar (video codec, bitrate, görüntü tabanlı altyazı burn-in) → Transcode
 Çıktı: Karar + gerekçe listesi (yönetici ekranında ve loglarda görünür)
 ```
+- **Uygulama (İB 7.2):** `PlaybackDecisionService` (saf kod) + `PlaybackStartService` → `POST /api/playback/{itemId}/start` (`X-MM-Request`, erişim filtresi; yanıt: yöntem, yerelleştirilmiş gerekçeler, DirectPlay'de akış adresi). Profil anahtarları: kapsayıcı `mp4/webm/matroska`, video `h264/hevc/av1/vp9` (+`-10` 10 bit), ses `aac/mp3/ac3/eac3/opus/flac/vorbis`; `canPlayType` boş değilse desteklenir. Kullanıcı sınırları `CanTranscode` ve `MaxStreamingBitrate` (kbps). Yalnızca ses olan dosya doğrudan veya hiç; analiz edilmemiş dosya doğrudan denenir. Karar `Information` düzeyinde gerekçeleriyle loglanır.
 
 **Direct Play:** `GET /api/stream/{fileId}`. `Results.File(..., enableRangeProcessing: true)`, `FileOptions.Asynchronous | SequentialScan` ile açılan stream.
 

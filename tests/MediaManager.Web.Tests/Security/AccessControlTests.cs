@@ -53,6 +53,7 @@ public sealed partial class AccessControlTests
         "/play/{Id:guid}",
         "/series/{Id:guid}",
         "/api/img/{itemId:guid}/preview",
+        "/api/playback/{itemId:guid}/start",
         "/api/img/{itemId:guid}/{type}",
         "/api/stream/{fileId:guid}",
     ];

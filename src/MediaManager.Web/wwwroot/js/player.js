@@ -24,6 +24,66 @@ function percent(value, total) {
     return total > 0 ? `${Math.min(100, Math.max(0, (value / total) * 100))}%` : '0%';
 }
 
+// İstemci profili (İB 7.2, Architecture §6.7): tarayıcının <video> ile doğrudan oynatabildiği kapsayıcı ve codec'ler.
+// Anahtarlar sunucudaki PlaybackCodecs ile aynıdır. Sonuç tarayıcı oturumu boyunca sessionStorage'da tutulur.
+const profileKey = 'mm-client-profile-v1';
+const containerTests = { mp4: 'video/mp4', webm: 'video/webm', matroska: 'video/x-matroska' };
+const videoTests = {
+    h264: 'video/mp4; codecs="avc1.640028"',
+    'h264-10': 'video/mp4; codecs="avc1.6e0028"',
+    hevc: 'video/mp4; codecs="hvc1.1.6.L120.90"',
+    'hevc-10': 'video/mp4; codecs="hvc1.2.4.L120.90"',
+    av1: 'video/mp4; codecs="av01.0.08M.08"',
+    'av1-10': 'video/mp4; codecs="av01.0.08M.10"',
+    vp9: 'video/webm; codecs="vp9"',
+    'vp9-10': 'video/webm; codecs="vp09.02.40.10"'
+};
+const audioTests = {
+    aac: 'audio/mp4; codecs="mp4a.40.2"',
+    mp3: 'audio/mpeg',
+    ac3: 'audio/mp4; codecs="ac-3"',
+    eac3: 'audio/mp4; codecs="ec-3"',
+    opus: 'audio/webm; codecs="opus"',
+    flac: 'audio/mp4; codecs="flac"',
+    vorbis: 'audio/webm; codecs="vorbis"'
+};
+
+function clientProfile(video) {
+    try {
+        const cached = sessionStorage.getItem(profileKey);
+        if (cached) {
+            return JSON.parse(cached);
+        }
+    } catch { /* Bozuk veya erişilemeyen depolama: yeniden ölçülür. */ }
+
+    const supported = tests => Object.keys(tests).filter(key => video.canPlayType(tests[key]) !== '');
+    const profile = {
+        containers: supported(containerTests),
+        video: supported(videoTests),
+        audio: supported(audioTests),
+        adaptiveStreaming: typeof window.MediaSource !== 'undefined' || video.canPlayType('application/vnd.apple.mpegurl') !== ''
+    };
+    try {
+        sessionStorage.setItem(profileKey, JSON.stringify(profile));
+    } catch { /* Depolama kapalı: her açılışta ölçülür. */ }
+
+    return profile;
+}
+
+// Sunucu kararı (POST /api/playback/{itemId}/start). Hata olursa null: oynatıcı doğrudan dener.
+async function decide(player, video) {
+    try {
+        const response = await fetch(`api/playback/${player.dataset.mmItemId}/start`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-MM-Request': '1' },
+            body: JSON.stringify({ fileId: video.dataset.mmFileId, ...clientProfile(video) })
+        });
+        return response.ok ? await response.json() : null;
+    } catch {
+        return null;
+    }
+}
+
 function bind(player) {
     if (bound.has(player)) {
         return;
@@ -56,6 +116,20 @@ function bind(player) {
         video.volume = Math.min(1, Math.max(0, savedVolume));
     }
     video.muted = localStorage.getItem(storage.muted) === '1';
+
+    let blocked = false;
+
+    function showError(text, reasons) {
+        errorBox.querySelector('[data-mm-error-text]').textContent = text;
+        const list = errorBox.querySelector('[data-mm-reasons]');
+        list.replaceChildren(...reasons.map(reason => {
+            const item = document.createElement('li');
+            item.textContent = reason.text;
+            return item;
+        }));
+        errorBox.classList.remove('d-none');
+        player.classList.add('mm-failed');
+    }
 
     const duration_ = () => (Number.isFinite(video.duration) ? video.duration : 0);
 
@@ -110,6 +184,10 @@ function bind(player) {
     }
 
     function togglePlay() {
+        if (blocked) {
+            return;
+        }
+
         if (video.paused) {
             video.play().catch(() => { /* Desteklenmeyen biçim "error" olayında gösterilir. */ });
         } else {
@@ -286,8 +364,9 @@ function bind(player) {
     video.addEventListener('pause', renderPlay);
     video.addEventListener('volumechange', renderVolume);
     video.addEventListener('error', () => {
-        errorBox.classList.remove('d-none');
-        player.classList.add('mm-failed');
+        if (!blocked) {
+            showError(errorBox.dataset.mmTextConvert, []);
+        }
     });
     document.addEventListener('fullscreenchange', renderFullscreen);
 
@@ -300,8 +379,20 @@ function bind(player) {
     renderDuration();
     player.focus({ preventScroll: true });
 
-    // Oynatıcı "Oynat" ile açıldığı için otomatik başlar; tarayıcı izin vermezse oynat düğmesi bekler.
-    video.play().catch(() => { });
+    // Önce sunucu karar verir (İB 7.2); doğrudan oynatılabiliyorsa oynatıcı "Oynat" ile açıldığı için otomatik başlar
+    // (tarayıcı izin vermezse oynat düğmesi bekler). Karar alınamazsa (ağ hatası) doğrudan denenir.
+    decide(player, video).then(result => {
+        if (result && result.method !== 'DirectPlay') {
+            blocked = true;
+            video.pause();
+            video.removeAttribute('src');
+            video.load();
+            showError(result.method === 'Unavailable' ? errorBox.dataset.mmTextUnavailable : errorBox.dataset.mmTextConvert, result.reasons);
+            return;
+        }
+
+        video.play().catch(() => { });
+    });
 }
 
 function bindAll() {

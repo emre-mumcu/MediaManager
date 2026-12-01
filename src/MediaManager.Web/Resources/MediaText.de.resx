@@ -741,4 +741,7 @@
   <data name="Player.Unsupported" xml:space="preserve">
     <value>Diese Datei kann im Browser nicht direkt abgespielt werden. Wiedergabe mit Umwandlung folgt in einer späteren Version.</value>
   </data>
+  <data name="Player.Unavailable" xml:space="preserve">
+    <value>Diese Datei kann in diesem Browser oder mit diesem Konto nicht abgespielt werden.</value>
+  </data>
 </root>

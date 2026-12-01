@@ -18,8 +18,8 @@
 
 <PageTitle>@_title</PageTitle>
 
-<div class="mm-player" tabindex="-1" data-mm-player aria-label="@T["Player.Label"]">
-    <video controls preload="metadata" playsinline src="@($"api/stream/{_file.Id}")"
+<div class="mm-player" tabindex="-1" data-mm-player data-mm-item-id="@_item.Id" aria-label="@T["Player.Label"]">
+    <video controls preload="none" playsinline src="@($"api/stream/{_file.Id}")"
            poster="@MediaImages.Backdrop(_item.Id, _item.BackdropVersion)"
            data-mm-file-id="@_file.Id"
            data-mm-resume="@(_resume.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture))"></video>
@@ -35,8 +35,11 @@
         </div>
     </div>
 
-    <div class="mm-player-error d-none" role="alert" data-mm-error>
-        <i class="bi bi-exclamation-triangle fs-2 d-block mb-2" aria-hidden="true"></i>@T["Player.Unsupported"]
+    @* Karar (İB 7.2) doğrudan oynatma değilse veya tarayıcı dosyayı açamazsa player.js metni seçer ve gerekçeleri listeler. *@
+    <div class="mm-player-error d-none" role="alert" data-mm-error data-mm-text-convert="@T["Player.Unsupported"]" data-mm-text-unavailable="@T["Player.Unavailable"]">
+        <i class="bi bi-exclamation-triangle fs-2 d-block mb-2" aria-hidden="true"></i>
+        <p class="mb-2" data-mm-error-text>@T["Player.Unsupported"]</p>
+        <ul class="list-unstyled small text-white-50 mb-0" data-mm-reasons></ul>
     </div>
 
     <aside class="mm-player-panel d-none" id="player-panel" aria-label="@T["Player.Settings"]" data-mm-panel>

@@ -1,0 +1,132 @@
+using System.Net;
+using System.Text.Json;
+using MediaManager.Application.Abstractions;
+using MediaManager.Application.Users;
+using MediaManager.Domain.Libraries;
+using MediaManager.Domain.Media;
+using MediaManager.Infrastructure.Identity;
+using MediaManager.Infrastructure.Persistence;
+using MediaManager.Web.Tests.Infrastructure;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
+using static MediaManager.Web.Tests.Integration.UserManagementTests;
+
+namespace MediaManager.Web.Tests.Integration;
+
+/// <summary><c>POST /api/playback/{itemId}/start</c>: karar, gerekçe metinleri, erişim ve kullanıcı izni (İB 7.2).</summary>
+public sealed class PlaybackApiTests
+{
+    private static readonly object Chrome = new
+    {
+        containers = new[] { "mp4", "webm" },
+        video = new[] { "h264", "vp9", "av1" },
+        audio = new[] { "aac", "opus", "mp3" },
+        adaptiveStreaming = true,
+    };
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task Decision_is_returned_with_localized_reasons()
+    {
+        using var factory = Factory();
+        var seed = await SeedAsync(factory);
+        using var admin = ClientFor(factory, null);
+
+        var direct = await StartAsync(admin, seed.Mp4Item);
+        Assert.Equal(("DirectPlay", $"api/stream/{seed.Mp4File}"), (direct.GetProperty("method").GetString(), direct.GetProperty("streamUrl").GetString()));
+
+        var remux = await StartAsync(admin, seed.MkvItem);
+        Assert.Equal("DirectStream", remux.GetProperty("method").GetString());
+        Assert.Equal(JsonValueKind.Null, remux.GetProperty("streamUrl").ValueKind);
+        var reasons = remux.GetProperty("reasons").EnumerateArray().Select(r => (r.GetProperty("code").GetString(), r.GetProperty("text").GetString())).ToList();
+        Assert.Equal([("ContainerNotSupported", "Tarayıcı bu dosya biçimini (kapsayıcı) oynatamıyor."), ("AudioCodecNotSupported", "Tarayıcı bu ses biçimini oynatamıyor.")], reasons);
+    }
+
+    [Fact]
+    public async Task Users_without_transcoding_permission_get_unavailable_and_outsiders_404()
+    {
+        using var factory = Factory();
+        var seed = await SeedAsync(factory);
+        var user = await factory.CreateUserAsync("ayse", AppRoles.User, libraryIds: seed.LibraryId);
+        var outsider = await factory.CreateUserAsync("mehmet", AppRoles.User);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var account = (await users.FindByIdAsync(user.ToString()))!;
+            account.CanTranscode = false;
+            await users.UpdateAsync(account);
+        }
+
+        using var client = ClientFor(factory, user);
+        var hevc = await StartAsync(client, seed.HevcItem);
+        Assert.Equal("Unavailable", hevc.GetProperty("method").GetString());
+        Assert.Contains(hevc.GetProperty("reasons").EnumerateArray(), r => r.GetProperty("code").GetString() == "TranscodingNotAllowed");
+        Assert.Equal("DirectPlay", (await StartAsync(client, seed.Mp4Item)).GetProperty("method").GetString());
+
+        using var stranger = ClientFor(factory, outsider);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(stranger, seed.Mp4Item, withHeader: true)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(client, seed.Mp4Item, withHeader: false)).StatusCode);
+    }
+
+    private static MediaManagerWebFactory Factory() =>
+        new MediaManagerWebFactory().WithServices(services => services.AddScoped<IFfmpegConfiguration, AvailableFfmpeg>());
+
+    private static async Task<JsonElement> StartAsync(HttpClient client, Guid itemId)
+    {
+        using var response = await SendAsync(client, itemId, withHeader: true);
+        response.EnsureSuccessStatusCode();
+        return JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct)).RootElement.Clone();
+    }
+
+    private static Task<HttpResponseMessage> SendAsync(HttpClient client, Guid itemId, bool withHeader)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, $"/api/playback/{itemId}/start") { Content = JsonContent.Create(Chrome) };
+        if (withHeader)
+        {
+            request.Headers.Add("X-MM-Request", "1");
+        }
+
+        return client.SendAsync(request, Ct);
+    }
+
+    private static async Task<Seed> SeedAsync(MediaManagerWebFactory factory)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<MediaDbContext>();
+        var now = DateTime.UtcNow;
+        var library = MediaLibrary.Create("Filmler", LibraryKind.Movies, now);
+        var folder = library.AddFolder(@"D:\Filmler", now);
+        folder.UpdateStatus(SourceStatus.Online, now);
+        (Movie Movie, MediaFile File) Add(string title, string fileName, string container, string video, string audio, int bitDepth = 8)
+        {
+            var movie = new Movie(library.Id, title, 2020, now);
+            var file = movie.AddFile(folder.Id, fileName, 1, now);
+            file.RecordProbe(container, TimeSpan.FromMinutes(90), 4_000_000,
+                [new MediaStream(0, MediaStreamType.Video, video) { BitDepth = bitDepth }, new MediaStream(1, MediaStreamType.Audio, audio)], now);
+            db.MediaItems.Add(movie);
+            return (movie, file);
+        }
+
+        var mp4 = Add("Mp4", "Mp4 (2020).mp4", "mov,mp4,m4a,3gp,3g2,mj2", "h264", "aac");
+        var mkv = Add("Mkv", "Mkv (2020).mkv", "matroska,webm", "h264", "ac3");
+        var hevc = Add("Hevc", "Hevc (2020).mkv", "matroska,webm", "hevc", "aac", bitDepth: 10);
+        db.MediaLibraries.Add(library);
+        await db.SaveChangesAsync(Ct);
+        return new Seed(library.Id, mp4.Movie.Id, mp4.File.Id, mkv.Movie.Id, hevc.Movie.Id);
+    }
+
+    private sealed record Seed(Guid LibraryId, Guid Mp4Item, Guid Mp4File, Guid MkvItem, Guid HevcItem);
+
+    /// <summary>Testte FFmpeg kurulu sayılır; karar sunucu durumundan bağımsız sınanır.</summary>
+    private sealed class AvailableFfmpeg : IFfmpegConfiguration
+    {
+        private static readonly FfmpegCheck Available = new(true, @"C:\FFmpeg\bin", "test");
+
+        public Task<FfmpegCheck> GetCurrentAsync(CancellationToken cancellationToken) => Task.FromResult(Available);
+
+        public Task<FfmpegCheck> CheckAsync(string? directory, CancellationToken cancellationToken) => Task.FromResult(Available);
+
+        public Task<FfmpegCheck> SaveAsync(string? directory, CancellationToken cancellationToken) => Task.FromResult(Available);
+    }
+}

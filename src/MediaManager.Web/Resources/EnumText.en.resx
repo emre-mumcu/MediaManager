@@ -318,4 +318,34 @@
   <data name="BulkMetadataAction.ClearContentRating" xml:space="preserve">
     <value>Clear age rating (inherited)</value>
   </data>
+  <data name="PlaybackReason.ContainerNotSupported" xml:space="preserve">
+    <value>The browser can't play this file format (container).</value>
+  </data>
+  <data name="PlaybackReason.VideoCodecNotSupported" xml:space="preserve">
+    <value>The browser can't play this video codec.</value>
+  </data>
+  <data name="PlaybackReason.AudioCodecNotSupported" xml:space="preserve">
+    <value>The browser can't play this audio codec.</value>
+  </data>
+  <data name="PlaybackReason.ImageSubtitleBurnIn" xml:space="preserve">
+    <value>The selected subtitle is image-based and must be burned into the video.</value>
+  </data>
+  <data name="PlaybackReason.BitrateAboveLimit" xml:space="preserve">
+    <value>The file's bitrate is above your account's streaming limit.</value>
+  </data>
+  <data name="PlaybackReason.NoVideoStream" xml:space="preserve">
+    <value>The file has no video stream.</value>
+  </data>
+  <data name="PlaybackReason.NotAnalyzed" xml:space="preserve">
+    <value>The file hasn't been analyzed yet; trying directly.</value>
+  </data>
+  <data name="PlaybackReason.AdaptiveStreamingNotSupported" xml:space="preserve">
+    <value>The browser doesn't support adaptive streaming (HLS).</value>
+  </data>
+  <data name="PlaybackReason.TranscodingNotAllowed" xml:space="preserve">
+    <value>Transcoding is turned off for your account.</value>
+  </data>
+  <data name="PlaybackReason.TranscodingUnavailable" xml:space="preserve">
+    <value>FFmpeg isn't available on the server.</value>
+  </data>
 </root>

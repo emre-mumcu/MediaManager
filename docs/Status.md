@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-30
 **Güncel faz:** Phase 6 — Media Management
-**Güncel adım:** İB 7.2 (istemci profili, oynatma kararı)
+**Güncel adım:** İB 7.3 (altyazılar)
 
 ---
 
@@ -19,7 +19,7 @@
 | Phase 4 — UI Foundation | ✔ Tamamlandı (2026-11-29); kabul maddeleri 5 (375 px) ve 6 (Lighthouse) kullanıcı kontrolünde |
 | Phase 5 — Identity & Security | ✔ Otomatik kriterler tamamlandı (2026-11-30); kriter 3 ve 9 telefonla kullanıcı testinde |
 | Phase 6 — Media Management | ✔ Tamamlandı (2026-12-01); kişi fotoğrafları ertelendi |
-| Phase 7 — Playback | Devam ediyor: 7.1 tamamlandı |
+| Phase 7 — Playback | Devam ediyor: 7.1–7.2 tamamlandı |
 | Phase 8 — Photo Gallery | Başlamadı |
 | Phase 9 — Advanced Features | Başlamadı |
 | Phase 10 — Administration | Başlamadı |
@@ -1238,8 +1238,8 @@ Yok.
 
 | İB | İçerik | Durum |
 |---|---|---|
-| 7.1 | Oynatıcı arayüzü: özel kontroller, klavye, tam ekran, PiP, hız, bölüm işaretleri, gizlenen kontroller | ✔ |
-| 7.2 | İstemci profili + oynatma kararı + gerekçe kaydı | ☐ |
+| 7.1 | Oynatıcı arayüzü: özel kontroller, klavye, tam ekran, PiP, hız, bölüm işaretleri, gizlenen kontroller | ✔ (49c2570) |
+| 7.2 | İstemci profili + oynatma kararı + gerekçe kaydı | ✔ |
 | 7.3 | Altyazılar (WebVTT, harici, zaman kaydırma) | ☐ |
 | 7.4 | HLS oturumları, DirectStream, hls.js | ☐ |
 | 7.5 | Transcoding (libx264 / NVENC) | ☐ |
@@ -1256,9 +1256,19 @@ Yok.
 - **Tarayıcı doğrulaması (Edge, gerçek uygulama, 2:30 H.264 + 3 bölüm):** özel kontroller açıldı, işaretler %0 / %26,7 / %60, liste "Açılış 0:00 | Orta 0:40 | Final 1:30"; → +10 sn, Space oynat/duraklat (etiket değişir), M sessiz (hatırlanır), bölüme tıklama 1:30, hız 1,5×, Esc paneli kapatır, oynatırken 3 sn sonra kontroller gizlenir (opacity 0) ve fare hareketiyle döner. Tek 404 `favicon.ico` (tarayıcının kendi isteği, oynatıcıyla ilgisiz).
 - **Testler:** ayrıştırıcı (+1), domain (+1), oynatıcı sayfası ve erişim (MediaPages, AccessControl, ProgressApi güncellendi).
 - Test sonucu: 1231 test; 1229 başarılı, 2 atlandı; 0 uyarı (ilk tam çalıştırmada eski ProgressApi beklentisi düzeltildi, sınıf yeniden çalıştırıldı).
+
+### İB 7.2 notları
+
+- `player.js`: `canPlayType` ile kapsayıcı/codec ölçümü (10 bit ayrı anahtar), `sessionStorage` önbelleği; `POST /api/playback/{itemId}/start` (`X-MM-Request`, erişim filtresi). DirectPlay ise oynatır; değilse akışı durdurur ve gerekçeleri kullanıcının dilinde listeler (akış İB 7.4–7.5).
+- `PlaybackDecisionService` (saf kod, Architecture §6.7 kuralları) + `PlaybackStartService` (dosya seçimi, sınırlar, gerekçe logu). Video sayfa açılınca yüklenmez (`preload="none"`), karar beklenir.
+- Kullanıcı sınırları: `ApplicationUser.CanTranscode` ve `MaxStreamingBitrate` (kbps) artık `AccessProfile` → `UserAccessContext` ile karara gelir. Yönetim ekranında düzenlenmesi İB 7.5'te.
+- Ek kurallar (Architecture'da yoktu): yalnızca ses olan dosya doğrudan veya hiç (v1'de ses dönüştürme yok); analiz edilmemiş dosya doğrudan denenir; dönüştürme izni yoksa DirectStream yine serbest (video yeniden kodlanmaz).
+- **Tarayıcı doğrulaması (Edge):** profil `mp4, webm, matroska` / `h264, h264-10, av1, av1-10, vp9, vp9-10` / `aac, mp3, opus, flac, vorbis`; HEVC ve AC-3 "no". MP4 → DirectPlay ve oynar; MKV H.264 + AC-3 → DirectStream, akış durur, "Tarayıcı bu ses biçimini oynatamıyor." gösterilir; kararlar logda.
+- **Testler:** karar matrisi (12), API (2: yerelleştirilmiş gerekçe, izin, 404, başlık), erişim rota listesi.
+- Test sonucu: 1245 test; 1243 başarılı, 2 atlandı; 0 uyarı.
 ## Sıradaki adım
 
-İB 7.2: istemci profili (tarayıcı yetenek ölçümü), `PlaybackDecisionService`, gerekçe kaydı.
+İB 7.3: altyazılar (WebVTT dönüştürme ve önbellek, harici altyazı, zaman kaydırma, görüntü tabanlı altyazı uyarısı).
 
 Phase 5 için kullanıcı testleri:
 - Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.

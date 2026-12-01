@@ -741,4 +741,7 @@
   <data name="Player.Unsupported" xml:space="preserve">
     <value>Bu dosya tarayıcıda doğrudan oynatılamıyor. Dönüştürerek oynatma sonraki sürümde gelecek.</value>
   </data>
+  <data name="Player.Unavailable" xml:space="preserve">
+    <value>Bu dosya bu tarayıcıda veya bu hesapla oynatılamıyor.</value>
+  </data>
 </root>
