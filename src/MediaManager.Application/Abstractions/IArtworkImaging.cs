@@ -43,4 +43,14 @@ public interface IArtworkRenderer
     /// sınırlarını aşıyorsa <c>null</c> döner.
     /// </summary>
     Task<IReadOnlyList<RenderedArtwork>?> RenderFromFileAsync(string imagePath, Guid mediaItemId, IReadOnlyCollection<ArtworkType> types, CancellationToken cancellationToken);
+
+    /// <summary>Elle kare seçiminin önizlemesi: en fazla <paramref name="maxWidth"/> piksel genişlikte WebP (önbelleğe alınmaz).</summary>
+    Task<byte[]> RenderPreviewAsync(IVideoFrame frame, int maxWidth, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Kullanıcının yüklediği görseli doğrular ve yeniden kodlar (Risks.md S12): görsel olarak çözülemeyen, boyut veya piksel sınırını
+    /// aşan dosya reddedilir; EXIF ve gömülü veri atılır. Sonuç yükleme dizininde (<see cref="AppPaths.Uploads"/>) öğe ve türe
+    /// göre adlandırılır. Reddedilirse <see langword="null"/>, kabul edilirse yeniden kodlanmış dosyanın tam yolu.
+    /// </summary>
+    Task<string?> SaveUploadAsync(string sourcePath, Guid mediaItemId, ArtworkType type, CancellationToken cancellationToken);
 }

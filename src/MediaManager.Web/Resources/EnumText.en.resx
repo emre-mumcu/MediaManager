@@ -291,4 +291,25 @@
   <data name="BulkMetadataAction.RemoveFromCollection" xml:space="preserve">
     <value>Remove from collection</value>
   </data>
+  <data name="ArtworkEditError.NotFound" xml:space="preserve">
+    <value>Item not found.</value>
+  </data>
+  <data name="ArtworkEditError.Forbidden" xml:space="preserve">
+    <value>You are not allowed to do this.</value>
+  </data>
+  <data name="ArtworkEditError.NoVideo" xml:space="preserve">
+    <value>There is no online video to take a frame from.</value>
+  </data>
+  <data name="ArtworkEditError.FrameFailed" xml:space="preserve">
+    <value>No frame could be taken at this time; try another one.</value>
+  </data>
+  <data name="ArtworkEditError.TooLarge" xml:space="preserve">
+    <value>The file exceeds the 20 MB limit.</value>
+  </data>
+  <data name="ArtworkEditError.NotAnImage" xml:space="preserve">
+    <value>The file is not a valid image or is too large.</value>
+  </data>
+  <data name="ArtworkEditError.InvalidType" xml:space="preserve">
+    <value>Invalid image type.</value>
+  </data>
 </root>

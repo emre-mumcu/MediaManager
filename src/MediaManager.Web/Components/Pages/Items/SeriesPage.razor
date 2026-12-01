@@ -66,6 +66,9 @@
                 <a class="btn btn-glass btn-sm rounded-pill px-3 mb-3 d-inline-flex align-items-center gap-2" href="@($"items/{Id}/edit")">
                     <i class="bi bi-pencil" aria-hidden="true"></i>@T["Edit.Button"]
                 </a>
+                <a class="btn btn-glass btn-sm rounded-pill px-3 mb-3 ms-1 d-inline-flex align-items-center gap-2" href="@($"items/{Id}/artwork")">
+                    <i class="bi bi-image" aria-hidden="true"></i>@T["Art.Button"]
+                </a>
             }
             @if (_next is { } next)
             {

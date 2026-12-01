@@ -1,0 +1,206 @@
+@page "/items/{Id:guid}/artwork"
+@using MediaManager.Application.Artworks
+@using MediaManager.Domain.Artworks
+@using MediaManager.Domain.Media
+@inject ArtworkEditService Editor
+@inject NavigationManager Navigation
+@inject IStringLocalizer<MediaText> T
+@inject IStringLocalizer<EnumText> E
+
+@* Kapak düzenleme (İB 6.6b, P0 §6): videodan kare seçimi (kaydırıcı + önizleme; JS yoksa "Önizle" düğmesi), görsel yükleme (S12),
+   otomatiğe dönüş. Yetki metadata düzenlemeyle aynıdır (K2). *@
+@if (_state is null)
+{
+    return;
+}
+
+<PageTitle>@T["Art.Heading"]</PageTitle>
+
+<h1 class="h3 mb-4">@T["Art.Heading"]</h1>
+
+@if (_error is { } error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+<section class="mb-5" aria-labelledby="art-current">
+    <h2 id="art-current" class="h5 mb-3">@T["Art.Current"]</h2>
+    <div class="row g-3">
+        <div class="col-6 col-md-3">
+            <div class="small text-body-secondary mb-1">@T["Art.Poster"]</div>
+            <div class="ratio ratio-2x3 rounded-3 overflow-hidden bg-body-tertiary">
+                @if (MediaImages.Poster(Id, _state.PosterVersion) is { } poster)
+                {
+                    <img class="object-fit-cover" src="@poster" alt="@T["Art.Poster"]" />
+                }
+                else
+                {
+                    <div class="d-flex align-items-center justify-content-center text-body-secondary small">@T["Art.None"]</div>
+                }
+            </div>
+        </div>
+        <div class="col-12 col-md-6">
+            <div class="small text-body-secondary mb-1">@T["Art.Backdrop"]</div>
+            <div class="ratio ratio-16x9 rounded-3 overflow-hidden bg-body-tertiary">
+                @if (MediaImages.Backdrop(Id, _state.BackdropVersion) is { } backdrop)
+                {
+                    <img class="object-fit-cover" src="@backdrop" alt="@T["Art.Backdrop"]" />
+                }
+                else
+                {
+                    <div class="d-flex align-items-center justify-content-center text-body-secondary small">@T["Art.None"]</div>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="mb-5" aria-labelledby="art-frame">
+    <h2 id="art-frame" class="h5 mb-2">@T["Art.Frame.Heading"]</h2>
+    @if (_state.Duration is not { } duration)
+    {
+        <p class="text-body-secondary">@T["Art.Frame.NoVideo"]</p>
+    }
+    else
+    {
+        var max = Math.Max(0, (int)duration.TotalSeconds - 1);
+        <p class="small text-body-secondary">@T["Art.Frame.Help"]</p>
+        <div class="row g-3 align-items-start">
+            <div class="col-md-6">
+                <div class="ratio ratio-16x9 rounded-3 overflow-hidden bg-black">
+                    <img id="frame-preview" class="object-fit-contain" src="@($"api/img/{Id}/preview?t={Seconds.ToString(CultureInfo.InvariantCulture)}")"
+                         alt="@T["Art.Frame.PreviewAlt"]" />
+                </div>
+            </div>
+            <div class="col-md-6">
+                @* JavaScript yoksa: zaman seçilip "Önizle" ile sayfa yeni zamanla açılır. *@
+                <form method="get" class="mb-3">
+                    <label class="form-label" for="frame-time">@T["Art.Frame.Time"]</label>
+                    <input id="frame-time" class="form-range" type="range" name="t" min="0" max="@max" step="1" value="@Seconds"
+                           data-mm-frame-slider data-mm-preview="frame-preview" data-mm-output="frame-seconds" data-mm-preview-url="@($"api/img/{Id}/preview")" />
+                    <div class="d-flex gap-2 align-items-center">
+                        <output id="frame-seconds" for="frame-time" class="font-monospace">@Seconds</output>
+                        <button type="submit" class="btn btn-sm btn-outline-primary ms-auto">@T["Art.Frame.Preview"]</button>
+                    </div>
+                </form>
+                <form method="post" @formname="use-frame" @onsubmit="UseFrameAsync" data-enhance>
+                    <AntiforgeryToken />
+                    <input type="hidden" name="FrameSeconds" value="@Seconds" data-mm-frame-value />
+                    <button type="submit" class="btn btn-mm rounded-pill px-4">@T["Art.Frame.Use"]</button>
+                </form>
+            </div>
+        </div>
+    }
+</section>
+
+<section class="mb-5" aria-labelledby="art-upload">
+    <h2 id="art-upload" class="h5 mb-2">@T["Art.Upload.Heading"]</h2>
+    <p class="small text-body-secondary">@T["Art.Upload.Help"]</p>
+    <form method="post" enctype="multipart/form-data" @formname="upload-artwork" @onsubmit="UploadAsync" data-enhance class="row g-2 align-items-end">
+        <AntiforgeryToken />
+        <div class="col-md-6">
+            <label class="form-label" for="art-file">@T["Art.Upload.File"]</label>
+            <input id="art-file" class="form-control" type="file" name="Upload" accept="image/jpeg,image/png,image/webp" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label" for="art-type">@T["Art.Upload.Type"]</label>
+            <select id="art-type" class="form-select" name="UploadType">
+                <option value="@ArtworkType.Poster">@T["Art.Poster"]</option>
+                <option value="@ArtworkType.Backdrop">@T["Art.Backdrop"]</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-outline-primary w-100">@T["Art.Upload.Submit"]</button>
+        </div>
+    </form>
+</section>
+
+@if (_state.HasUserArtwork)
+{
+    <section class="mb-5" aria-labelledby="art-reset">
+        <h2 id="art-reset" class="h5 mb-2">@T["Art.Reset.Heading"]</h2>
+        <p class="small text-body-secondary">@T["Art.Reset.Help"]</p>
+        <form method="post" @formname="reset-artwork" @onsubmit="ResetAsync" data-enhance>
+            <AntiforgeryToken />
+            <button type="submit" class="btn btn-glass rounded-pill px-4">@T["Art.Reset.Submit"]</button>
+        </form>
+    </section>
+}
+
+@if (_notice is { } notice)
+{
+    <Toast Message="@notice" Variant="ToastVariant.Success" />
+}
+
+@code {
+    private ArtworkEditState? _state;
+    private string? _error;
+    private string? _notice;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    /// <summary>Önizlenen zaman (saniye); JavaScript yoksa "Önizle" düğmesiyle gelir.</summary>
+    [SupplyParameterFromQuery(Name = "t")]
+    public int? T0 { get; set; }
+
+    [SupplyParameterFromForm(FormName = "use-frame")]
+    private int? FrameSeconds { get; set; }
+
+    [SupplyParameterFromForm(FormName = "upload-artwork")]
+    private IFormFile? Upload { get; set; }
+
+    [SupplyParameterFromForm(FormName = "upload-artwork")]
+    private ArtworkType? UploadType { get; set; }
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    /// <summary>Varsayılan önizleme: 1. dakika veya kısa videoda başlangıç.</summary>
+    private int Seconds => T0 ?? FrameSeconds ?? (_state?.Duration is { } d && d > TimeSpan.FromMinutes(2) ? 60 : 0);
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _state = await Editor.GetAsync(Id, HttpContext?.RequestAborted ?? CancellationToken.None);
+        if (_state is null)
+        {
+            Navigation.NotFound();
+        }
+    }
+
+    private async Task UseFrameAsync()
+    {
+        Show(await Editor.UseFrameAsync(Id, TimeSpan.FromSeconds(FrameSeconds ?? 0), CancellationToken.None), T["Art.Saved"]);
+        await LoadAsync();
+    }
+
+    private async Task UploadAsync()
+    {
+        if (Upload is null || Upload.Length == 0)
+        {
+            _error = T["Art.Upload.Missing"];
+            return;
+        }
+
+        if (Upload.Length > ArtworkEditService.MaxUploadBytes)
+        {
+            Show(ArtworkEditError.TooLarge, string.Empty);
+            return;
+        }
+
+        await using var stream = Upload.OpenReadStream();
+        Show(await Editor.UploadAsync(Id, UploadType ?? ArtworkType.Poster, stream, CancellationToken.None), T["Art.Saved"]);
+        await LoadAsync();
+    }
+
+    private async Task ResetAsync()
+    {
+        Show(await Editor.ResetAsync(Id, CancellationToken.None), T["Art.ResetDone"]);
+        await LoadAsync();
+    }
+
+    private void Show(ArtworkEditError? error, string success) =>
+        (_error, _notice) = error is { } code ? (E.Display(code), (string?)null) : ((string?)null, success);
+}

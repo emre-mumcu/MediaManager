@@ -112,6 +112,23 @@ public sealed partial class MetadataEditPagesTests
         Assert.Equal(2, await db.MediaItems.CountAsync(i => i.Genres.Any(g => g.Name == "Bilim Kurgu"), Ct));
     }
 
+    [Fact]
+    public async Task Only_editors_open_the_artwork_page_and_frame_preview()
+    {
+        using var factory = new MediaManagerWebFactory();
+        var (libraryId, itemId, _) = await SeedAsync(factory);
+        var user = await factory.CreateUserAsync("ayse", AppRoles.User, libraryIds: libraryId);
+
+        using var admin = ClientFor(factory, null);
+        Assert.Contains($"href=\"items/{itemId}/artwork\"", await admin.GetStringAsync($"/items/{itemId}", Ct), StringComparison.Ordinal);
+        Assert.Contains("name=\"Upload\"", await admin.GetStringAsync($"/items/{itemId}/artwork", Ct), StringComparison.Ordinal);
+
+        using var regular = ClientFor(factory, user);
+        Assert.DoesNotContain("/artwork\"", await regular.GetStringAsync($"/items/{itemId}", Ct), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.NotFound, (await regular.GetAsync($"/items/{itemId}/artwork", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await regular.GetAsync($"/api/img/{itemId}/preview?t=60", Ct)).StatusCode);
+    }
+
     private static async Task<(Guid LibraryId, Guid ItemId, Guid OtherId)> SeedAsync(MediaManagerWebFactory factory)
     {
         await using var scope = factory.Services.CreateAsyncScope();

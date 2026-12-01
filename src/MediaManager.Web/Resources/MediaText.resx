@@ -543,4 +543,76 @@
   <data name="Library.Filter.Empty" xml:space="preserve">
     <value>Bu filtreye uyan içerik yok.</value>
   </data>
+  <data name="Art.Button" xml:space="preserve">
+    <value>Kapaklar</value>
+  </data>
+  <data name="Art.Heading" xml:space="preserve">
+    <value>Kapak görselleri</value>
+  </data>
+  <data name="Art.Current" xml:space="preserve">
+    <value>Şu anki görseller</value>
+  </data>
+  <data name="Art.Poster" xml:space="preserve">
+    <value>Poster</value>
+  </data>
+  <data name="Art.Backdrop" xml:space="preserve">
+    <value>Arka plan</value>
+  </data>
+  <data name="Art.None" xml:space="preserve">
+    <value>Görsel yok</value>
+  </data>
+  <data name="Art.Frame.Heading" xml:space="preserve">
+    <value>Videodan kare seç</value>
+  </data>
+  <data name="Art.Frame.Time" xml:space="preserve">
+    <value>Zaman (saniye)</value>
+  </data>
+  <data name="Art.Frame.Preview" xml:space="preserve">
+    <value>Önizle</value>
+  </data>
+  <data name="Art.Frame.PreviewAlt" xml:space="preserve">
+    <value>Seçilen zamandaki kare</value>
+  </data>
+  <data name="Art.Frame.Use" xml:space="preserve">
+    <value>Bu kareyi kullan</value>
+  </data>
+  <data name="Art.Frame.Help" xml:space="preserve">
+    <value>Seçilen kareden poster, arka plan ve küçük görsel üretilir.</value>
+  </data>
+  <data name="Art.Frame.NoVideo" xml:space="preserve">
+    <value>Bu içerik için kare alınabilecek çevrimiçi bir video yok.</value>
+  </data>
+  <data name="Art.Upload.Heading" xml:space="preserve">
+    <value>Görsel yükle</value>
+  </data>
+  <data name="Art.Upload.File" xml:space="preserve">
+    <value>Dosya (JPEG, PNG veya WebP; en fazla 20 MB)</value>
+  </data>
+  <data name="Art.Upload.Type" xml:space="preserve">
+    <value>Tür</value>
+  </data>
+  <data name="Art.Upload.Submit" xml:space="preserve">
+    <value>Yükle</value>
+  </data>
+  <data name="Art.Upload.Help" xml:space="preserve">
+    <value>Poster yalnızca posteri değiştirir; arka plan, arka planı ve küçük görseli değiştirir.</value>
+  </data>
+  <data name="Art.Upload.Missing" xml:space="preserve">
+    <value>Bir dosya seçin.</value>
+  </data>
+  <data name="Art.Reset.Heading" xml:space="preserve">
+    <value>Otomatiğe dön</value>
+  </data>
+  <data name="Art.Reset.Help" xml:space="preserve">
+    <value>Seçtiğiniz veya yüklediğiniz görseller kaldırılır; görseller yeniden yerel dosyalardan veya videodan üretilir.</value>
+  </data>
+  <data name="Art.Reset.Submit" xml:space="preserve">
+    <value>Otomatik görsellere dön</value>
+  </data>
+  <data name="Art.Saved" xml:space="preserve">
+    <value>Görseller güncellendi.</value>
+  </data>
+  <data name="Art.ResetDone" xml:space="preserve">
+    <value>Otomatik görseller birazdan üretilecek.</value>
+  </data>
 </root>

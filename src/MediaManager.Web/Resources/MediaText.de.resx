@@ -543,4 +543,76 @@
   <data name="Library.Filter.Empty" xml:space="preserve">
     <value>Keine Inhalte entsprechen diesem Filter.</value>
   </data>
+  <data name="Art.Button" xml:space="preserve">
+    <value>Bilder</value>
+  </data>
+  <data name="Art.Heading" xml:space="preserve">
+    <value>Bilder</value>
+  </data>
+  <data name="Art.Current" xml:space="preserve">
+    <value>Aktuelle Bilder</value>
+  </data>
+  <data name="Art.Poster" xml:space="preserve">
+    <value>Poster</value>
+  </data>
+  <data name="Art.Backdrop" xml:space="preserve">
+    <value>Hintergrund</value>
+  </data>
+  <data name="Art.None" xml:space="preserve">
+    <value>Kein Bild</value>
+  </data>
+  <data name="Art.Frame.Heading" xml:space="preserve">
+    <value>Bild aus dem Video wählen</value>
+  </data>
+  <data name="Art.Frame.Time" xml:space="preserve">
+    <value>Zeit (Sekunden)</value>
+  </data>
+  <data name="Art.Frame.Preview" xml:space="preserve">
+    <value>Vorschau</value>
+  </data>
+  <data name="Art.Frame.PreviewAlt" xml:space="preserve">
+    <value>Bild zum gewählten Zeitpunkt</value>
+  </data>
+  <data name="Art.Frame.Use" xml:space="preserve">
+    <value>Dieses Bild verwenden</value>
+  </data>
+  <data name="Art.Frame.Help" xml:space="preserve">
+    <value>Poster, Hintergrund und Vorschaubild werden aus dem gewählten Bild erzeugt.</value>
+  </data>
+  <data name="Art.Frame.NoVideo" xml:space="preserve">
+    <value>Kein verfügbares Video, aus dem ein Bild entnommen werden kann.</value>
+  </data>
+  <data name="Art.Upload.Heading" xml:space="preserve">
+    <value>Bild hochladen</value>
+  </data>
+  <data name="Art.Upload.File" xml:space="preserve">
+    <value>Datei (JPEG, PNG oder WebP; bis 20 MB)</value>
+  </data>
+  <data name="Art.Upload.Type" xml:space="preserve">
+    <value>Art</value>
+  </data>
+  <data name="Art.Upload.Submit" xml:space="preserve">
+    <value>Hochladen</value>
+  </data>
+  <data name="Art.Upload.Help" xml:space="preserve">
+    <value>Ein Poster ersetzt nur das Poster; ein Hintergrund ersetzt Hintergrund und Vorschaubild.</value>
+  </data>
+  <data name="Art.Upload.Missing" xml:space="preserve">
+    <value>Wählen Sie eine Datei.</value>
+  </data>
+  <data name="Art.Reset.Heading" xml:space="preserve">
+    <value>Zurück zu automatisch</value>
+  </data>
+  <data name="Art.Reset.Help" xml:space="preserve">
+    <value>Ihre gewählten oder hochgeladenen Bilder werden entfernt und erneut aus lokalen Dateien oder dem Video erzeugt.</value>
+  </data>
+  <data name="Art.Reset.Submit" xml:space="preserve">
+    <value>Automatische Bilder verwenden</value>
+  </data>
+  <data name="Art.Saved" xml:space="preserve">
+    <value>Bilder aktualisiert.</value>
+  </data>
+  <data name="Art.ResetDone" xml:space="preserve">
+    <value>Automatische Bilder werden in Kürze erzeugt.</value>
+  </data>
 </root>

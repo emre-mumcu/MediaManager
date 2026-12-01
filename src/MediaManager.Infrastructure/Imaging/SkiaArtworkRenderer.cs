@@ -62,6 +62,55 @@ internal sealed class SkiaArtworkRenderer(AppPaths paths) : IArtworkRenderer
         }
     }
 
+    public Task<byte[]> RenderPreviewAsync(IVideoFrame frame, int maxWidth, CancellationToken cancellationToken)
+    {
+        var framePath = (frame as TemporaryVideoFrame)?.FilePath
+            ?? throw new ArgumentException("Kare dosyası bu uygulamanın kare kaynağından gelmelidir.", nameof(frame));
+        using var source = SKBitmap.Decode(framePath) ?? throw new InvalidOperationException("Kare görüntüsü okunamadı.");
+        var width = Math.Min(maxWidth, source.Width);
+        var height = Math.Max(1, (int)Math.Round(source.Height * (width / (double)source.Width)));
+        using var resized = source.Resize(new SKImageInfo(width, height), Sampling) ?? throw new InvalidOperationException("Görsel boyutlandırılamadı.");
+        using var image = SKImage.FromBitmap(resized);
+        using var data = image.Encode(SKEncodedImageFormat.Webp, WebpQuality) ?? throw new InvalidOperationException("WebP kodlanamadı.");
+        return Task.FromResult(data.ToArray());
+    }
+
+    public Task<string?> SaveUploadAsync(string sourcePath, Guid mediaItemId, ArtworkType type, CancellationToken cancellationToken)
+    {
+        var file = new FileInfo(sourcePath);
+        if (!file.Exists || file.Length > MaxSourceBytes)
+        {
+            return Task.FromResult<string?>(null);
+        }
+
+        using var codec = SKCodec.Create(sourcePath);
+        if (codec is null || (long)codec.Info.Width * codec.Info.Height > MaxSourcePixels)
+        {
+            return Task.FromResult<string?>(null);
+        }
+
+        using var source = SKBitmap.Decode(codec);
+        if (source is null)
+        {
+            return Task.FromResult<string?>(null);
+        }
+
+        // Yalnızca pikseller yeniden kodlanır: EXIF, ICC dışı ekler ve dosyaya gizlenmiş veri taşınmaz.
+        var directory = Path.Combine(paths.Uploads, "artwork");
+        Directory.CreateDirectory(directory);
+        var target = Path.Combine(directory, $"{mediaItemId:N}-{(type == ArtworkType.Poster ? "poster" : "backdrop")}.webp");
+        using var image = SKImage.FromBitmap(source);
+        using var data = image.Encode(SKEncodedImageFormat.Webp, 95) ?? throw new InvalidOperationException("WebP kodlanamadı.");
+        var temporary = target + ".tmp";
+        using (var stream = File.Create(temporary))
+        {
+            data.SaveTo(stream);
+        }
+
+        File.Move(temporary, target, overwrite: true);
+        return Task.FromResult<string?>(target);
+    }
+
     private List<RenderedArtwork> Render(SKBitmap source, Guid mediaItemId, IReadOnlyCollection<ArtworkType> types, CancellationToken cancellationToken)
     {
         var relativeDirectory = ArtworkDirectory(mediaItemId);

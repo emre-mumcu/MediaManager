@@ -98,6 +98,23 @@ public sealed class FakeArtworkRenderer : IArtworkRenderer
         return Task.FromResult<IReadOnlyList<RenderedArtwork>?>(Files(mediaItemId, types));
     }
 
+    /// <summary>Yüklemeler (öğe, tür); içeriği "bozuk" ile başlayan dosyalar görsel değil sayılır.</summary>
+    public ConcurrentBag<(Guid ItemId, ArtworkType Type)> Uploads { get; } = [];
+
+    public Task<byte[]> RenderPreviewAsync(IVideoFrame frame, int maxWidth, CancellationToken cancellationToken) =>
+        Task.FromResult<byte[]>([1, 2, 3]);
+
+    public Task<string?> SaveUploadAsync(string sourcePath, Guid mediaItemId, ArtworkType type, CancellationToken cancellationToken)
+    {
+        if (File.ReadAllText(sourcePath).StartsWith("bozuk", StringComparison.Ordinal))
+        {
+            return Task.FromResult<string?>(null);
+        }
+
+        Uploads.Add((mediaItemId, type));
+        return Task.FromResult<string?>(Path.Combine(@"C:\Uploads\artwork", $"{mediaItemId:N}.webp"));
+    }
+
     private static IReadOnlyList<RenderedArtwork> Files(Guid mediaItemId, IReadOnlyCollection<ArtworkType> types)
     {
         var directory = $@"artwork\{mediaItemId:N}";

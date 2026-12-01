@@ -480,6 +480,10 @@ Video karesi:
   - Yerel görsel en fazla 20 MB ve 50 MP; okunamazsa kareye dönülür.
   - Dizi kapağı dizi klasöründen, sezon kapağı `seasonNN-poster.jpg` veya sezon klasöründen, yoksa ilk bölümün karesinden. 6.4a'daki ilk bölüm görseli geçici çözümü kaldırıldı.
   - HDR tone mapping: `zscale=tin=…:min=bt2020nc:pin=bt2020:rin=tv:t=linear:npl=100:p=bt709` (doğrusallaştırma ve birincil dönüşüm tek adımda; ayrı adımda FFmpeg "no path between colorspaces" verir) → `tonemap=hable` → BT.709. HLG'de giriş `arib-std-b67`. Süzgeç çalışmazsa düz kare alınır.
+- **Uygulama (İB 6.6b):** `ArtworkEditService` + `/items/{id}/artwork` sayfası (yetki: metadata düzenleme ile aynı, K2).
+  - Kare seçimi: kaydırıcı ve `/api/img/{id}/preview?t=` (WebP, `no-store`, yalnızca düzenleyici). Onaylanan kare üç türü `Source = User` ile yeniden üretir. Dizi/sezonda ilk bölümün videosu kullanılır.
+  - Yükleme (S12): en fazla 20 MB / 50 MP; WebP olarak yeniden kodlanıp `{Uploads}\artwork\` altına yazılır (medya klasörüne değil). Poster yalnızca posteri, backdrop backdrop ve thumb'ı değiştirir.
+  - Otomatiğe dönüş: kullanıcı görselleri silinir, ArtworkBatch kuyruğa alınır.
 
 ### 6.6 Fotoğraf hattı (ADR-0020)
 

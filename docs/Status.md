@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-30
 **Güncel faz:** Phase 6 — Media Management
-**Güncel adım:** İB 6.6a tamamlandı (commit onayı bekliyor); sıradaki İB 6.6b
+**Güncel adım:** İB 6.7 (eşleşmeyen içerik, yaş sınırı düzenleme)
 
 ---
 
@@ -806,8 +806,8 @@ Yok.
 | 6.5a | Metadata modeli (tür, etiket, kişi, koleksiyon, dil/ülke, kilitler), NFO okuyucu, gömülü etiketler, öncelikli birleştirme, gösterim | ✔ (53dbe22) |
 | 6.5b | Elle düzenleme ve alan kilitleri, toplu düzenleme | ✔ (1659ae1) |
 | 6.5c | Kişi ve koleksiyon sayfaları, tür/etiket filtresi | ✔ (c2abf3d) |
-| 6.6a | Görsel kaynak önceliği (yerel, gömülü, kare), HDR tone mapping, dizi/sezon kapakları, değişiklik tespiti | ✔ (commit bekliyor) |
-| 6.6b | Elle kare seçimi, görsel yükleme, otomatiğe dönüş, kişi fotoğrafları | ☐ |
+| 6.6a | Görsel kaynak önceliği (yerel, gömülü, kare), HDR tone mapping, dizi/sezon kapakları, değişiklik tespiti | ✔ (eafe80f) |
+| 6.6b | Elle kare seçimi, görsel yükleme, otomatiğe dönüş (kişi fotoğrafları kullanıcı kararıyla ertelendi) | ✔ |
 | 6.7 | Eşleşmemiş içerik sayfası; içerik derecelendirmesi düzenleme | ☐ |
 | 6.8 | `Media-Naming.md` (tarayıcı bölümü), `Media-Processing.md`, hedef ölçek seed aracı | ☐ |
 
@@ -1170,7 +1170,7 @@ Yok.
 - **Görsel türleri:**
   - Seçilen kare poster, backdrop ve thumb'ı yeniden üretir.
   - Yüklemede tür seçilir: poster yalnızca posteri, backdrop backdrop ve thumb'ı değiştirir.
-- **Kişi fotoğrafları 6.6b'de:** kişi sayfasından yükleme ve Kodi düzeninde `.actors` klasöründen yerel okuma.
+- **Kişi fotoğrafları ertelendi** (kullanıcı onayı, hızlanma kararı): v1 sonrasına bırakıldı.
 
 ### Çalışma düzeni kararı (2026-12-01, kullanıcı)
 
@@ -1194,9 +1194,17 @@ Yok.
 - **Testler:** `ArtworkServiceTests` (7: öncelik, değişiklik/silinme, okunamayan görsel, gömülü kapak + HDR, kullanıcı görseli, dizi/sezon), `FfmpegFrameSourceTests` (+2 gerçek FFmpeg: HDR10, gömülü kapak), `SkiaImagingTests` (+1).
 - Test sonucu: 1215 test; 1214 başarılı, 1 atlandı; 0 uyarı.
 
+### İB 6.6b notları
+
+- `ArtworkEditService`, `/items/{id}/artwork` sayfası (öğe ve dizi sayfalarında "Kapaklar" düğmesi), `/api/img/{id}/preview` önizleme ucu, `frame-picker.js` (JS yoksa "Önizle" düğmesi).
+- Yükleme 20 MB / 50 MP sınırlı, WebP'ye yeniden kodlanır, `Uploads\artwork` altına yazılır. Geçici dosya `Cache\tmp` altında, her durumda silinir.
+- **Atlanan (düşük etki):** kişi fotoğrafları; gerçek tarayıcı doğrulaması (servis ve sayfa testleri yeterli görüldü).
+- **Testler:** `ArtworkEditServiceTests` (4), web sayfa/önizleme yetki testi (1), erişim rota listesine 2 rota.
+- Test sonucu: 1220 test; 1219 başarılı, 1 atlandı; 0 uyarı.
+
 ## Sıradaki adım
 
-İB 6.6b: elle kare seçimi (kaydırıcı + canlı önizleme), görsel yükleme (S12), otomatiğe dönüş, kişi fotoğrafları.
+İB 6.7: eşleşmeyen içerik sayfası, yaş sınırı (içerik derecelendirmesi) düzenleme.
 
 Phase 5 için kullanıcı testleri:
 - Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.

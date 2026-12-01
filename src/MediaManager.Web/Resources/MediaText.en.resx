@@ -543,4 +543,76 @@
   <data name="Library.Filter.Empty" xml:space="preserve">
     <value>No items match this filter.</value>
   </data>
+  <data name="Art.Button" xml:space="preserve">
+    <value>Artwork</value>
+  </data>
+  <data name="Art.Heading" xml:space="preserve">
+    <value>Artwork</value>
+  </data>
+  <data name="Art.Current" xml:space="preserve">
+    <value>Current images</value>
+  </data>
+  <data name="Art.Poster" xml:space="preserve">
+    <value>Poster</value>
+  </data>
+  <data name="Art.Backdrop" xml:space="preserve">
+    <value>Backdrop</value>
+  </data>
+  <data name="Art.None" xml:space="preserve">
+    <value>No image</value>
+  </data>
+  <data name="Art.Frame.Heading" xml:space="preserve">
+    <value>Pick a frame from the video</value>
+  </data>
+  <data name="Art.Frame.Time" xml:space="preserve">
+    <value>Time (seconds)</value>
+  </data>
+  <data name="Art.Frame.Preview" xml:space="preserve">
+    <value>Preview</value>
+  </data>
+  <data name="Art.Frame.PreviewAlt" xml:space="preserve">
+    <value>Frame at the selected time</value>
+  </data>
+  <data name="Art.Frame.Use" xml:space="preserve">
+    <value>Use this frame</value>
+  </data>
+  <data name="Art.Frame.Help" xml:space="preserve">
+    <value>Poster, backdrop and thumbnail are made from the chosen frame.</value>
+  </data>
+  <data name="Art.Frame.NoVideo" xml:space="preserve">
+    <value>There is no online video to take a frame from.</value>
+  </data>
+  <data name="Art.Upload.Heading" xml:space="preserve">
+    <value>Upload an image</value>
+  </data>
+  <data name="Art.Upload.File" xml:space="preserve">
+    <value>File (JPEG, PNG or WebP; up to 20 MB)</value>
+  </data>
+  <data name="Art.Upload.Type" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Art.Upload.Submit" xml:space="preserve">
+    <value>Upload</value>
+  </data>
+  <data name="Art.Upload.Help" xml:space="preserve">
+    <value>A poster replaces only the poster; a backdrop replaces the backdrop and the thumbnail.</value>
+  </data>
+  <data name="Art.Upload.Missing" xml:space="preserve">
+    <value>Choose a file.</value>
+  </data>
+  <data name="Art.Reset.Heading" xml:space="preserve">
+    <value>Back to automatic</value>
+  </data>
+  <data name="Art.Reset.Help" xml:space="preserve">
+    <value>Your chosen or uploaded images are removed and images are generated again from local files or the video.</value>
+  </data>
+  <data name="Art.Reset.Submit" xml:space="preserve">
+    <value>Use automatic images</value>
+  </data>
+  <data name="Art.Saved" xml:space="preserve">
+    <value>Images updated.</value>
+  </data>
+  <data name="Art.ResetDone" xml:space="preserve">
+    <value>Automatic images will be generated shortly.</value>
+  </data>
 </root>

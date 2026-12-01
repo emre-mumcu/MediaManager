@@ -16,6 +16,7 @@ internal static class ImageEndpoints
 
     public static IEndpointRouteBuilder MapImageEndpoints(this IEndpointRouteBuilder endpoints)
     {
+        endpoints.MapGet("/api/img/{itemId:guid}/preview", PreviewAsync);
         endpoints.MapGet("/api/img/{itemId:guid}/{type}", GetAsync);
         return endpoints;
     }
@@ -45,6 +46,23 @@ internal static class ImageEndpoints
             "image/webp",
             lastModified: file.LastModifiedUtc,
             entityTag: new EntityTagHeaderValue($"\"{file.Version}\""));
+    }
+
+    /// <summary>
+    /// Elle kare seçimi önizlemesi (İB 6.6b): <c>GET /api/img/{itemId}/preview?t={saniye}</c>. Yalnızca kapak düzenleme yetkisi olanlara;
+    /// öğe erişim filtresinden geçer. Önbelleğe alınmaz.
+    /// </summary>
+    internal static async Task<IResult> PreviewAsync(Guid itemId, double? t, ArtworkEditService editor, HttpContext context, CancellationToken cancellationToken)
+    {
+        var seconds = t is { } value && double.IsFinite(value) && value >= 0 ? value : 0;
+        var image = await editor.PreviewAsync(itemId, TimeSpan.FromSeconds(seconds), cancellationToken);
+        if (image is null)
+        {
+            return Results.NotFound();
+        }
+
+        context.Response.Headers.CacheControl = "no-store";
+        return Results.File(image, "image/webp");
     }
 
     internal static bool TryParseType(string value, out ArtworkType type)

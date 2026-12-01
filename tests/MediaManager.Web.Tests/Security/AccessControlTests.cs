@@ -46,10 +46,12 @@ public sealed partial class AccessControlTests
     [
         "/collections/{Id:guid}",
         "/items/{Id:guid}",
+        "/items/{Id:guid}/artwork",
         "/items/{Id:guid}/edit",
         "/libraries/{Id:guid}",
         "/people/{Id:guid}",
         "/series/{Id:guid}",
+        "/api/img/{itemId:guid}/preview",
         "/api/img/{itemId:guid}/{type}",
         "/api/stream/{fileId:guid}",
     ];
