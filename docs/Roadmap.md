@@ -147,6 +147,7 @@ Phase 1 ✔ ─► 2 Foundation ─► 3 Walking Skeleton ─► 4 UI Foundation
 | 6.6 | Görsel hattının tamamı: kaynak önceliği, aday kareler, HDR kare tone mapping, elle kare seçimi (zaman kaydırıcısı), görsel yükleme, dizi ve sezon kapakları | O |
 | 6.7 | Eşleşmemiş içerik sayfası; içerik derecelendirmesi (kütüphane varsayılanı + öğe bazlı) | K |
 | 6.8 | `docs/Media-Naming.md`, `docs/Media-Processing.md`; hedef ölçek seed aracı (P12) | K |
+| 6.9 | Kütüphane sayfası sayfalama ve dosya indeksi (6.8 ölçümünden doğdu) | K |
 
 **Kabul kriterleri**
 

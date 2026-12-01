@@ -17,6 +17,9 @@ namespace MediaManager.Application.Media;
 public sealed record MediaCard(
     Guid Id, string Title, int? Year, MediaItemKind Kind, int? PosterVersion, int? ThumbVersion, bool IsOffline);
 
+/// <summary>Kütüphane sayfası: kartlar, toplam öğe, geçerli sayfa (1'den) ve sayfa sayısı (en az 1).</summary>
+public sealed record LibraryItemsPage(IReadOnlyList<MediaCard> Items, int Total, int Page, int PageCount);
+
 /// <summary>Dizi sayfasındaki sezon seçeneği. <c>Number</c> 0 ise özel bölümler.</summary>
 public sealed record SeasonSummary(Guid Id, int Number, int EpisodeCount);
 
@@ -158,16 +161,24 @@ public sealed record MediaDetails(
 /// <summary>
 /// Medya listeleme ve detay sorguları. Bütün sorgular <see cref="MediaAccess.ItemsAsync"/> ile başlar (ADR-0015):
 /// erişilemeyen öğe "yok" sayılır. Ekstralar listelerde gösterilmez; ait oldukları içeriğin sayfasında listelenir.
-/// Keyset sayfalama büyük kütüphanelerle birlikte gelir.
+/// Kütüphane listesi sayfalıdır (İB 6.9).
 /// </summary>
 public sealed class MediaQueries(IMediaDbContext db, MediaAccess access)
 {
-    /// <summary>Kütüphanenin bütün öğeleri; sıralama veritabanında MM_TR collation ile yapılır (Türk alfabesi).</summary>
-    public Task<IReadOnlyList<MediaCard>> GetLibraryItemsAsync(Guid libraryId, CancellationToken cancellationToken) =>
-        GetLibraryItemsAsync(libraryId, genre: null, tag: null, cancellationToken);
+    /// <summary>Kütüphane sayfasında bir sayfadaki kart sayısı (Risks §2.1 "Kütüphane sayfası (60 öğe)").</summary>
+    public const int LibraryPageSize = 60;
 
-    /// <summary>Tür ve/veya etikete göre süzülmüş liste (İB 6.5c); ad büyük/küçük harf ve Türkçe karakterden bağımsız eşleşir.</summary>
-    public async Task<IReadOnlyList<MediaCard>> GetLibraryItemsAsync(Guid libraryId, string? genre, string? tag, CancellationToken cancellationToken)
+    /// <summary>
+    /// Kütüphanenin bir sayfası (İB 6.9); tür ve/veya etikete göre süzülebilir (ad büyük/küçük harf ve Türkçe karakterden bağımsız
+    /// eşleşir). Sıralama veritabanında MM_TR collation ile yapılır (Türk alfabesi). Önce sayfanın kimlikleri seçilir, kart
+    /// projeksiyonu (görsel ve çevrimdışı alt sorguları) yalnızca o kimlikler için çalışır. Aralık dışı sayfa son sayfaya çekilir.
+    /// </summary>
+    /// <param name="libraryId">Kütüphane.</param>
+    /// <param name="genre">Tür adı veya <see langword="null"/>.</param>
+    /// <param name="tag">Etiket adı veya <see langword="null"/>.</param>
+    /// <param name="page">1'den başlayan sayfa numarası.</param>
+    /// <param name="cancellationToken">İptal.</param>
+    public async Task<LibraryItemsPage> GetLibraryPageAsync(Guid libraryId, string? genre, string? tag, int page, CancellationToken cancellationToken)
     {
         var items = (await access.ItemsAsync(cancellationToken)).Where(item => item.LibraryId == libraryId && item.ParentId == null);
         if (!string.IsNullOrWhiteSpace(genre))
@@ -182,7 +193,16 @@ public sealed class MediaQueries(IMediaDbContext db, MediaAccess access)
             items = items.Where(item => item.Tags.Any(t => t.NormalizedName == key));
         }
 
-        return await ToCards(items.OrderBy(item => item.SortTitle)).ToListAsync(cancellationToken);
+        var total = await items.CountAsync(cancellationToken);
+        var pageCount = Math.Max(1, (total + LibraryPageSize - 1) / LibraryPageSize);
+        page = Math.Clamp(page, 1, pageCount);
+        var ids = await items.OrderBy(item => item.SortTitle).ThenBy(item => item.Id)
+            .Skip((page - 1) * LibraryPageSize).Take(LibraryPageSize)
+            .Select(item => item.Id)
+            .ToListAsync(cancellationToken);
+        var cards = (await ToCards(db.MediaItems.AsNoTracking().Where(item => ids.Contains(item.Id))).ToListAsync(cancellationToken))
+            .ToDictionary(card => card.Id);
+        return new LibraryItemsPage(ids.Select(id => cards[id]).ToList(), total, page, pageCount);
     }
 
     /// <summary>Kütüphanede kullanıcının görebildiği ana içeriklerin türleri ve etiketleri (filtre seçenekleri), Türkçe sırayla.</summary>

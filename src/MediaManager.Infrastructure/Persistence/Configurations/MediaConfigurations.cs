@@ -161,7 +161,9 @@ internal sealed class MediaFileConfiguration : IEntityTypeConfiguration<MediaFil
         builder.Property(file => file.EmbeddedOverview).HasMaxLength(MediaItem.MaxOverviewLength);
 
         builder.HasIndex(file => new { file.LibraryFolderId, file.RelativePath }).IsUnique();
-        builder.HasIndex(file => file.MediaItemId);
+        // (MediaItemId, State): "öğenin mevcut dosyası var mı" alt sorguları bu indeksi kullanır; yalnızca MediaItemId indeksiyle SQLite
+        // State indeksini seçip her öğe için bütün mevcut dosyaları tarıyordu (İB 6.9 ölçümü: dizi kütüphanesi sayfası 4,5 sn).
+        builder.HasIndex(file => new { file.MediaItemId, file.State });
         builder.HasIndex(file => file.State);
 
         // Taşınan dosya eşleştirmesi yalnızca kayıp dosyalarda aranır (ADR-0018).

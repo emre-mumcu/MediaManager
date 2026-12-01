@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-30
 **Güncel faz:** Phase 6 — Media Management
-**Güncel adım:** Phase 6 tamamlandı; kütüphane sayfası sayfalama kararı bekleniyor (İB 6.8 notları)
+**Güncel adım:** Phase 7 (oynatma), İB 7.1
 
 ---
 
@@ -18,7 +18,7 @@
 | Phase 3 — Walking Skeleton | ✔ Tamamlandı (2026-11-29); ScanIssue İB 6.3a'da tamamlandı |
 | Phase 4 — UI Foundation | ✔ Tamamlandı (2026-11-29); kabul maddeleri 5 (375 px) ve 6 (Lighthouse) kullanıcı kontrolünde |
 | Phase 5 — Identity & Security | ✔ Otomatik kriterler tamamlandı (2026-11-30); kriter 3 ve 9 telefonla kullanıcı testinde |
-| Phase 6 — Media Management | ✔ Tamamlandı (2026-12-01); kişi fotoğrafları ertelendi; kütüphane sayfalaması kararı bekleniyor |
+| Phase 6 — Media Management | ✔ Tamamlandı (2026-12-01); kişi fotoğrafları ertelendi |
 | Phase 7 — Playback | Başlamadı |
 | Phase 8 — Photo Gallery | Başlamadı |
 | Phase 9 — Advanced Features | Başlamadı |
@@ -809,7 +809,8 @@ Yok.
 | 6.6a | Görsel kaynak önceliği (yerel, gömülü, kare), HDR tone mapping, dizi/sezon kapakları, değişiklik tespiti | ✔ (eafe80f) |
 | 6.6b | Elle kare seçimi, görsel yükleme, otomatiğe dönüş (kişi fotoğrafları kullanıcı kararıyla ertelendi) | ✔ (b5399cd) |
 | 6.7 | Eşleşmemiş içerik sayfası; içerik derecelendirmesi düzenleme | ✔ (c95f8c2) |
-| 6.8 | `Media-Naming.md` (tarayıcı bölümü), `Media-Processing.md`, hedef ölçek seed aracı | ✔ |
+| 6.8 | `Media-Naming.md` (tarayıcı bölümü), `Media-Processing.md`, hedef ölçek seed aracı | ✔ (724f799) |
+| 6.9 | Kütüphane sayfası sayfalama (60 öğe), MediaFile (MediaItemId, State) indeksi — ölçek ölçümünden doğdu (kullanıcı onayı) | ✔ |
 
 ### İB 6.2 notları
 
@@ -1220,11 +1221,19 @@ Yok.
 - **Hedef ölçek ölçümü (2026-12-01, geliştirme makinesi, 63.000 öğe, seed 16 sn):**
   - Kütüphane, 10.000 filmin tümü: en kötü **6.402 ms** (hedef p95 < 300 ms, Risks §2.1) — **hedefin çok üstünde**.
   - Kütüphane türe göre: 1.019 ms. Dizi ayrıntısı: 147 ms. Filtreler: 103 ms. Son eklenenler: 4 ms. Film ayrıntısı: 2 ms.
-  - Neden: kütüphane sayfası sayfalamasız; bütün kartlar tek sorguda ve tek sayfada (MediaQueries'teki "keyset sayfalama büyük kütüphanelerle gelir" notu). Karar kullanıcıya soruldu.
+  - Neden: kütüphane sayfası sayfalamasızdı. Kullanıcı onayıyla İB 6.9 olarak düzeltildi.
 - Test sonucu: 1227 test; 1225 başarılı, 2 atlandı (FFmpeg dışı 1, ölçek ölçümü 1); 0 uyarı.
+
+### İB 6.9 notları
+
+- **Sayfalama:** `MediaQueries.GetLibraryPageAsync` (60 öğe, `?page=N`, aralık dışı sayfa son sayfaya çekilir). Önce sayfanın kimlikleri seçilir, kart projeksiyonu yalnızca onlar için çalışır. Ortak `Pager` bileşeni (düz bağlantılar, JS yok); filtre ve toplu düzenleme kipi korunur. Toplu düzenleme geçerli sayfadaki öğelere uygulanır.
+- **İndeks:** ölçümde dizi kütüphanesi 1. sayfası 4,5 sn sürdü. `EXPLAIN QUERY PLAN`: "öğenin mevcut dosyası var mı" alt sorgusu `IX_MediaFile_State` ile bütün mevcut dosyaları tarıyordu. `IX_MediaFile_MediaItemId` yerine (MediaItemId, State) (migration `P6_9_FileItemStateIndex`).
+- **Ölçüm sonrası (63.000 öğe, en kötü / 5):** film 1. sayfa 19 ms, son sayfa 46 ms, türe göre 21 ms, dizi kütüphanesi 1. sayfa 163 ms, filtreler 172 ms, dizi ayrıntısı 2 ms (önce 221 ms). Hepsi Risks §2.1 hedefinin (300 ms) altında; HTTP üzerinden p95 ölçümü Phase 11'de.
+- **Atlanan:** tarayıcı doğrulaması (standart Bootstrap sayfalama; web testi kapsıyor).
+- Test sonucu: 1229 test; 1227 başarılı, 2 atlandı; 0 uyarı.
 ## Sıradaki adım
 
-Kütüphane sayfası sayfalaması (kullanıcı kararı bekleniyor), ardından Phase 7 (oynatma).
+Phase 7 — Playback, İB 7.1: oynatıcı arayüzü (Roadmap). Önkoşul: NVIDIA sürücüsü ≥ 610.00 (kullanıcı eylemi, Phase 2 notu).
 
 Phase 5 için kullanıcı testleri:
 - Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.

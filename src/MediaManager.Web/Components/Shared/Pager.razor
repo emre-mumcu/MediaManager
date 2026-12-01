@@ -1,0 +1,80 @@
+@inject IStringLocalizer<UiText> T
+
+@* Sayfa bağlantıları (İB 6.9): düz bağlantılar, JavaScript yok. İlk, son ve geçerli sayfanın iki yanındaki sayfalar gösterilir. *@
+@if (PageCount > 1)
+{
+    <nav class="mt-4" aria-label="@T["Pager.Label"]">
+        <ul class="pagination justify-content-center flex-wrap">
+            <li class="page-item @(CurrentPage <= 1 ? "disabled" : null)">
+                @if (CurrentPage <= 1)
+                {
+                    <span class="page-link" aria-hidden="true"><i class="bi bi-chevron-left"></i></span>
+                }
+                else
+                {
+                    <a class="page-link" href="@Link(CurrentPage - 1)" rel="prev" aria-label="@T["Pager.Previous"]"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
+                }
+            </li>
+            @foreach (var number in Pages())
+            {
+                if (number is null)
+                {
+                    <li class="page-item disabled"><span class="page-link">…</span></li>
+                }
+                else if (number == CurrentPage)
+                {
+                    <li class="page-item active" aria-current="page"><span class="page-link">@number</span></li>
+                }
+                else
+                {
+                    <li class="page-item"><a class="page-link" href="@Link(number.Value)" aria-label="@T["Pager.Page", number.Value]">@number</a></li>
+                }
+            }
+            <li class="page-item @(CurrentPage >= PageCount ? "disabled" : null)">
+                @if (CurrentPage >= PageCount)
+                {
+                    <span class="page-link" aria-hidden="true"><i class="bi bi-chevron-right"></i></span>
+                }
+                else
+                {
+                    <a class="page-link" href="@Link(CurrentPage + 1)" rel="next" aria-label="@T["Pager.Next"]"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+                }
+            </li>
+        </ul>
+    </nav>
+}
+
+@code {
+    private const int Window = 2;
+
+    [Parameter, EditorRequired]
+    public int CurrentPage { get; set; }
+
+    [Parameter, EditorRequired]
+    public int PageCount { get; set; }
+
+    /// <summary>Sayfa numarasından bağlantı adresi.</summary>
+    [Parameter, EditorRequired]
+    public Func<int, string> Link { get; set; } = null!;
+
+    /// <summary>Gösterilecek sayfalar; <see langword="null"/> atlanan aralıktır.</summary>
+    private IEnumerable<int?> Pages()
+    {
+        int? previous = null;
+        for (var page = 1; page <= PageCount; page++)
+        {
+            if (page != 1 && page != PageCount && Math.Abs(page - CurrentPage) > Window)
+            {
+                continue;
+            }
+
+            if (previous is { } last && page - last > 1)
+            {
+                yield return null;
+            }
+
+            yield return page;
+            previous = page;
+        }
+    }
+}

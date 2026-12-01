@@ -50,7 +50,7 @@
     }
     @if (_canEdit && _items.Count > 0 && !BulkMode)
     {
-        <a class="btn btn-glass rounded-pill px-3 d-inline-flex align-items-center gap-2" href="@($"libraries/{Id}?bulk=true")">
+        <a class="btn btn-glass rounded-pill px-3 d-inline-flex align-items-center gap-2" href="@Link(Genre, Tag, _page?.Page ?? 1, bulk: true)">
             <i class="bi bi-ui-checks" aria-hidden="true"></i>@T["Bulk.Select"]
         </a>
     }
@@ -109,7 +109,7 @@
             <div class="card-body">
                 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
                     <h3 class="h5 mb-0 me-auto">@T["Bulk.Heading"]</h3>
-                    <a class="btn btn-sm btn-outline-primary" href="@($"libraries/{Id}?bulk=true&all=true")">@T["Bulk.SelectAll"]</a>
+                    <a class="btn btn-sm btn-outline-primary" href="@(PageLink(_page!.Page) + "&all=true")">@T["Bulk.SelectAll"]</a>
                     <a class="btn btn-sm btn-glass" href="@($"libraries/{Id}")">@T["Bulk.Close"]</a>
                 </div>
                 <p class="small text-body-secondary">@T["Bulk.Help"]</p>
@@ -123,6 +123,7 @@
                         </li>
                     }
                 </ul>
+                <Pager CurrentPage="_page!.Page" PageCount="_page.PageCount" Link="PageLink" />
                 <div class="row g-2 align-items-end">
                     <div class="col-md-4">
                         <label class="form-label" for="bulk-action">@T["Bulk.Action"]</label>
@@ -154,6 +155,7 @@
                            Meta="@(item.Year?.ToString(CultureInfo.InvariantCulture) ?? E.Display(item.Kind))" IsOffline="item.IsOffline" />
             }
         </CardGrid>
+        <Pager CurrentPage="_page!.Page" PageCount="_page.PageCount" Link="PageLink" />
     }
 </section>
 
@@ -380,6 +382,7 @@
 @code {
     private LibraryDetails? _details;
     private IReadOnlyList<MediaCard> _items = [];
+    private LibraryItemsPage? _page;
     private LibraryError? _error;
     private string? _notice;
     private string? _settingsError;
@@ -407,12 +410,26 @@
     [SupplyParameterFromQuery(Name = "tag")]
     public string? Tag { get; set; }
 
-    /// <summary>Filtre bağlantısı: verilen parametre değişir, diğer filtre korunur.</summary>
-    private string FilterLink(string parameter, string? value)
+    /// <summary>Sayfa numarası (<c>?page=</c>, 1'den); aralık dışı değer sunucuda düzeltilir.</summary>
+    [SupplyParameterFromQuery(Name = "page")]
+    public int? PageNumber { get; set; }
+
+    /// <summary>Filtre bağlantısı: verilen parametre değişir, diğer filtre korunur; sayfa başa döner.</summary>
+    private string FilterLink(string parameter, string? value) =>
+        Link(parameter == "genre" ? value : Genre, parameter == "tag" ? value : Tag, page: 1, BulkMode);
+
+    /// <summary>Sayfa bağlantısı: filtreler ve toplu düzenleme kipi korunur.</summary>
+    private string PageLink(int page) => Link(Genre, Tag, page, BulkMode);
+
+    private string Link(string? genre, string? tag, int page, bool bulk)
     {
-        var genre = parameter == "genre" ? value : Genre;
-        var tag = parameter == "tag" ? value : Tag;
-        var query = string.Join("&", new[] { genre is null ? null : $"genre={Uri.EscapeDataString(genre)}", tag is null ? null : $"tag={Uri.EscapeDataString(tag)}" }.OfType<string>());
+        var query = string.Join("&", new[]
+        {
+            bulk ? "bulk=true" : null,
+            genre is null ? null : $"genre={Uri.EscapeDataString(genre)}",
+            tag is null ? null : $"tag={Uri.EscapeDataString(tag)}",
+            page > 1 ? $"page={page.ToString(CultureInfo.InvariantCulture)}" : null,
+        }.OfType<string>());
         return query.Length == 0 ? $"libraries/{Id}" : $"libraries/{Id}?{query}";
     }
     private string? _bulkMessage;
@@ -480,7 +497,8 @@
     {
         var cancellationToken = HttpContext?.RequestAborted ?? CancellationToken.None;
         _details = await Libraries.GetAsync(Id, cancellationToken);
-        _items = _details is null ? [] : await Media.GetLibraryItemsAsync(Id, Genre, Tag, cancellationToken);
+        _page = _details is null ? null : await Media.GetLibraryPageAsync(Id, Genre, Tag, PageNumber ?? 1, cancellationToken);
+        _items = _page?.Items ?? [];
         _filters = _details is null ? null : await Media.GetLibraryFiltersAsync(Id, cancellationToken);
         _ratings = _details is { CanManage: true } ? await Editor.ListRatingsAsync(cancellationToken) : [];
     }

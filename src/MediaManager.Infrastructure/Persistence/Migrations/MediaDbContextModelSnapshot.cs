@@ -15,7 +15,7 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261201190939_P6_7_Unmatched";
+    public override string LastMigrationId => "20261201192315_P6_9_FileItemStateIndex";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -527,12 +527,12 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("IX_MediaFile_Fingerprint_Missing")
                     .HasFilter("\"State\" = 2");
 
-                b.HasIndex("MediaItemId");
-
                 b.HasIndex("State");
 
                 b.HasIndex("LibraryFolderId", "RelativePath")
                     .IsUnique();
+
+                b.HasIndex("MediaItemId", "State");
 
                 b.ToTable("MediaFile");
             });

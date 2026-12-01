@@ -34,6 +34,30 @@ public sealed class MediaPagesTests
     }
 
     [Fact]
+    public async Task Large_library_is_paged_with_plain_links()
+    {
+        using var factory = new MediaManagerWebFactory();
+        using var client = factory.CreateClient();
+        Guid libraryId;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<MediaDbContext>();
+            libraryId = (await ScaleSeed.SeedAsync(db, new ScaleSeedOptions { Movies = 70, Series = 0, People = 5 }, Ct)).MoviesLibraryId;
+        }
+
+        var first = await client.GetStringAsync($"/libraries/{libraryId}", Ct);
+        var second = await client.GetStringAsync($"/libraries/{libraryId}?page=2", Ct);
+
+        Assert.Equal(60, CountTiles(first));
+        Assert.Contains($"href=\"libraries/{libraryId}?page=2\" rel=\"next\"", first, StringComparison.Ordinal);
+        Assert.Equal(10, CountTiles(second));
+        Assert.Contains("<li class=\"page-item active\" aria-current=\"page\"><span class=\"page-link\">2</span>", second, StringComparison.Ordinal);
+        Assert.Equal(10, CountTiles(await client.GetStringAsync($"/libraries/{libraryId}?page=99", Ct)));
+
+        static int CountTiles(string html) => html.Split("class=\"mm-art\"").Length - 1;
+    }
+
+    [Fact]
     public async Task Libraries_page_has_the_create_form()
     {
         using var factory = new MediaManagerWebFactory();

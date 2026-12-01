@@ -111,4 +111,16 @@
   <data name="Nav.Collections" xml:space="preserve">
     <value>Collections</value>
   </data>
+  <data name="Pager.Label" xml:space="preserve">
+    <value>Pages</value>
+  </data>
+  <data name="Pager.Previous" xml:space="preserve">
+    <value>Previous page</value>
+  </data>
+  <data name="Pager.Next" xml:space="preserve">
+    <value>Next page</value>
+  </data>
+  <data name="Pager.Page" xml:space="preserve">
+    <value>Page {0}</value>
+  </data>
 </root>
