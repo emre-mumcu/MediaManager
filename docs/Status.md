@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-30
 **Güncel faz:** Phase 6 — Media Management
-**Güncel adım:** İB 6.8 (dokümanlar, hedef ölçek seed aracı)
+**Güncel adım:** Phase 6 tamamlandı; kütüphane sayfası sayfalama kararı bekleniyor (İB 6.8 notları)
 
 ---
 
@@ -18,7 +18,7 @@
 | Phase 3 — Walking Skeleton | ✔ Tamamlandı (2026-11-29); ScanIssue İB 6.3a'da tamamlandı |
 | Phase 4 — UI Foundation | ✔ Tamamlandı (2026-11-29); kabul maddeleri 5 (375 px) ve 6 (Lighthouse) kullanıcı kontrolünde |
 | Phase 5 — Identity & Security | ✔ Otomatik kriterler tamamlandı (2026-11-30); kriter 3 ve 9 telefonla kullanıcı testinde |
-| Phase 6 — Media Management | Devam ediyor: 6.1–6.5 tamamlandı |
+| Phase 6 — Media Management | ✔ Tamamlandı (2026-12-01); kişi fotoğrafları ertelendi; kütüphane sayfalaması kararı bekleniyor |
 | Phase 7 — Playback | Başlamadı |
 | Phase 8 — Photo Gallery | Başlamadı |
 | Phase 9 — Advanced Features | Başlamadı |
@@ -808,8 +808,8 @@ Yok.
 | 6.5c | Kişi ve koleksiyon sayfaları, tür/etiket filtresi | ✔ (c2abf3d) |
 | 6.6a | Görsel kaynak önceliği (yerel, gömülü, kare), HDR tone mapping, dizi/sezon kapakları, değişiklik tespiti | ✔ (eafe80f) |
 | 6.6b | Elle kare seçimi, görsel yükleme, otomatiğe dönüş (kişi fotoğrafları kullanıcı kararıyla ertelendi) | ✔ (b5399cd) |
-| 6.7 | Eşleşmemiş içerik sayfası; içerik derecelendirmesi düzenleme | ✔ |
-| 6.8 | `Media-Naming.md` (tarayıcı bölümü), `Media-Processing.md`, hedef ölçek seed aracı | ☐ |
+| 6.7 | Eşleşmemiş içerik sayfası; içerik derecelendirmesi düzenleme | ✔ (c95f8c2) |
+| 6.8 | `Media-Naming.md` (tarayıcı bölümü), `Media-Processing.md`, hedef ölçek seed aracı | ✔ |
 
 ### İB 6.2 notları
 
@@ -1211,9 +1211,20 @@ Yok.
 - **Atlanan (düşük etki):** NFO `<mpaa>` → yaş sınırı eşlemesi (biçimler ülkeye göre değişir), öğe sayfasında "eşleşmedi" rozeti, tarayıcı doğrulaması.
 - **Testler:** `UnmatchedMediaServiceTests` (2), `MetadataEditServiceTests` (+1), `LibraryServiceTests` (+1), web (+1).
 - Test sonucu: 1225 test; 1224 başarılı, 1 atlandı; 0 uyarı.
+
+### İB 6.8 notları
+
+- `docs/Media-Processing.md` (yeni): işlem sırası, FFmpeg, metadata önceliği, görsel kaynakları, kare seçimi, elle değiştirme, önbellek. `Media-Naming.md`: "Tarama nasıl çalışır" bölümü.
+- **Seed aracı (Risks P12):** `tests/MediaManager.Testing/ScaleSeed.cs`; dosyasız sentetik kayıtlar (film, dizi/sezon/bölüm, dosya + probe, tür, etiket, kişi). Fotoğraflar Phase 8'de eklenecek.
+- `ScaleSeedTests`: küçük ölçekli doğruluk testi her çalıştırmada; hedef ölçek ölçümü `MM_SCALE_TESTS=1` ile.
+- **Hedef ölçek ölçümü (2026-12-01, geliştirme makinesi, 63.000 öğe, seed 16 sn):**
+  - Kütüphane, 10.000 filmin tümü: en kötü **6.402 ms** (hedef p95 < 300 ms, Risks §2.1) — **hedefin çok üstünde**.
+  - Kütüphane türe göre: 1.019 ms. Dizi ayrıntısı: 147 ms. Filtreler: 103 ms. Son eklenenler: 4 ms. Film ayrıntısı: 2 ms.
+  - Neden: kütüphane sayfası sayfalamasız; bütün kartlar tek sorguda ve tek sayfada (MediaQueries'teki "keyset sayfalama büyük kütüphanelerle gelir" notu). Karar kullanıcıya soruldu.
+- Test sonucu: 1227 test; 1225 başarılı, 2 atlandı (FFmpeg dışı 1, ölçek ölçümü 1); 0 uyarı.
 ## Sıradaki adım
 
-İB 6.8: `Media-Naming.md` tarayıcı bölümü, `Media-Processing.md`, hedef ölçek seed aracı.
+Kütüphane sayfası sayfalaması (kullanıcı kararı bekleniyor), ardından Phase 7 (oynatma).
 
 Phase 5 için kullanıcı testleri:
 - Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.

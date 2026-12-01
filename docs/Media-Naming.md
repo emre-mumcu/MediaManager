@@ -3,7 +3,7 @@
 > Bu belge, medya klasörlerini düzenleyen kullanıcı ve projeye katkı veren geliştirici içindir. Tarayıcının dosya ve klasör
 > adlarından içeriği nasıl tanıdığını anlatır (P0 §6). Kurallar `Application/Scanning/Naming` altındaki ayrıştırıcılarda,
 > örnekler `tests/MediaManager.Application.Tests/Scanning/Naming/naming-cases.txt` test setindedir (250'den fazla olgu).
-> İB 6.3a itibarıyla günceldir (sürüm birleştirme, ekstra sahibi ve altyazı eşleştirme kuralları dahil).
+> İB 6.8 itibarıyla günceldir. İşleme (probe, metadata, görseller) [Media-Processing.md](Media-Processing.md) belgesindedir.
 
 Bütün kurallar büyük/küçük harfe duyarsızdır ve kültürden bağımsız çalışır. Dosya adında boşluk yoksa nokta ve alt çizgi
 sözcük ayracı sayılır (`The.Matrix.1999` → "The Matrix").
@@ -164,3 +164,21 @@ Biçim: `<video adı>[.dil][.bayraklar].uzantı`. Uzantılar: `srt`, `ass`, `ssa
 - **Dizi ve sezon NFO'su:** `tvshow.nfo` dizi klasöründe, `season.nfo` sezon klasöründe aranır.
 - **Değişiklik tespiti:** NFO eklenir, değiştirilir veya silinirse sonraki taramada öğe yeniden birleştirilir. Silinen NFO'nun alanları gömülü etikete veya dosya adına döner.
 - **Güvenlik:** NFO yalnızca okunur, en fazla 1 MB. DTD ve dış varlık içeren XML reddedilir. Yalnızca adres içeren NFO'lar yok sayılır.
+
+## Tarama nasıl çalışır
+
+- **Ne zaman:** kütüphane veya klasör eklenince; kütüphane sayfasındaki "Tara" düğmesiyle; zamanlanmış olarak (varsayılan 6 saatte
+  bir, kütüphane ayarlarından değiştirilir veya kapatılır); "değişiklikleri izle" açıksa sabit diskteki klasörde değişiklikten
+  30 sn sonra. Ağ (UNC) klasörleri ve çıkarılabilir diskler izlenmez; zamanlanmış tarama ve disk yeniden bağlanınca yapılan tarama
+  onları günceller.
+- **Değişmeyen dosyalar** (aynı boyut ve değiştirilme zamanı) yeniden okunmaz.
+- **Taşıma ve yeniden adlandırma:** aynı kütüphanede taşınan dosya parmak iziyle tanınır; izleme geçmişi ve düzenlemeler korunur.
+- **Çevrimdışı klasör:** bağlantısı kopan disk veya ağ klasöründeki içerik silinmez, "çevrimdışı" gösterilir.
+- **Kaybolan dosyalar:** önce "kayıp" işaretlenir, 30 gün sonra kayıtları silinir (`MediaManager:Scanning:MissingRetentionDays`).
+  Dosya bu sürede geri gelirse her şey olduğu gibi kalır.
+- **Tanınmayan dosyalar:** film veya dizi kütüphanesinde adı ayrıştırılamayan video genel video olarak eklenir ve yöneticilerin
+  **Kütüphaneler › Eşleşmemiş içerik** sayfasında listelenir. Dosyayı bu belgedeki kurallara göre yeniden adlandırıp kütüphaneyi
+  tarayın ya da içeriği elle düzenleyip "Eşleşti" olarak işaretleyin.
+- **Tarama sorunları** (erişilemeyen klasör, güvensiz yol, sahipsiz altyazı, tanınmayan ad) kütüphane sayfasında yöneticilere
+  listelenir.
+- Tarayıcı medya klasörlerine hiçbir şey yazmaz ve hiçbir dosyayı silmez veya taşımaz.
