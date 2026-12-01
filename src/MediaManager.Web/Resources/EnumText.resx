@@ -252,4 +252,43 @@
   <data name="JobMessageKind.MissingFilesRemoved" xml:space="preserve">
     <value>{0} kayıp dosya ve {1} öğe silindi</value>
   </data>
+  <data name="MetadataEditError.NotFound" xml:space="preserve">
+    <value>İçerik bulunamadı.</value>
+  </data>
+  <data name="MetadataEditError.Forbidden" xml:space="preserve">
+    <value>Bu işlem için yetkiniz yok.</value>
+  </data>
+  <data name="MetadataEditError.Conflict" xml:space="preserve">
+    <value>Bu içerik siz düzenlerken değişti. Form güncel bilgilerle yeniden yüklendi; değişikliklerinizi tekrar yapın.</value>
+  </data>
+  <data name="MetadataEditError.Invalid" xml:space="preserve">
+    <value>Geçersiz değer: {0}</value>
+  </data>
+  <data name="MetadataEditError.UnknownLanguage" xml:space="preserve">
+    <value>Dil tanınmadı: {0}</value>
+  </data>
+  <data name="MetadataEditError.UnknownCountry" xml:space="preserve">
+    <value>Ülke tanınmadı: {0}</value>
+  </data>
+  <data name="MetadataEditError.NameRequired" xml:space="preserve">
+    <value>Ad girin.</value>
+  </data>
+  <data name="BulkMetadataAction.AddGenre" xml:space="preserve">
+    <value>Tür ekle</value>
+  </data>
+  <data name="BulkMetadataAction.RemoveGenre" xml:space="preserve">
+    <value>Tür çıkar</value>
+  </data>
+  <data name="BulkMetadataAction.AddTag" xml:space="preserve">
+    <value>Etiket ekle</value>
+  </data>
+  <data name="BulkMetadataAction.RemoveTag" xml:space="preserve">
+    <value>Etiket çıkar</value>
+  </data>
+  <data name="BulkMetadataAction.AddToCollection" xml:space="preserve">
+    <value>Koleksiyona ekle</value>
+  </data>
+  <data name="BulkMetadataAction.RemoveFromCollection" xml:space="preserve">
+    <value>Koleksiyondan çıkar</value>
+  </data>
 </root>

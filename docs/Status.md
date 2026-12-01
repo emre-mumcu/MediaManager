@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-30
 **Güncel faz:** Phase 6 — Media Management
-**Güncel adım:** İB 6.5a tamamlandı (commit onayı bekliyor); sıradaki İB 6.5b
+**Güncel adım:** İB 6.5b tamamlandı (commit onayı bekliyor); sıradaki İB 6.5c
 
 ---
 
@@ -803,8 +803,8 @@ Yok.
 | 6.3b | `FolderWatcher`, zamanlanmış tarama, 30 günlük Missing temizliği, tarama sorunları arayüzü | ✔ (cb4478d) |
 | 6.4a | Dizi, sezon, bölüm modeli; TV Shows taraması; dizi sayfası (sezon seçici), bölüm sayfası; ebeveyn kontrolü dizi üzerinden | ✔ (fdef51b) |
 | 6.4b | "Sıradaki bölüm" (dizi sayfası ve ana sayfa şeridi), Devam Et etiketleri, dizinin izlenme durumu, TV için son eklenenler | ✔ (2addfa7) |
-| 6.5a | Metadata modeli (tür, etiket, kişi, koleksiyon, dil/ülke, kilitler), NFO okuyucu, gömülü etiketler, öncelikli birleştirme, gösterim | ✔ (commit bekliyor) |
-| 6.5b | Elle düzenleme ve alan kilitleri, toplu düzenleme | ☐ |
+| 6.5a | Metadata modeli (tür, etiket, kişi, koleksiyon, dil/ülke, kilitler), NFO okuyucu, gömülü etiketler, öncelikli birleştirme, gösterim | ✔ (53dbe22) |
+| 6.5b | Elle düzenleme ve alan kilitleri, toplu düzenleme | ✔ (commit bekliyor) |
 | 6.5c | Kişi ve koleksiyon sayfaları, tür/etiket filtresi | ☐ |
 | 6.6 | Görsel hattı: kaynak önceliği, aday kareler, HDR, elle kare seçimi, görsel yükleme, dizi/sezon kapakları | ☐ |
 | 6.7 | Eşleşmemiş içerik sayfası; içerik derecelendirmesi düzenleme | ☐ |
@@ -1099,9 +1099,48 @@ Yok.
   - `FfprobeOutputParserTests` (+4), `MetadataRulesTests` (3), `MetadataPagesTests` (1).
 - Test sonucu: 1191 test; 1190 başarılı, 1 atlandı; 0 uyarı. 2 ardışık tam çalıştırma yeşil.
 
+### İB 6.5b kararları (2026-12-01, kullanıcı)
+
+- **Otomatik kilit:** Elle değiştirilen alan otomatik kilitlenir. Formda alan başına kilit gösterilir. Kilidi kaldırılıp kaydedilen alan hemen yerel kaynağına (NFO → gömülü → dosya adı) döner.
+- **Toplu düzenleme:** tür ekle/çıkar, etiket ekle/çıkar, koleksiyona ekle/çıkar (kişisel puan yok). Toplu değişiklik de ilgili alanı kilitler.
+- **Kişi düzenleyici:** sunucu tarafı metin alanları. Oyuncular satır başına `Ad | Karakter` (sıra = jenerik sırası); yönetmen, senaryo ve yapımcı virgülle ayrılır. JavaScript gerekmez.
+- **Yetki (K2, Architecture §5.5):** SuperAdmin, Admin ve FamilyAdmin (erişebildiği kütüphanelerde).
+
+### İB 6.5b notları
+
+- Kararlar yukarıda. P0 §6'ya otomatik kilit ve toplu işlem kapsamı işlendi.
+- **Erişim:** `UserAccessContext.CanEditMetadata` (Admin, SuperAdmin; FamilyAdmin erişebildiği kütüphanelerde, K2). Öğe her zaman erişim filtresinden geçer; erişilemeyen öğe 404.
+- **Application (`MetadataEditService`):**
+  - `GetAsync`, `SaveAsync(id, version, values)`, `BulkAsync`.
+  - Değişen alanlar kilitlenir. Kilidi kaldırılan alanlar `LocalMetadataService` ile hemen yerel kaynağa döner.
+  - Formda olmayan alanların kilitleri (koleksiyon, kapak, derecelendirme) korunur.
+  - Sürüm farkında `Conflict` döner; form güncel değerlerle yeniden yüklenir.
+  - Dil ve ülke ad veya kodla girilebilir (`Türkçe` → `tur`, `Türkiye` → `TR`).
+  - Doğrulama alan adıyla döner; arayüz yerelleştirilmiş metin gösterir, istisna mesajı gösterilmez (ADR-0031).
+  - Ortak ad önbelleği `MetadataNames` (birleştirme ve düzenleme aynı tür/etiket/kişi kaydını kullanır).
+- **Bulunan ve düzeltilen hatalar (testlerle):**
+  - Toplu düzenleme, öğede zaten olan türü (farklı yazımla) "değişti" sayıyordu.
+  - Ülke karşılaştırması sıraya bağlıydı; veritabanı sırayı korumadığı için her kayıtta "değişti" görünebilirdi.
+  - Form bağlamada işaretsiz kutularda sözlük `null` geliyordu (500).
+- **Web:**
+  - `/items/{id}/edit`: sunucu tarafı form; her alanın yanında kilit kutusu. Oyuncular satır başına `Ad | Karakter`; listeler virgülle.
+  - İçerik ve dizi sayfasında "Düzenle" düğmesi (yalnızca yetkiliye) ve "kaydedildi" bildirimi.
+  - Kütüphane sayfasında "Toplu düzenle" (`?bulk=true`): seçim listesi, "Tümünü seç" bağlantısı (`&all=true`, JavaScript yok), işlem ve ad.
+  - Metinler tr/en/de. Erişim rota listesine `/items/{id}/edit` eklendi.
+- **Gerçek çalıştırma (Edge):**
+  - Form NFO değerleriyle doldu.
+  - Başlık ve türler değiştirilip kaydedildi: sayfaya dönüldü, bildirim göründü, yalnızca Title ve Genres kilitlendi.
+  - Toplu "Etiket ekle: Arşiv" 3 içeriğe uygulandı ve etiket içerik sayfasında göründü.
+  - Log uyarısız.
+- **Testler:**
+  - `MetadataEditServiceTests` (9): otomatik kilit, tarama sonrası korunma ve kilidi kaldırınca kaynağa dönüş, çakışma/geçersiz değer/bilinmeyen kod, formda olmayan kilitler, rol ve kütüphane yetkisi, toplu işlemler.
+  - `MetadataEditPagesTests` (4).
+  - `AccessControlTests` rota listesi güncellendi.
+- Test sonucu: 1204 test; 1203 başarılı, 1 atlandı; 0 uyarı. 2 ardışık tam çalıştırma yeşil.
+
 ## Sıradaki adım
 
-İB 6.5b: elle metadata düzenleme formu (alan kilitleri; düzenlenen alan otomatik kilitlenir mi kararı), toplu düzenleme (kütüphane sayfasından çoklu seçim), yetki tablosu (Admin, FamilyAdmin erişebildiği kütüphanelerde).
+İB 6.5c: kişi sayfası (oynadığı/yönettiği içerikler), koleksiyon sayfası, kütüphane sayfasında tür ve etiket filtresi; bilgi bölümündeki adlar bu sayfalara bağlantı olur.
 
 Phase 5 için kullanıcı testleri:
 - Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.

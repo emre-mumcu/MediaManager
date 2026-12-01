@@ -1,6 +1,8 @@
 @page "/libraries/{Id:guid}"
 @using MediaManager.Application.Libraries
 @using MediaManager.Application.Media
+@using MediaManager.Application.Metadata
+@using MediaManager.Domain.Metadata
 @using MediaManager.Domain.Libraries
 @using MediaManager.Domain.Operations
 @using MediaManager.Web.Security
@@ -11,6 +13,7 @@
 @inject IStringLocalizer<MediaText> T
 @inject IStringLocalizer<EnumText> E
 @inject IStringLocalizer<UiText> Ui
+@inject MetadataEditService Editor
 
 @* Kütüphane: içerik ızgarası (kart biçimi türe göre, D3), kaynak klasörler ve son işler. *@
 @if (_details is null)
@@ -45,6 +48,12 @@
             </button>
         </form>
     }
+    @if (_canEdit && _items.Count > 0 && !BulkMode)
+    {
+        <a class="btn btn-glass rounded-pill px-3 d-inline-flex align-items-center gap-2" href="@($"libraries/{Id}?bulk=true")">
+            <i class="bi bi-ui-checks" aria-hidden="true"></i>@T["Bulk.Select"]
+        </a>
+    }
     <a class="btn btn-glass rounded-pill px-3 d-inline-flex align-items-center gap-2" href="@($"libraries/{Id}")">
         <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>@T["Library.Refresh"]
     </a>
@@ -55,6 +64,52 @@
     @if (_items.Count == 0)
     {
         <EmptyState Icon="bi-hourglass-split" Title="@T["Library.Empty.Title"]" Description="@T["Library.Empty.Text"]" />
+    }
+    else if (BulkMode && _canEdit)
+    {
+        @* Toplu düzenleme (İB 6.5b): sunucu tarafı seçim listesi; "Tümünü seç" sayfayı hepsi işaretli yeniden açar (JavaScript yok). *@
+        @if (_bulkFailed && _bulkMessage is { } bulkError)
+        {
+            <div class="alert alert-danger" role="alert">@bulkError</div>
+        }
+        <EditForm Model="Bulk" FormName="bulk-edit" OnSubmit="BulkAsync" method="post" Enhance class="card">
+            <div class="card-body">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                    <h3 class="h5 mb-0 me-auto">@T["Bulk.Heading"]</h3>
+                    <a class="btn btn-sm btn-outline-primary" href="@($"libraries/{Id}?bulk=true&all=true")">@T["Bulk.SelectAll"]</a>
+                    <a class="btn btn-sm btn-glass" href="@($"libraries/{Id}")">@T["Bulk.Close"]</a>
+                </div>
+                <p class="small text-body-secondary">@T["Bulk.Help"]</p>
+                <ul class="list-group mb-3">
+                    @foreach (var item in _items)
+                    {
+                        var id = $"bulk-{item.Id}";
+                        <li class="list-group-item">
+                            <input id="@id" class="form-check-input me-2" type="checkbox" name="@($"Bulk.Items[{item.Id}]")" value="true" checked="@SelectAll" />
+                            <label class="form-check-label" for="@id">@item.Title @(item.Year is { } year ? $"({year.ToString(CultureInfo.InvariantCulture)})" : null)</label>
+                        </li>
+                    }
+                </ul>
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-4">
+                        <label class="form-label" for="bulk-action">@T["Bulk.Action"]</label>
+                        <InputSelect id="bulk-action" class="form-select" @bind-Value="Bulk.Action">
+                            @foreach (var action in Enum.GetValues<BulkMetadataAction>())
+                            {
+                                <option value="@action">@E.Display(action)</option>
+                            }
+                        </InputSelect>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label" for="bulk-name">@T["Bulk.Name"]</label>
+                        <InputText id="bulk-name" class="form-control" @bind-Value="Bulk.Name" maxlength="@NamedEntity.MaxNameLength" />
+                    </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-mm rounded-pill w-100">@T["Bulk.Apply"]</button>
+                    </div>
+                </div>
+            </div>
+        </EditForm>
     }
     else
     {
@@ -267,6 +322,10 @@
     <Toast Message="@T[notice]" Variant="ToastVariant.Success" />
 }
 
+@if (_bulkMessage is { } bulkMessage && !_bulkFailed)
+{
+    <Toast Message="@bulkMessage" Variant="ToastVariant.Success" />
+}
 @code {
     private LibraryDetails? _details;
     private IReadOnlyList<MediaCard> _items = [];
@@ -286,6 +345,42 @@
     [SupplyParameterFromForm(FormName = "rename-library")]
     private RenameLibraryForm RenameForm { get; set; } = null!;
 
+    private bool _canEdit;
+    private string? _bulkMessage;
+    private bool _bulkFailed;
+
+    /// <summary>Toplu düzenleme listesi açık mı (<c>?bulk=true</c>).</summary>
+    [SupplyParameterFromQuery(Name = "bulk")]
+    public bool BulkMode { get; set; }
+
+    /// <summary>Listede bütün öğeler işaretli gelir (<c>?all=true</c>).</summary>
+    [SupplyParameterFromQuery(Name = "all")]
+    public bool SelectAll { get; set; }
+
+    [SupplyParameterFromForm(FormName = "bulk-edit")]
+    private BulkEditForm Bulk { get; set; } = null!;
+
+    private async Task BulkAsync()
+    {
+        var ids = (Bulk.Items ?? []).Where(entry => entry.Value).Select(entry => entry.Key).ToList();
+        var result = await Editor.BulkAsync(ids, Bulk.Action, Bulk.Name ?? string.Empty, CancellationToken.None);
+        _bulkFailed = !result.Succeeded;
+        _bulkMessage = result.Succeeded ? T["Bulk.Done", result.Affected]
+            : result.Error == MetadataEditError.Invalid ? E[$"{nameof(MetadataEditError)}.{nameof(MetadataEditError.Invalid)}", Bulk.Name ?? string.Empty]
+            : E.Display(result.Error!.Value);
+        await LoadAsync();
+    }
+
+    private sealed class BulkEditForm
+    {
+        /// <summary>Öğe kimliği → seçili mi (form: <c>Bulk.Items[{id}]=true</c>).</summary>
+        public Dictionary<Guid, bool>? Items { get; set; } = [];
+
+        public BulkMetadataAction Action { get; set; }
+
+        public string? Name { get; set; }
+    }
+
     [SupplyParameterFromForm(FormName = "scan-settings")]
     private ScanSettingsForm ScanForm { get; set; } = null!;
 
@@ -304,6 +399,8 @@
         await LoadAsync();
         RenameForm ??= new RenameLibraryForm { Name = _details?.Library.Name };
         ScanForm ??= ScanSettingsForm.From(_details);
+        Bulk ??= new BulkEditForm();
+        _canEdit = await Editor.CanEditAsync(HttpContext?.RequestAborted ?? CancellationToken.None);
         if (_details is null)
         {
             Navigation.NotFound();

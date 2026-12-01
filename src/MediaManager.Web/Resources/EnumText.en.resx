@@ -252,4 +252,43 @@
   <data name="JobMessageKind.MissingFilesRemoved" xml:space="preserve">
     <value>Removed {0} missing files and {1} items</value>
   </data>
+  <data name="MetadataEditError.NotFound" xml:space="preserve">
+    <value>Item not found.</value>
+  </data>
+  <data name="MetadataEditError.Forbidden" xml:space="preserve">
+    <value>You are not allowed to do this.</value>
+  </data>
+  <data name="MetadataEditError.Conflict" xml:space="preserve">
+    <value>This item changed while you were editing. The form was reloaded with the current details; please make your changes again.</value>
+  </data>
+  <data name="MetadataEditError.Invalid" xml:space="preserve">
+    <value>Invalid value: {0}</value>
+  </data>
+  <data name="MetadataEditError.UnknownLanguage" xml:space="preserve">
+    <value>Unknown language: {0}</value>
+  </data>
+  <data name="MetadataEditError.UnknownCountry" xml:space="preserve">
+    <value>Unknown country: {0}</value>
+  </data>
+  <data name="MetadataEditError.NameRequired" xml:space="preserve">
+    <value>Enter a name.</value>
+  </data>
+  <data name="BulkMetadataAction.AddGenre" xml:space="preserve">
+    <value>Add genre</value>
+  </data>
+  <data name="BulkMetadataAction.RemoveGenre" xml:space="preserve">
+    <value>Remove genre</value>
+  </data>
+  <data name="BulkMetadataAction.AddTag" xml:space="preserve">
+    <value>Add tag</value>
+  </data>
+  <data name="BulkMetadataAction.RemoveTag" xml:space="preserve">
+    <value>Remove tag</value>
+  </data>
+  <data name="BulkMetadataAction.AddToCollection" xml:space="preserve">
+    <value>Add to collection</value>
+  </data>
+  <data name="BulkMetadataAction.RemoveFromCollection" xml:space="preserve">
+    <value>Remove from collection</value>
+  </data>
 </root>

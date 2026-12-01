@@ -1,0 +1,262 @@
+@page "/items/{Id:guid}/edit"
+@using MediaManager.Application.Metadata
+@using MediaManager.Domain.Media
+@using MediaManager.Domain.Metadata
+@inject MetadataEditService Editor
+@inject NavigationManager Navigation
+@inject IStringLocalizer<MediaText> T
+@inject IStringLocalizer<EnumText> E
+
+@* Elle metadata düzenleme (İB 6.5b, P0 §6). Sunucu tarafı form; her alanın yanında kilit kutusu. Değişen alanlar sunucuda otomatik
+   kilitlenir; kilidi kaldırılan alan kaydedilince yerel kaynağından yeniden okunur. Yetki: SuperAdmin, Admin, FamilyAdmin (K2). *@
+@if (_state is null)
+{
+    return;
+}
+
+<PageTitle>@T["Edit.Heading"]</PageTitle>
+
+<h1 class="h3 mb-2">@T["Edit.Heading"]</h1>
+<p class="text-body-secondary small mb-4">@T["Edit.LocksHelp"]</p>
+
+@if (_error is { } error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+<EditForm Model="Form" FormName="edit-metadata" OnSubmit="SaveAsync" method="post" Enhance>
+    <input type="hidden" name="Form.Version" value="@Form.Version" />
+    <div class="row g-3">
+        @Field("edit-title", T["Edit.Title"], MetadataField.Title, @<InputText id="edit-title" class="form-control" @bind-Value="Form.Title" maxlength="@MediaItem.MaxTitleLength" />)
+        @Field("edit-sort", T["Edit.SortTitle"], MetadataField.SortTitle, @<InputText id="edit-sort" class="form-control" @bind-Value="Form.SortTitle" maxlength="@MediaItem.MaxTitleLength" />)
+        @Field("edit-original", T["Edit.OriginalTitle"], MetadataField.OriginalTitle, @<InputText id="edit-original" class="form-control" @bind-Value="Form.OriginalTitle" maxlength="@MediaItem.MaxTitleLength" />)
+        @Field("edit-year", T["Edit.Year"], MetadataField.Year, @<InputText id="edit-year" class="form-control" inputmode="numeric" @bind-Value="Form.Year" maxlength="4" />, half: true)
+        @Field("edit-date", T["Edit.PremiereDate"], MetadataField.PremiereDate, @<InputText id="edit-date" type="date" class="form-control" @bind-Value="Form.PremiereDate" />, half: true)
+        @Field("edit-overview", T["Edit.Overview"], MetadataField.Overview, @<InputTextArea id="edit-overview" class="form-control" rows="5" @bind-Value="Form.Overview" maxlength="@MediaItem.MaxOverviewLength" />)
+        @Field("edit-genres", T["Edit.Genres"], MetadataField.Genres, @<InputText id="edit-genres" class="form-control" @bind-Value="Form.Genres" />, half: true)
+        @Field("edit-tags", T["Edit.Tags"], MetadataField.Tags, @<InputText id="edit-tags" class="form-control" @bind-Value="Form.Tags" />, half: true)
+        @Field("edit-actors", T["Edit.Actors"], MetadataField.People, @<InputTextArea id="edit-actors" class="form-control font-monospace" rows="6" @bind-Value="Form.Actors" />)
+        <div class="col-md-4">
+            <label class="form-label" for="edit-directors">@T["Edit.Directors"]</label>
+            <InputText id="edit-directors" class="form-control" @bind-Value="Form.Directors" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="edit-writers">@T["Edit.Writers"]</label>
+            <InputText id="edit-writers" class="form-control" @bind-Value="Form.Writers" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="edit-producers">@T["Edit.Producers"]</label>
+            <InputText id="edit-producers" class="form-control" @bind-Value="Form.Producers" />
+        </div>
+        @Field("edit-countries", T["Edit.Countries"], MetadataField.Countries, @<InputText id="edit-countries" class="form-control" @bind-Value="Form.Countries" />, half: true)
+        @Field("edit-language", T["Edit.Language"], MetadataField.Language, @<InputText id="edit-language" class="form-control" @bind-Value="Form.Language" />, half: true)
+        @Field("edit-rating", T["Edit.PersonalRating"], MetadataField.PersonalRating,
+            @<InputSelect id="edit-rating" class="form-select" @bind-Value="Form.PersonalRating">
+                <option value="">@T["Edit.NoRating"]</option>
+                @for (var value = 10; value >= 1; value--)
+                {
+                    <option value="@value">@T["Item.PersonalRatingValue", value]</option>
+                }
+            </InputSelect>, half: true)
+    </div>
+    <div class="d-flex gap-2 mt-4">
+        <button type="submit" class="btn btn-mm rounded-pill px-4">@T["Edit.Submit"]</button>
+        <a class="btn btn-glass rounded-pill px-4" href="@BackLink">@T["Edit.Cancel"]</a>
+    </div>
+</EditForm>
+
+@code {
+    /// <summary>Kilit kutusu ve alan; kilit adı <c>Form.Locks</c> listesine alan adıyla eklenir.</summary>
+    private RenderFragment Field(string id, string label, MetadataField field, RenderFragment input, bool half = false) => __builder =>
+    {
+        <div class="@(half ? "col-md-6" : "col-12")">
+            <label class="form-label" for="@id">@label</label>
+            <div class="input-group">
+                @input
+                <label class="input-group-text gap-1">
+                    <input class="form-check-input mt-0" type="checkbox" name="@($"Form.Locks[{field}]")" value="true" checked="@(Form.Locks?.GetValueOrDefault(field.ToString()) ?? false)"
+                           aria-label="@T["Edit.Locked", label]" />
+                    <i class="bi bi-lock" aria-hidden="true"></i>
+                </label>
+            </div>
+        </div>
+    };
+
+    private MetadataEditState? _state;
+    private string? _error;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    [SupplyParameterFromForm(FormName = "edit-metadata")]
+    private EditModel Form { get; set; } = null!;
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    private string BackLink => _state is { Kind: MediaItemKind.Series } ? $"series/{Id}" : $"items/{Id}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        _state = await Editor.GetAsync(Id, HttpContext?.RequestAborted ?? CancellationToken.None);
+        if (_state is null)
+        {
+            Navigation.NotFound();
+            return;
+        }
+
+        Form ??= EditModel.From(_state);
+    }
+
+    private async Task SaveAsync()
+    {
+        if (!Form.TryGetYear(out var year))
+        {
+            _error = T["Edit.YearInvalid"];
+            return;
+        }
+
+        var result = await Editor.SaveAsync(Id, Form.Version, Form.ToValues(year), CancellationToken.None);
+        if (result.Succeeded)
+        {
+            Navigation.NavigateTo($"{BackLink}?edited=true");
+            return;
+        }
+
+        _error = result.Error switch
+        {
+            MetadataEditError.Invalid => E[$"{nameof(MetadataEditError)}.{nameof(MetadataEditError.Invalid)}", FieldLabel(result.Detail)],
+            { } code and (MetadataEditError.UnknownLanguage or MetadataEditError.UnknownCountry) => E[$"{nameof(MetadataEditError)}.{code}", result.Detail ?? string.Empty],
+            { } code => E.Display(code),
+            null => null,
+        };
+
+        if (result.Error == MetadataEditError.Conflict)
+        {
+            // Güncel değerlerle yeniden doldurulur; kullanıcı değişikliğini tekrar yapar.
+            _state = await Editor.GetAsync(Id, CancellationToken.None);
+            Form = _state is null ? Form : EditModel.From(_state);
+        }
+    }
+
+    private string FieldLabel(string? field) => Enum.TryParse<MetadataField>(field, out var value) ? value switch
+    {
+        MetadataField.Title => T["Edit.Title"],
+        MetadataField.SortTitle => T["Edit.SortTitle"],
+        MetadataField.OriginalTitle => T["Edit.OriginalTitle"],
+        MetadataField.Overview => T["Edit.Overview"],
+        MetadataField.Year => T["Edit.Year"],
+        MetadataField.PersonalRating => T["Edit.PersonalRating"],
+        MetadataField.Genres => T["Edit.Genres"],
+        MetadataField.Tags => T["Edit.Tags"],
+        MetadataField.People => T["Edit.Actors"],
+        _ => value.ToString(),
+    } : string.Empty;
+
+    /// <summary>Form alanları metin olarak taşınır; listeler virgülle, oyuncular satırla ayrılır.</summary>
+    private sealed class EditModel
+    {
+        public int Version { get; set; }
+
+        public string? Title { get; set; }
+
+        public string? SortTitle { get; set; }
+
+        public string? OriginalTitle { get; set; }
+
+        public string? Overview { get; set; }
+
+        public string? Year { get; set; }
+
+        public string? PremiereDate { get; set; }
+
+        public int? PersonalRating { get; set; }
+
+        public string? Language { get; set; }
+
+        public string? Countries { get; set; }
+
+        public string? Genres { get; set; }
+
+        public string? Tags { get; set; }
+
+        public string? Actors { get; set; }
+
+        public string? Directors { get; set; }
+
+        public string? Writers { get; set; }
+
+        public string? Producers { get; set; }
+
+        /// <summary>Alan adı → kilitli mi (form: <c>Form.Locks[Title]=true</c>; işaretsiz kutu gönderilmez).</summary>
+        public Dictionary<string, bool>? Locks { get; set; } = [];
+
+        public static EditModel From(MetadataEditState state)
+        {
+            var values = state.Values;
+            return new EditModel
+            {
+                Version = state.Version,
+                Title = values.Title,
+                SortTitle = values.SortTitle,
+                OriginalTitle = values.OriginalTitle,
+                Overview = values.Overview,
+                Year = values.Year?.ToString(CultureInfo.InvariantCulture),
+                PremiereDate = values.PremiereDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                PersonalRating = values.PersonalRating,
+                Language = values.OriginalLanguage,
+                Countries = string.Join(", ", values.Countries),
+                Genres = string.Join(", ", values.Genres),
+                Tags = string.Join(", ", values.Tags),
+                Actors = string.Join("\n", values.Actors.Select(a => a.Character is null ? a.Name : $"{a.Name} | {a.Character}")),
+                Directors = string.Join(", ", values.Directors),
+                Writers = string.Join(", ", values.Writers),
+                Producers = string.Join(", ", values.Producers),
+                Locks = Enum.GetValues<MetadataField>().Where(f => f != MetadataField.None && values.Locks.HasFlag(f)).ToDictionary(f => f.ToString(), _ => true),
+            };
+        }
+
+        public bool TryGetYear(out int? year)
+        {
+            year = null;
+            if (string.IsNullOrWhiteSpace(Year))
+            {
+                return true;
+            }
+
+            if (int.TryParse(Year.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var parsed))
+            {
+                year = parsed;
+                return true;
+            }
+
+            return false;
+        }
+
+        public MetadataValues ToValues(int? year) => new(
+            Title ?? string.Empty,
+            SortTitle,
+            OriginalTitle,
+            Overview,
+            year,
+            DateOnly.TryParseExact(PremiereDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null,
+            PersonalRating,
+            Language,
+            List(Countries),
+            List(Genres),
+            List(Tags),
+            (Actors ?? string.Empty).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(line => line.Split('|', 2, StringSplitOptions.TrimEntries))
+                .Where(parts => parts[0].Length > 0)
+                .Select(parts => new ActorLine(parts[0], parts.Length > 1 && parts[1].Length > 0 ? parts[1] : null))
+                .ToList(),
+            List(Directors),
+            List(Writers),
+            List(Producers),
+            (Locks ?? []).Where(entry => entry.Value).Select(entry => Enum.TryParse<MetadataField>(entry.Key, out var field) ? field : MetadataField.None)
+                .Aggregate(MetadataField.None, (all, field) => all | field));
+
+        private static List<string> List(string? value) =>
+            (value ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+    }
+}

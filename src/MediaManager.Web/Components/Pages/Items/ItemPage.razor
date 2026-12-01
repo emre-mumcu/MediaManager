@@ -8,6 +8,7 @@
 @inject IStringLocalizer<MediaText> T
 @inject IStringLocalizer<EnumText> E
 @inject IStringLocalizer<UiText> Ui
+@inject MediaManager.Application.Metadata.MetadataEditService Editor
 
 @* İçerik detayı (ADR-0028 D5): koyu "sahne" başlık (her temada data-bs-theme="dark"; poster yalnızca film/dizide, D3), oynatıcı (Direct Play; özel oynatıcı Phase 7) ve teknik bilgiler.
    Mutlak dosya yolu sayfaya yazılmaz; yalnızca klasöre göreli yol gösterilir. *@
@@ -100,6 +101,12 @@
                 {
                     <p class="col-lg-9 mb-3 text-break">@overview</p>
                 }
+            }
+            @if (_canEdit)
+            {
+                <a class="btn btn-glass btn-sm rounded-pill px-3 mb-3 d-inline-flex align-items-center gap-2" href="@($"items/{Id}/edit")">
+                    <i class="bi bi-pencil" aria-hidden="true"></i>@T["Edit.Button"]
+                </a>
             }
             @if (_state.ResumePosition > TimeSpan.Zero)
             {
@@ -231,6 +238,11 @@
     }
 </section>
 
+
+@if (Edited)
+{
+    <Toast Message="@T["Edit.Saved"]" Variant="ToastVariant.Success" />
+}
 @code {
     private MediaDetails? _item;
     private PlaybackState? _state;
@@ -245,6 +257,12 @@
     public Guid Id { get; set; }
 
     /// <summary>Oynatılacak sürüm veya parça; yoksa veya kullanılamıyorsa ilk kullanılabilir dosya.</summary>
+    private bool _canEdit;
+
+    /// <summary>Düzenleme sayfasından dönüşte "kaydedildi" bildirimi.</summary>
+    [SupplyParameterFromQuery(Name = "edited")]
+    public bool Edited { get; set; }
+
     [SupplyParameterFromQuery(Name = "file")]
     public Guid? FileId { get; set; }
 
@@ -275,6 +293,7 @@
         }
 
         _state = await Progress.GetStateAsync(Id, cancellationToken);
+        _canEdit = await Editor.CanEditAsync(cancellationToken);
         _available = _item.Files.Where(file => file.IsAvailable).ToList();
         _playable = _available.FirstOrDefault(file => file.Id == FileId) ?? _available.FirstOrDefault();
         _primary = _playable ?? _item.Files.FirstOrDefault();

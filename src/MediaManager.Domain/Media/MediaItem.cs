@@ -223,7 +223,7 @@ public abstract class MediaItem
     public void SetCountries(IEnumerable<string> codes, DateTime nowUtc)
     {
         var wanted = codes.Distinct(StringComparer.Ordinal).Select(code => new ItemCountry(code)).ToList();
-        if (!wanted.Select(c => c.Code).SequenceEqual(_countries.Select(c => c.Code), StringComparer.Ordinal))
+        if (!wanted.Select(c => c.Code).ToHashSet(StringComparer.Ordinal).SetEquals(_countries.Select(c => c.Code)))
         {
             _countries.Clear();
             _countries.AddRange(wanted);

@@ -405,4 +405,103 @@
   <data name="Item.Genres" xml:space="preserve">
     <value>Türler</value>
   </data>
+  <data name="Edit.Button" xml:space="preserve">
+    <value>Düzenle</value>
+  </data>
+  <data name="Edit.Heading" xml:space="preserve">
+    <value>Bilgileri düzenle</value>
+  </data>
+  <data name="Edit.Title" xml:space="preserve">
+    <value>Başlık</value>
+  </data>
+  <data name="Edit.SortTitle" xml:space="preserve">
+    <value>Sıralama başlığı (boşsa başlıktan)</value>
+  </data>
+  <data name="Edit.OriginalTitle" xml:space="preserve">
+    <value>Orijinal başlık</value>
+  </data>
+  <data name="Edit.Overview" xml:space="preserve">
+    <value>Açıklama</value>
+  </data>
+  <data name="Edit.Year" xml:space="preserve">
+    <value>Yıl</value>
+  </data>
+  <data name="Edit.PremiereDate" xml:space="preserve">
+    <value>Yayın tarihi</value>
+  </data>
+  <data name="Edit.PersonalRating" xml:space="preserve">
+    <value>Kişisel puan</value>
+  </data>
+  <data name="Edit.NoRating" xml:space="preserve">
+    <value>Puan yok</value>
+  </data>
+  <data name="Edit.Language" xml:space="preserve">
+    <value>Orijinal dil (ad veya kod)</value>
+  </data>
+  <data name="Edit.Countries" xml:space="preserve">
+    <value>Ülkeler (ad veya kod, virgülle)</value>
+  </data>
+  <data name="Edit.Genres" xml:space="preserve">
+    <value>Türler (virgülle)</value>
+  </data>
+  <data name="Edit.Tags" xml:space="preserve">
+    <value>Etiketler (virgülle)</value>
+  </data>
+  <data name="Edit.Actors" xml:space="preserve">
+    <value>Oyuncular (satır başına: Ad | Karakter)</value>
+  </data>
+  <data name="Edit.Directors" xml:space="preserve">
+    <value>Yönetmenler (virgülle)</value>
+  </data>
+  <data name="Edit.Writers" xml:space="preserve">
+    <value>Senaristler (virgülle)</value>
+  </data>
+  <data name="Edit.Producers" xml:space="preserve">
+    <value>Yapımcılar (virgülle)</value>
+  </data>
+  <data name="Edit.Locked" xml:space="preserve">
+    <value>{0} kilitli</value>
+  </data>
+  <data name="Edit.LocksHelp" xml:space="preserve">
+    <value>Kilitli alanlar tarama ve NFO değişikliklerinde korunur. Değiştirdiğiniz alanlar otomatik kilitlenir; kilidini kaldırdığınız alan kaydedince yerel kaynağından (NFO, video etiketi, dosya adı) yeniden okunur.</value>
+  </data>
+  <data name="Edit.Submit" xml:space="preserve">
+    <value>Kaydet</value>
+  </data>
+  <data name="Edit.Cancel" xml:space="preserve">
+    <value>Vazgeç</value>
+  </data>
+  <data name="Edit.Saved" xml:space="preserve">
+    <value>Bilgiler kaydedildi.</value>
+  </data>
+  <data name="Edit.YearInvalid" xml:space="preserve">
+    <value>Yıl bir sayı olmalıdır.</value>
+  </data>
+  <data name="Bulk.Select" xml:space="preserve">
+    <value>Toplu düzenle</value>
+  </data>
+  <data name="Bulk.Heading" xml:space="preserve">
+    <value>Toplu düzenleme</value>
+  </data>
+  <data name="Bulk.Help" xml:space="preserve">
+    <value>Değiştirmek istediğiniz içerikleri seçin, işlemi ve adı girin. Değişen alan otomatik kilitlenir.</value>
+  </data>
+  <data name="Bulk.Action" xml:space="preserve">
+    <value>İşlem</value>
+  </data>
+  <data name="Bulk.Name" xml:space="preserve">
+    <value>Ad</value>
+  </data>
+  <data name="Bulk.SelectAll" xml:space="preserve">
+    <value>Tümünü seç</value>
+  </data>
+  <data name="Bulk.Apply" xml:space="preserve">
+    <value>Uygula</value>
+  </data>
+  <data name="Bulk.Done" xml:space="preserve">
+    <value>{0} içerik güncellendi.</value>
+  </data>
+  <data name="Bulk.Close" xml:space="preserve">
+    <value>Toplu düzenlemeyi kapat</value>
+  </data>
 </root>

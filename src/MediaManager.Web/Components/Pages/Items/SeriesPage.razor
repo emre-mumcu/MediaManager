@@ -3,6 +3,7 @@
 @using MediaManager.Application.Playback
 @inject MediaQueries Media
 @inject PlaybackProgressService Progress
+@inject MediaManager.Application.Metadata.MetadataEditService Editor
 @inject NavigationManager Navigation
 @inject IStringLocalizer<MediaText> T
 @inject IStringLocalizer<EnumText> E
@@ -59,6 +60,12 @@
                 {
                     <p class="col-lg-9 mb-3 text-break">@overview</p>
                 }
+            }
+            @if (_canEdit)
+            {
+                <a class="btn btn-glass btn-sm rounded-pill px-3 mb-3 d-inline-flex align-items-center gap-2" href="@($"items/{Id}/edit")">
+                    <i class="bi bi-pencil" aria-hidden="true"></i>@T["Edit.Button"]
+                </a>
             }
             @if (_next is { } next)
             {
@@ -159,6 +166,11 @@
     </Shelf>
 }
 
+
+@if (Edited)
+{
+    <Toast Message="@T["Edit.Saved"]" Variant="ToastVariant.Success" />
+}
 @code {
     private SeriesDetails? _series;
     private NextEpisode? _next;
@@ -167,6 +179,12 @@
     public Guid Id { get; set; }
 
     /// <summary>Seçilen sezon numarası (0 = özel bölümler); yoksa ilk normal sezon.</summary>
+    private bool _canEdit;
+
+    /// <summary>Düzenleme sayfasından dönüşte "kaydedildi" bildirimi.</summary>
+    [SupplyParameterFromQuery(Name = "edited")]
+    public bool Edited { get; set; }
+
     [SupplyParameterFromQuery(Name = "season")]
     public int? Season { get; set; }
 
@@ -184,5 +202,6 @@
         }
 
         _next = await Progress.GetNextEpisodeAsync(Id, cancellationToken);
+        _canEdit = await Editor.CanEditAsync(cancellationToken);
     }
 }

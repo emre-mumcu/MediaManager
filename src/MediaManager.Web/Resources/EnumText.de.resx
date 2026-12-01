@@ -252,4 +252,43 @@
   <data name="JobMessageKind.MissingFilesRemoved" xml:space="preserve">
     <value>{0} fehlende Dateien und {1} Elemente entfernt</value>
   </data>
+  <data name="MetadataEditError.NotFound" xml:space="preserve">
+    <value>Inhalt nicht gefunden.</value>
+  </data>
+  <data name="MetadataEditError.Forbidden" xml:space="preserve">
+    <value>Dazu sind Sie nicht berechtigt.</value>
+  </data>
+  <data name="MetadataEditError.Conflict" xml:space="preserve">
+    <value>Dieser Inhalt wurde während der Bearbeitung geändert. Das Formular wurde neu geladen; bitte nehmen Sie Ihre Änderungen erneut vor.</value>
+  </data>
+  <data name="MetadataEditError.Invalid" xml:space="preserve">
+    <value>Ungültiger Wert: {0}</value>
+  </data>
+  <data name="MetadataEditError.UnknownLanguage" xml:space="preserve">
+    <value>Unbekannte Sprache: {0}</value>
+  </data>
+  <data name="MetadataEditError.UnknownCountry" xml:space="preserve">
+    <value>Unbekanntes Land: {0}</value>
+  </data>
+  <data name="MetadataEditError.NameRequired" xml:space="preserve">
+    <value>Geben Sie einen Namen ein.</value>
+  </data>
+  <data name="BulkMetadataAction.AddGenre" xml:space="preserve">
+    <value>Genre hinzufügen</value>
+  </data>
+  <data name="BulkMetadataAction.RemoveGenre" xml:space="preserve">
+    <value>Genre entfernen</value>
+  </data>
+  <data name="BulkMetadataAction.AddTag" xml:space="preserve">
+    <value>Schlagwort hinzufügen</value>
+  </data>
+  <data name="BulkMetadataAction.RemoveTag" xml:space="preserve">
+    <value>Schlagwort entfernen</value>
+  </data>
+  <data name="BulkMetadataAction.AddToCollection" xml:space="preserve">
+    <value>Zur Sammlung hinzufügen</value>
+  </data>
+  <data name="BulkMetadataAction.RemoveFromCollection" xml:space="preserve">
+    <value>Aus Sammlung entfernen</value>
+  </data>
 </root>

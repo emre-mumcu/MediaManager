@@ -405,4 +405,103 @@
   <data name="Item.Genres" xml:space="preserve">
     <value>Genres</value>
   </data>
+  <data name="Edit.Button" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Edit.Heading" xml:space="preserve">
+    <value>Edit details</value>
+  </data>
+  <data name="Edit.Title" xml:space="preserve">
+    <value>Title</value>
+  </data>
+  <data name="Edit.SortTitle" xml:space="preserve">
+    <value>Sort title (empty: from title)</value>
+  </data>
+  <data name="Edit.OriginalTitle" xml:space="preserve">
+    <value>Original title</value>
+  </data>
+  <data name="Edit.Overview" xml:space="preserve">
+    <value>Overview</value>
+  </data>
+  <data name="Edit.Year" xml:space="preserve">
+    <value>Year</value>
+  </data>
+  <data name="Edit.PremiereDate" xml:space="preserve">
+    <value>Release date</value>
+  </data>
+  <data name="Edit.PersonalRating" xml:space="preserve">
+    <value>Personal rating</value>
+  </data>
+  <data name="Edit.NoRating" xml:space="preserve">
+    <value>No rating</value>
+  </data>
+  <data name="Edit.Language" xml:space="preserve">
+    <value>Original language (name or code)</value>
+  </data>
+  <data name="Edit.Countries" xml:space="preserve">
+    <value>Countries (name or code, comma separated)</value>
+  </data>
+  <data name="Edit.Genres" xml:space="preserve">
+    <value>Genres (comma separated)</value>
+  </data>
+  <data name="Edit.Tags" xml:space="preserve">
+    <value>Tags (comma separated)</value>
+  </data>
+  <data name="Edit.Actors" xml:space="preserve">
+    <value>Cast (one per line: Name | Character)</value>
+  </data>
+  <data name="Edit.Directors" xml:space="preserve">
+    <value>Directors (comma separated)</value>
+  </data>
+  <data name="Edit.Writers" xml:space="preserve">
+    <value>Writers (comma separated)</value>
+  </data>
+  <data name="Edit.Producers" xml:space="preserve">
+    <value>Producers (comma separated)</value>
+  </data>
+  <data name="Edit.Locked" xml:space="preserve">
+    <value>{0} locked</value>
+  </data>
+  <data name="Edit.LocksHelp" xml:space="preserve">
+    <value>Locked fields are kept when scanning or when NFO files change. Fields you change are locked automatically; a field you unlock is re-read from its local source (NFO, video tag, file name) when you save.</value>
+  </data>
+  <data name="Edit.Submit" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Edit.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Edit.Saved" xml:space="preserve">
+    <value>Details saved.</value>
+  </data>
+  <data name="Edit.YearInvalid" xml:space="preserve">
+    <value>Year must be a number.</value>
+  </data>
+  <data name="Bulk.Select" xml:space="preserve">
+    <value>Bulk edit</value>
+  </data>
+  <data name="Bulk.Heading" xml:space="preserve">
+    <value>Bulk edit</value>
+  </data>
+  <data name="Bulk.Help" xml:space="preserve">
+    <value>Select the items to change, then choose an action and a name. Changed fields are locked automatically.</value>
+  </data>
+  <data name="Bulk.Action" xml:space="preserve">
+    <value>Action</value>
+  </data>
+  <data name="Bulk.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Bulk.SelectAll" xml:space="preserve">
+    <value>Select all</value>
+  </data>
+  <data name="Bulk.Apply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="Bulk.Done" xml:space="preserve">
+    <value>{0} items updated.</value>
+  </data>
+  <data name="Bulk.Close" xml:space="preserve">
+    <value>Close bulk edit</value>
+  </data>
 </root>

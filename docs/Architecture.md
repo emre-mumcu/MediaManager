@@ -134,7 +134,7 @@ MediaManager/
 │  │  ├─ Scanning/                    # LibraryScanner, MediaProbeService, iş yürütücüleri, Naming/ (MovieNameParser, EpisodeNameParser, ...)
 │  │  ├─ Jobs/                        # IBackgroundJobHandler, IJobProgress
 │  │  ├─ Media/                       # MediaQueries, MediaHierarchy
-│  │  ├─ Metadata/                    # NfoParser, NfoLocator, LocalMetadataService, EmbeddedTitles, CountryCodes (İB 6.5a)
+│  │  ├─ Metadata/                    # NfoParser, NfoLocator, LocalMetadataService, EmbeddedTitles, CountryCodes (İB 6.5a), MetadataEditService (İB 6.5b)
 │  │  ├─ Artwork/                     # ArtworkService, FrameSelectionPolicy
 │  │  ├─ Photos/                      # PhotoQueryService, TimelineService
 │  │  ├─ Playback/                    # PlaybackDecisionService, ClientProfile, ProgressService
@@ -289,6 +289,8 @@ Resource-based handler'lar:
 | Ebeveyn kontrolü ayarları | ✔ | ✔ | ✔ (kendine bağlı) | — | — |
 | İzleme geçmişini görme | ✔ | ✔ | ✔ (yalnızca kendine bağlı **Child**) | Kendi | Kendi |
 | Transcoding izni ve bitrate sınırı | ✔ | ✔ | — | — | — |
+
+Uygulama (İB 6.5b): "Metadata düzenleme" satırı `UserAccessContext.CanEditMetadata` ile uygulanır. Düzenlenen öğe her zaman erişim filtresinden geçer (ADR-0015); FamilyAdmin yalnızca erişebildiği kütüphanelerin öğelerini düzenler. Kapak düzenleme İB 6.6'da gelir.
 
 ### 5.6 İlk kurulum ve davet
 

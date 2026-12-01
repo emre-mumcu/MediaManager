@@ -21,6 +21,7 @@ public static class DependencyInjection
         services.AddScoped<LibraryScanner>();
         services.AddScoped<LocalMetadataService>();
         services.AddScoped<OrphanMetadataCleanup>();
+        services.AddScoped<MetadataEditService>();
         services.AddScoped<MediaProbeService>();
         services.AddScoped<ArtworkService>();
         services.AddScoped<ArtworkQueries>();

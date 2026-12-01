@@ -13,6 +13,7 @@ public sealed record AccessProfile(IReadOnlyList<string> Roles, int? MaxContentR
 /// <summary>
 /// Bir kullanıcının erişim bağlamı (Architecture §6.4, ADR-0015): erişebildiği kütüphaneler ve ebeveyn kontrolü.
 /// SuperAdmin ve Admin bütün kütüphanelere erişir ve kütüphaneleri yönetir; ebeveyn filtresi onlara uygulanmaz.
+/// <c>CanEditMetadata</c>: metadata düzenleme (Architecture §5.5 K2): SuperAdmin, Admin ve erişebildiği kütüphanelerde FamilyAdmin.
 /// </summary>
 public sealed record UserAccessContext(
     Guid UserId,
@@ -20,7 +21,8 @@ public sealed record UserAccessContext(
     bool CanManageLibraries,
     IReadOnlyList<Guid> LibraryIds,
     int? MaxRatingAge,
-    bool HideUnrated)
+    bool HideUnrated,
+    bool CanEditMetadata = false)
 {
     /// <summary>Hesap bulunamadı veya pasif: hiçbir içeriğe erişim yok.</summary>
     public static UserAccessContext None(Guid userId) => new(userId, false, false, [], null, false);
@@ -114,14 +116,15 @@ public sealed class MediaAccess(IMediaDbContext db, ICurrentUser currentUser, IU
 
         if (profile.Roles.Any(role => AdministratorRoles.Contains(role, StringComparer.Ordinal)))
         {
-            return new UserAccessContext(userId, AllLibraries: true, CanManageLibraries: true, [], null, false);
+            return new UserAccessContext(userId, AllLibraries: true, CanManageLibraries: true, [], null, false, CanEditMetadata: true);
         }
 
         var libraryIds = await db.UserLibraryAccess.AsNoTracking()
             .Where(access => access.UserId == userId)
             .Select(access => access.LibraryId)
             .ToListAsync(cancellationToken);
-        return new UserAccessContext(userId, false, false, libraryIds, profile.MaxContentRatingAge, profile.HideUnratedContent);
+        return new UserAccessContext(userId, false, false, libraryIds, profile.MaxContentRatingAge, profile.HideUnratedContent,
+            CanEditMetadata: profile.Roles.Contains(AppRoles.FamilyAdmin, StringComparer.Ordinal));
     }
 
     /// <summary>Hesap, rol veya kütüphane erişimi değişince bağlamı hemen yeniden yükletir.</summary>

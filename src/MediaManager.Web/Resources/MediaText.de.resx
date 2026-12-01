@@ -405,4 +405,103 @@
   <data name="Item.Genres" xml:space="preserve">
     <value>Genres</value>
   </data>
+  <data name="Edit.Button" xml:space="preserve">
+    <value>Bearbeiten</value>
+  </data>
+  <data name="Edit.Heading" xml:space="preserve">
+    <value>Details bearbeiten</value>
+  </data>
+  <data name="Edit.Title" xml:space="preserve">
+    <value>Titel</value>
+  </data>
+  <data name="Edit.SortTitle" xml:space="preserve">
+    <value>Sortiertitel (leer: aus dem Titel)</value>
+  </data>
+  <data name="Edit.OriginalTitle" xml:space="preserve">
+    <value>Originaltitel</value>
+  </data>
+  <data name="Edit.Overview" xml:space="preserve">
+    <value>Beschreibung</value>
+  </data>
+  <data name="Edit.Year" xml:space="preserve">
+    <value>Jahr</value>
+  </data>
+  <data name="Edit.PremiereDate" xml:space="preserve">
+    <value>Erscheinungsdatum</value>
+  </data>
+  <data name="Edit.PersonalRating" xml:space="preserve">
+    <value>Persönliche Bewertung</value>
+  </data>
+  <data name="Edit.NoRating" xml:space="preserve">
+    <value>Keine Bewertung</value>
+  </data>
+  <data name="Edit.Language" xml:space="preserve">
+    <value>Originalsprache (Name oder Code)</value>
+  </data>
+  <data name="Edit.Countries" xml:space="preserve">
+    <value>Länder (Name oder Code, durch Komma getrennt)</value>
+  </data>
+  <data name="Edit.Genres" xml:space="preserve">
+    <value>Genres (durch Komma getrennt)</value>
+  </data>
+  <data name="Edit.Tags" xml:space="preserve">
+    <value>Schlagwörter (durch Komma getrennt)</value>
+  </data>
+  <data name="Edit.Actors" xml:space="preserve">
+    <value>Besetzung (eine Zeile pro Person: Name | Rolle)</value>
+  </data>
+  <data name="Edit.Directors" xml:space="preserve">
+    <value>Regie (durch Komma getrennt)</value>
+  </data>
+  <data name="Edit.Writers" xml:space="preserve">
+    <value>Drehbuch (durch Komma getrennt)</value>
+  </data>
+  <data name="Edit.Producers" xml:space="preserve">
+    <value>Produktion (durch Komma getrennt)</value>
+  </data>
+  <data name="Edit.Locked" xml:space="preserve">
+    <value>{0} gesperrt</value>
+  </data>
+  <data name="Edit.LocksHelp" xml:space="preserve">
+    <value>Gesperrte Felder bleiben beim Scannen und bei NFO-Änderungen erhalten. Geänderte Felder werden automatisch gesperrt; ein entsperrtes Feld wird beim Speichern aus seiner lokalen Quelle (NFO, Video-Tag, Dateiname) neu gelesen.</value>
+  </data>
+  <data name="Edit.Submit" xml:space="preserve">
+    <value>Speichern</value>
+  </data>
+  <data name="Edit.Cancel" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="Edit.Saved" xml:space="preserve">
+    <value>Details gespeichert.</value>
+  </data>
+  <data name="Edit.YearInvalid" xml:space="preserve">
+    <value>Das Jahr muss eine Zahl sein.</value>
+  </data>
+  <data name="Bulk.Select" xml:space="preserve">
+    <value>Mehrfach bearbeiten</value>
+  </data>
+  <data name="Bulk.Heading" xml:space="preserve">
+    <value>Mehrfachbearbeitung</value>
+  </data>
+  <data name="Bulk.Help" xml:space="preserve">
+    <value>Wählen Sie die Inhalte aus, dann Aktion und Namen. Geänderte Felder werden automatisch gesperrt.</value>
+  </data>
+  <data name="Bulk.Action" xml:space="preserve">
+    <value>Aktion</value>
+  </data>
+  <data name="Bulk.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Bulk.SelectAll" xml:space="preserve">
+    <value>Alle auswählen</value>
+  </data>
+  <data name="Bulk.Apply" xml:space="preserve">
+    <value>Anwenden</value>
+  </data>
+  <data name="Bulk.Done" xml:space="preserve">
+    <value>{0} Inhalte aktualisiert.</value>
+  </data>
+  <data name="Bulk.Close" xml:space="preserve">
+    <value>Mehrfachbearbeitung schließen</value>
+  </data>
 </root>
