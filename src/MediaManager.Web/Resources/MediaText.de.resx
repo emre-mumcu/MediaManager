@@ -348,4 +348,22 @@
   <data name="Series.Watched" xml:space="preserve">
     <value>Gesehen</value>
   </data>
+  <data name="Series.Code" xml:space="preserve">
+    <value>S{0:00} · F{1:00}</value>
+  </data>
+  <data name="Home.NextUp" xml:space="preserve">
+    <value>Als Nächstes</value>
+  </data>
+  <data name="Series.Play.Start" xml:space="preserve">
+    <value>Ansehen</value>
+  </data>
+  <data name="Series.Play.Resume" xml:space="preserve">
+    <value>Fortsetzen</value>
+  </data>
+  <data name="Series.Play.Next" xml:space="preserve">
+    <value>Nächste Folge</value>
+  </data>
+  <data name="Series.PlayedCount" xml:space="preserve">
+    <value>{0} von {1} Folgen gesehen</value>
+  </data>
 </root>

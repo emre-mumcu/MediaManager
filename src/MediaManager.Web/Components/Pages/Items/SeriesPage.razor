@@ -1,6 +1,8 @@
 @page "/series/{Id:guid}"
 @using MediaManager.Application.Media
+@using MediaManager.Application.Playback
 @inject MediaQueries Media
+@inject PlaybackProgressService Progress
 @inject NavigationManager Navigation
 @inject IStringLocalizer<MediaText> T
 @inject IStringLocalizer<EnumText> E
@@ -37,7 +39,20 @@
                 <span>@E.Display(MediaManager.Domain.Media.MediaItemKind.Series)</span>
                 <span>@T["Series.SeasonCount", _series.Seasons.Count]</span>
                 <span>@T["Series.EpisodeCount", _series.Seasons.Sum(season => season.EpisodeCount)]</span>
+                @if (_series.PlayedEpisodeCount > 0)
+                {
+                    <span>@T["Series.PlayedCount", _series.PlayedEpisodeCount, _series.Seasons.Sum(season => season.EpisodeCount)]</span>
+                }
             </div>
+            @if (_next is { } next)
+            {
+                @* Oynatma düğmesi (İB 6.4b): yarıda kalan bölüm, yoksa izlenmemiş ilk bölüm. *@
+                <a class="btn btn-mm btn-lg rounded-pill px-4 mt-3 d-inline-flex align-items-center gap-2" href="@($"items/{next.EpisodeId}")">
+                    <i class="bi bi-play-fill" aria-hidden="true"></i>
+                    <span>@T[$"Series.Play.{next.Kind}"]</span>
+                    <span class="opacity-75">@SeriesText.Code(T, next.Episode)</span>
+                </a>
+            }
         </div>
     </div>
 </section>
@@ -125,6 +140,7 @@
 
 @code {
     private SeriesDetails? _series;
+    private NextEpisode? _next;
 
     [Parameter]
     public Guid Id { get; set; }
@@ -138,10 +154,14 @@
 
     protected override async Task OnInitializedAsync()
     {
-        _series = await Media.GetSeriesAsync(Id, Season, HttpContext?.RequestAborted ?? CancellationToken.None);
+        var cancellationToken = HttpContext?.RequestAborted ?? CancellationToken.None;
+        _series = await Media.GetSeriesAsync(Id, Season, cancellationToken);
         if (_series is null)
         {
             Navigation.NotFound();
+            return;
         }
+
+        _next = await Progress.GetNextEpisodeAsync(Id, cancellationToken);
     }
 }

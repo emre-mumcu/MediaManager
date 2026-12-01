@@ -348,4 +348,22 @@
   <data name="Series.Watched" xml:space="preserve">
     <value>İzlendi</value>
   </data>
+  <data name="Series.Code" xml:space="preserve">
+    <value>S{0:00} · B{1:00}</value>
+  </data>
+  <data name="Home.NextUp" xml:space="preserve">
+    <value>Sıradaki</value>
+  </data>
+  <data name="Series.Play.Start" xml:space="preserve">
+    <value>İzlemeye başla</value>
+  </data>
+  <data name="Series.Play.Resume" xml:space="preserve">
+    <value>Devam et</value>
+  </data>
+  <data name="Series.Play.Next" xml:space="preserve">
+    <value>Sıradaki bölüm</value>
+  </data>
+  <data name="Series.PlayedCount" xml:space="preserve">
+    <value>{0}/{1} bölüm izlendi</value>
+  </data>
 </root>

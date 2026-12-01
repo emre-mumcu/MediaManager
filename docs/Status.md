@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-30
 **Güncel faz:** Phase 6 — Media Management
-**Güncel adım:** İB 6.4a tamamlandı (commit onayı bekliyor); sıradaki İB 6.4b
+**Güncel adım:** İB 6.4b tamamlandı (commit onayı bekliyor); sıradaki İB 6.5
 
 ---
 
@@ -18,7 +18,7 @@
 | Phase 3 — Walking Skeleton | ✔ Tamamlandı (2026-11-29); ScanIssue İB 6.3a'da tamamlandı |
 | Phase 4 — UI Foundation | ✔ Tamamlandı (2026-11-29); kabul maddeleri 5 (375 px) ve 6 (Lighthouse) kullanıcı kontrolünde |
 | Phase 5 — Identity & Security | ✔ Otomatik kriterler tamamlandı (2026-11-30); kriter 3 ve 9 telefonla kullanıcı testinde |
-| Phase 6 — Media Management | Devam ediyor: 6.2, 6.1, 6.3a, 6.3b tamamlandı |
+| Phase 6 — Media Management | Devam ediyor: 6.1, 6.2, 6.3, 6.4 tamamlandı |
 | Phase 7 — Playback | Başlamadı |
 | Phase 8 — Photo Gallery | Başlamadı |
 | Phase 9 — Advanced Features | Başlamadı |
@@ -801,8 +801,8 @@ Yok.
 | 6.1 | Medya kaynakları, `SourceHealthMonitor`, çevrimdışı rozeti, yeniden bağlanınca artımlı tarama; kütüphane adını düzenleme, klasör çıkarma, kütüphane silme | ✔ (e2e81ee) |
 | 6.3a | Tarayıcı çekirdeği: diff, parmak izi ile taşınma, Missing, sürüm/parça, ekstralar, eşleşmemiş içerik, harici altyazılar, ScanIssue | ✔ (af8668f) |
 | 6.3b | `FolderWatcher`, zamanlanmış tarama, 30 günlük Missing temizliği, tarama sorunları arayüzü | ✔ (cb4478d) |
-| 6.4a | Dizi, sezon, bölüm modeli; TV Shows taraması; dizi sayfası (sezon seçici), bölüm sayfası; ebeveyn kontrolü dizi üzerinden | ✔ (commit bekliyor) |
-| 6.4b | "Sıradaki bölüm" (dizi sayfası ve ana sayfa şeridi), Devam Et etiketleri, dizinin izlenme durumu, TV için son eklenenler | ☐ |
+| 6.4a | Dizi, sezon, bölüm modeli; TV Shows taraması; dizi sayfası (sezon seçici), bölüm sayfası; ebeveyn kontrolü dizi üzerinden | ✔ (fdef51b) |
+| 6.4b | "Sıradaki bölüm" (dizi sayfası ve ana sayfa şeridi), Devam Et etiketleri, dizinin izlenme durumu, TV için son eklenenler | ✔ (commit bekliyor) |
 | 6.5 | Yerel metadata: NFO, gömülü etiketler, öncelik, elle düzenleme, alan kilitleme, toplu düzenleme | ☐ |
 | 6.6 | Görsel hattı: kaynak önceliği, aday kareler, HDR, elle kare seçimi, görsel yükleme, dizi/sezon kapakları | ☐ |
 | 6.7 | Eşleşmemiş içerik sayfası; içerik derecelendirmesi düzenleme | ☐ |
@@ -1019,9 +1019,37 @@ Yok.
   - Desteklenmeyen tür testleri artık Photos'u kullanıyor.
 - Test sonucu: 1132 test; 1131 başarılı, 1 atlandı; 0 uyarı. 2 ardışık tam çalıştırma yeşil.
 
+### İB 6.4b notları
+
+- **Varsayılanlar (Database-Design §5'e uygun; veri modeli ve güvenliği etkilemez, açıkça listelendi):**
+  - "Sıradaki": izlemeye başlanan dizide izlenmemiş ilk bölüm (sezon/bölüm sırası). Özel bölümler hariç.
+  - Yarıda kalan bölüm yalnızca "Devam Et"te görünür (tekrar yok).
+  - Şerit en son etkinliğe göre sıralanır, en fazla 20 dizi.
+- **Application (`PlaybackProgressService`):**
+  - `GetNextUpAsync` (ana sayfa şeridi).
+  - `GetNextEpisodeAsync` (dizi sayfası düğmesi: Start/Resume/Next).
+  - `ContinueWatchingItem.Episode` (dizi adı, sezon/bölüm).
+- **Application (`MediaQueries`):**
+  - `SeriesDetails.PlayedEpisodeCount`.
+  - TV için "son eklenenler" diziyi en son eklenen bölümüne göre sıralar.
+- **Web:**
+  - Ana sayfada "Sıradaki" şeridi.
+  - "Devam Et" kartı ve hero'da bölümler için dizi adı ve `S01 · B02` kodu (tr B, en E, de F).
+  - Dizi sayfasında oynatma düğmesi ("İzlemeye başla" / "Devam et" / "Sıradaki bölüm" + kod) ve "1/4 bölüm izlendi".
+- **Kapsam dışı:** Elle "izlendi/izlenmedi" işaretleme (P0 §7) henüz yok. Oynatıcı ve izleme geçmişiyle birlikte Phase 7'de ele alınacak.
+- **Gerçek çalıştırma (Edge, sentetik bölümler, ilerleme `/api/progress` ile bildirildi):**
+  - Başlangıçta düğme "İzlemeye başla · S01 · B01".
+  - Pilot izlenince ana sayfada "Sıradaki" şeridinde "Dizi · S01 · B02" çıktı. Dizi sayfasında "Sıradaki bölüm · S01 · B02" ve "1/4 bölüm izlendi" göründü.
+  - 2. bölüm yarıda bırakılınca hero "Dizi · S01 · B02" oldu, "Sıradaki" şeridi kayboldu ve düğme "Devam et" oldu.
+- **Testler:**
+  - `NextUpTests` (5): başlangıç, sıradaki, devam, sezon geçişi ve özel bölümler, sıralama ve ebeveyn kontrolü.
+  - `SeriesQueriesTests` (+1): son eklenen sırası.
+  - `SeriesPagesTests` (+1).
+- Test sonucu: 1139 test; 1138 başarılı, 1 atlandı; 0 uyarı. 2 ardışık tam çalıştırma yeşil.
+
 ## Sıradaki adım
 
-İB 6.4b: "Sıradaki bölüm" (dizi sayfasında düğme, ana sayfada şerit), Devam Et kartlarında "Dizi · S01E02" etiketi, dizinin izlenme durumu, TV kütüphaneleri için son eklenenler (son bölüme göre dizi).
+İB 6.5: yerel metadata (NFO okuyucu, gömülü etiketler, öncelik birleştirme, elle düzenleme, alan kilitleme, toplu düzenleme; tür, etiket, kişi, koleksiyon). Büyük İB; başlarken bölme ve karar noktaları sorulacak.
 
 Phase 5 için kullanıcı testleri:
 - Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.

@@ -409,6 +409,12 @@ ScanWorker(library)
     - Dizi sayfası `/series/{id}?season=N`: sezon seçici ve bölüm listesi, kullanıcının izleme durumu ve ilerlemesiyle. P0'daki "Seasons" sayfası budur.
     - Bölüm, içerik sayfasında "Dizi › Sezon" yoluyla gösterilir. `/items/{diziId}` ve `/items/{sezonId}` dizi sayfasına yönlenir.
   - Kapaklar: kendi posteri olmayan dizi kartı ve sayfası, ilk bölümün görsellerini kullanır (sorgu anında). Gerçek dizi ve sezon kapakları İB 6.6'da gelir.
+- **Sıradaki bölüm (İB 6.4b, `PlaybackProgressService`):**
+  - Ana sayfadaki "Sıradaki" şeridi, kullanıcının izlemeye başladığı (en son etkinlik önce, en fazla 20) her dizide izlenmemiş ilk bölümü gösterir: sezon ve bölüm sırası, özel bölümler hariç. Yarıda kalan bölüm "Devam Et"te olduğu için burada gösterilmez; bütün bölümleri izlenmiş dizi listelenmez.
+  - Dizi sayfasındaki düğme: yarıda kalan bölüm ("Devam et"), yoksa izlenmemiş ilk bölüm ("Sıradaki bölüm"; hiç izlenmemişse "İzlemeye başla").
+  - "Devam Et" kartları bölümlerde dizi adını ve `S01 · B02` kodunu gösterir. TV kütüphanesi "son eklenenler" şeridi diziyi en son eklenen bölümüne göre sıralar.
+  - Erişim filtresi (ADR-0015) bütün sorgulara uygulanır.
+  - Şerit, dizi başına bir sorgu yapar (en fazla 20). Ölçek testi İB 6.8'de.
 - **FFprobe:** `ffprobe -v error -print_format json -show_format -show_streams -show_chapters`. Sonuç `MediaFile` ve `MediaStream`'e yazılır. Boyut ve mtime değişmedikçe yeniden çalıştırılmaz.
 
 ### 6.4 Erişim kontrolü (ADR-0015)

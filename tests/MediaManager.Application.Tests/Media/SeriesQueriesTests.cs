@@ -54,6 +54,34 @@ public sealed class SeriesQueriesTests
         Assert.Equal((seed.SeriesId, MediaItemKind.Series, seed.FirstEpisodeId, 1, false), (card.Id, card.Kind, card.ImageItemId, card.PosterVersion, card.IsOffline));
     }
 
+    /// <summary>İB 6.4b: TV için "son eklenenler" dizinin en son eklenen bölümüne göre sıralanır.</summary>
+    [Fact]
+    public async Task Recently_added_orders_series_by_their_newest_episode()
+    {
+        using var database = await TestDatabase.CreateAsync();
+        var library = MediaLibrary.Create("Diziler", LibraryKind.TvShows, Now);
+        var folder = library.AddFolder(@"D:\Diziler", Now);
+        var old = new Series(library.Id, "Eski dizi", null, Now.AddDays(-30));
+        var oldSeason = new Season(library.Id, old.Id, 1, Now.AddDays(-30));
+        var freshEpisode = new Episode(library.Id, old.Id, oldSeason.Id, 9, null, null, null, Now);
+        freshEpisode.AddFile(folder.Id, @"Eski\S01E09.mkv", 1, Now);
+        var recent = new Series(library.Id, "Yeni dizi", null, Now.AddDays(-5));
+        var recentSeason = new Season(library.Id, recent.Id, 1, Now.AddDays(-5));
+        var recentEpisode = new Episode(library.Id, recent.Id, recentSeason.Id, 1, null, null, null, Now.AddDays(-5));
+        recentEpisode.AddFile(folder.Id, @"Yeni\S01E01.mkv", 1, Now);
+        await using (var seed = database.CreateContext())
+        {
+            seed.MediaLibraries.Add(library);
+            seed.MediaItems.AddRange(old, oldSeason, freshEpisode, recent, recentSeason, recentEpisode);
+            await seed.SaveChangesAsync(Ct);
+        }
+
+        await using var context = database.CreateContext();
+        var cards = await new MediaQueries(context, TestAccess.Administrator(context)).GetRecentlyAddedAsync(library.Id, 10, Ct);
+
+        Assert.Equal(["Eski dizi", "Yeni dizi"], cards.Select(c => c.Title));
+    }
+
     /// <summary>
     /// "Dizi": 1. sezon (3 bölüm; 1 izlendi, 2 yarıda, 1. bölümün posteri var), 2. sezon (1 bölüm), özel bölümler (1 bölüm).
     /// </summary>

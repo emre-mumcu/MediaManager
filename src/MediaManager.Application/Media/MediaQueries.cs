@@ -29,7 +29,8 @@ public sealed record EpisodeSummary(
 
 /// <summary>
 /// Dizi sayfası (İB 6.4a): seçilen sezonun bölümleri. Görseller <c>ImageItemId</c> öğesine aittir (kendi posteri yoksa ilk bölüm).
-/// <c>SelectedSeason</c> istenen sezon yoksa ilk normal sezondur (özel bölümler en sonda).
+/// <c>SelectedSeason</c> istenen sezon yoksa ilk normal sezondur (özel bölümler en sonda). <c>PlayedEpisodeCount</c> kullanıcının
+/// izlediği bölüm sayısıdır.
 /// </summary>
 public sealed record SeriesDetails(
     Guid Id,
@@ -44,7 +45,8 @@ public sealed record SeriesDetails(
     IReadOnlyList<SeasonSummary> Seasons,
     SeasonSummary? SelectedSeason,
     IReadOnlyList<EpisodeSummary> Episodes,
-    IReadOnlyList<ExtraCard> Extras);
+    IReadOnlyList<ExtraCard> Extras,
+    int PlayedEpisodeCount = 0);
 
 /// <summary>Film veya dizinin ekstrası (fragman, kamera arkası …); içerik sayfasında listelenir.</summary>
 public sealed record ExtraCard(Guid Id, string Title, ExtraType Type, int? ThumbVersion, bool IsOffline);
@@ -126,11 +128,13 @@ public sealed class MediaQueries(IMediaDbContext db, MediaAccess access)
                 .OrderBy(item => item.SortTitle))
             .ToListAsync(cancellationToken);
 
-    /// <summary>Kütüphaneye en son eklenen öğeler (ana sayfa şeritleri).</summary>
+    /// <summary>Kütüphaneye en son eklenen öğeler (ana sayfa şeritleri). Dizi en son eklenen bölümünün tarihiyle sıralanır.</summary>
     public async Task<IReadOnlyList<MediaCard>> GetRecentlyAddedAsync(Guid libraryId, int take, CancellationToken cancellationToken) =>
         await ToCards((await access.ItemsAsync(cancellationToken))
                 .Where(item => item.LibraryId == libraryId && item.ParentId == null)
-                .OrderByDescending(item => item.DateAdded)
+                .OrderByDescending(item => item.Kind == MediaItemKind.Series
+                    ? db.MediaItems.Where(e => e.SeriesId == item.Id && e.Kind == MediaItemKind.Episode).Max(e => (DateTime?)e.DateAdded) ?? item.DateAdded
+                    : item.DateAdded)
                 .ThenBy(item => item.SortTitle)
                 .Take(take))
             .ToListAsync(cancellationToken);
@@ -343,6 +347,10 @@ public sealed class MediaQueries(IMediaDbContext db, MediaAccess access)
                 .ToList();
         }
 
+        var viewerId = (await access.GetContextAsync(cancellationToken)).UserId;
+        var playedCount = await db.UserItemData
+            .CountAsync(d => d.UserId == viewerId && d.IsPlayed && items.Any(e => e.Id == d.MediaItemId && e.SeriesId == seriesId && e.Kind == MediaItemKind.Episode), cancellationToken);
+
         var extras = await items
             .Where(extra => extra.ParentId == seriesId && extra.ExtraType != null)
             .OrderBy(extra => extra.ExtraType).ThenBy(extra => extra.SortTitle)
@@ -357,6 +365,6 @@ public sealed class MediaQueries(IMediaDbContext db, MediaAccess access)
 
         return new SeriesDetails(
             series.Id, series.LibraryId, library, series.Title, series.Year, imageItemId, card.PosterVersion, backdrop, card.ThumbVersion,
-            seasons, selected, episodes, extras);
+            seasons, selected, episodes, extras, playedCount);
     }
 }

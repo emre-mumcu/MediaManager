@@ -21,6 +21,12 @@ internal static class SeriesText
         null => airDate?.ToString("d", CultureInfo.CurrentCulture) ?? string.Empty,
     };
 
+    /// <summary>Kısa bölüm kodu (<c>S01 · B02</c>); numarasız bölümde yayın tarihi.</summary>
+    public static string Code(IStringLocalizer<MediaText> text, Application.Playback.EpisodeRef episode) =>
+        episode.Number is { } number
+            ? text["Series.Code", episode.SeasonNumber, number]
+            : episode.AirDate?.ToString("d", CultureInfo.CurrentCulture) ?? string.Empty;
+
     /// <summary>Bölümün adı; adı yoksa bölüm etiketi.</summary>
     public static string EpisodeTitle(IStringLocalizer<MediaText> text, string title, int? number, int? numberEnd, DateOnly? airDate) =>
         title.Length > 0 ? title : Episode(text, number, numberEnd, airDate);

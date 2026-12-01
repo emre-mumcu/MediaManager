@@ -487,7 +487,7 @@ SQLite'ta `ON DELETE CASCADE` ancak `PRAGMA foreign_keys=ON` ile çalışır; bu
 | Ekran / işlem | Sorgu özeti | Kullanılan index |
 |---|---|---|
 | Devam Et | UserItemData (user, Position>0, !IsPlayed) ⋈ AccessibleItems, LastPlayedAt DESC, 20 kayıt | UserItemData kısmi index |
-| Sıradaki bölüm | Son izlenen bölümün SeriesId'si → aynı dizide IsPlayed=0 olan ilk bölüm (sezon, bölüm sırasıyla) | (SeriesId), (ParentId, IndexNumber) |
+| Sıradaki bölüm | Son izlenen bölümün SeriesId'si → aynı dizide IsPlayed=0 olan ilk bölüm (sezon, bölüm sırasıyla; özel bölümler hariç; yarıda kalan bölüm "Devam Et"te olduğu için "Sıradaki"de gösterilmez — İB 6.4b) | (SeriesId), (ParentId, IndexNumber) |
 | Kütüphane listesi | Library + Kind, SortTitle, sayfalı (keyset pagination) | (LibraryId, Kind, SortTitle) |
 | Son eklenenler | Library + Kind, DateAdded DESC | (LibraryId, Kind, DateAdded) |
 | Fotoğraf zaman çizelgesi | Library, DateTaken DESC, keyset | (LibraryId, DateTaken) |

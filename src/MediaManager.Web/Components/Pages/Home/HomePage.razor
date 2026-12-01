@@ -22,8 +22,16 @@
         }
         <div class="mm-hero-body">
             <div class="mm-eyebrow mb-2">@T["Home.Hero.Eyebrow"]</div>
-            <h1 id="hero-title" class="display-5 mb-3">@hero.Title</h1>
+            <h1 id="hero-title" class="display-5 mb-3">@CardTitle(hero)</h1>
             <div class="mm-meta-row text-white-50 mb-3">
+                @if (hero.Episode is { } heroEpisode)
+                {
+                    <span>@SeriesText.Code(T, heroEpisode)</span>
+                    @if (hero.Title.Length > 0)
+                    {
+                        <span>@hero.Title</span>
+                    }
+                }
                 @if (hero.Year is { } year)
                 {
                     <span>@year.ToString(CultureInfo.InvariantCulture)</span>
@@ -65,9 +73,24 @@ else
         <Shelf Title="@T["Home.ContinueWatching"]" HeadingId="shelf-continue" Shape="CardShape.Thumb">
             @foreach (var item in _continueWatching)
             {
-                <MediaTile Href="@($"items/{item.ItemId}")" Title="@item.Title" Shape="CardShape.Thumb"
-                           ImageUrl="@MediaImages.Thumb(item.ItemId, item.ThumbVersion)" Meta="@Remaining(item)"
+                <MediaTile Href="@($"items/{item.ItemId}")" Title="@CardTitle(item)" Shape="CardShape.Thumb"
+                           ImageUrl="@MediaImages.Thumb(item.ItemId, item.ThumbVersion)"
+                           Meta="@(item.Episode is { } episode ? $"{SeriesText.Code(T, episode)} · {Remaining(item)}" : Remaining(item))"
                            ProgressPercent="item.ProgressPercent" IsOffline="item.IsOffline" ShowPlayOverlay="true" />
+            }
+        </Shelf>
+    }
+
+    @if (_nextUp.Count > 0)
+    {
+        @* Sıradaki bölümler (İB 6.4b): izlemeye başlanan dizilerde izlenmemiş ilk bölüm. *@
+        <Shelf Title="@T["Home.NextUp"]" HeadingId="shelf-next" Shape="CardShape.Thumb">
+            @foreach (var next in _nextUp)
+            {
+                <MediaTile Href="@($"items/{next.EpisodeId}")" Title="@next.Episode.SeriesTitle" Shape="CardShape.Thumb"
+                           ImageUrl="@MediaImages.Thumb(next.EpisodeId, next.ThumbVersion)"
+                           Meta="@(next.Title.Length > 0 ? $"{SeriesText.Code(T, next.Episode)} · {next.Title}" : SeriesText.Code(T, next.Episode))"
+                           IsOffline="next.IsOffline" ShowPlayOverlay="true" />
             }
         </Shelf>
     }
@@ -85,7 +108,7 @@ else
         </Shelf>
     }
 
-    @if (_continueWatching.Count == 0 && _shelves.Count == 0)
+    @if (_continueWatching.Count == 0 && _nextUp.Count == 0 && _shelves.Count == 0)
     {
         <EmptyState Icon="bi-hourglass-split" Title="@T["Home.Empty.Title"]" Description="@T["Home.Empty.Text"]" />
     }
@@ -97,6 +120,7 @@ else
 
     private ContinueWatchingItem? _hero;
     private IReadOnlyList<ContinueWatchingItem> _continueWatching = [];
+    private IReadOnlyList<NextEpisode> _nextUp = [];
     private List<LibraryShelf> _shelves = [];
     private int _libraryCount;
     private bool _canManageLibraries;
@@ -112,6 +136,7 @@ else
         _canManageLibraries = await Libraries.CanManageAsync(cancellationToken);
         _continueWatching = await Progress.GetContinueWatchingAsync(cancellationToken);
         _hero = _continueWatching.FirstOrDefault();
+        _nextUp = await Progress.GetNextUpAsync(cancellationToken);
 
         foreach (var library in libraries)
         {
@@ -122,6 +147,9 @@ else
             }
         }
     }
+
+    /// <summary>Kart başlığı: bölümde dizinin adı, diğerlerinde öğenin adı.</summary>
+    private static string CardTitle(ContinueWatchingItem item) => item.Episode?.SeriesTitle ?? item.Title;
 
     /// <summary>"42 dk kaldı"; süre bilinmiyorsa kaldığı yer.</summary>
     private string Remaining(ContinueWatchingItem item) => item.Duration is { } duration && duration > item.Position

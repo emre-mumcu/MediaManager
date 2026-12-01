@@ -59,6 +59,38 @@ public sealed class SeriesPagesTests
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/series/{seed.PilotId}", Ct)).StatusCode);
     }
 
+    /// <summary>İB 6.4b: izlenen bölümden sonra ana sayfada "Sıradaki" şeridi ve dizi sayfasında "Sıradaki bölüm" düğmesi.</summary>
+    [Fact]
+    public async Task Watching_an_episode_suggests_the_next_one_on_home_and_series_pages()
+    {
+        using var factory = new MediaManagerWebFactory();
+        using var client = factory.CreateClient();
+        var seed = await SeedAsync(factory);
+
+        var fresh = await client.GetStringAsync($"/series/{seed.SeriesId}", Ct);
+        Assert.Contains($"href=\"items/{seed.PilotId}\"", fresh, StringComparison.Ordinal);
+        Assert.Contains("İzlemeye başla", fresh, StringComparison.Ordinal);
+        Assert.DoesNotContain("Sıradaki", await client.GetStringAsync("/", Ct), StringComparison.Ordinal);
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<MediaDbContext>();
+            var data = new Domain.Playback.UserItemData(factory.TestUserId, seed.PilotId);
+            data.ReportProgress(TimeSpan.FromMinutes(39), TimeSpan.FromMinutes(40), new Application.Playback.PlaybackOptions().ToThresholds(), DateTime.UtcNow);
+            db.UserItemData.Add(data);
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var home = await client.GetStringAsync("/", Ct);
+        Assert.Contains("id=\"shelf-next\"", home, StringComparison.Ordinal);
+        Assert.Contains($"href=\"items/{seed.UntitledId}\"", home, StringComparison.Ordinal);
+        Assert.Contains("S01 · B02", home, StringComparison.Ordinal);
+
+        var series = await client.GetStringAsync($"/series/{seed.SeriesId}", Ct);
+        Assert.Contains("Sıradaki bölüm", series, StringComparison.Ordinal);
+        Assert.Contains("1/4 bölüm izlendi", series, StringComparison.Ordinal);
+    }
+
     private static async Task<Seed> SeedAsync(MediaManagerWebFactory factory)
     {
         await using var scope = factory.Services.CreateAsyncScope();
