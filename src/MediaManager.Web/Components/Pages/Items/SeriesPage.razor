@@ -18,12 +18,12 @@
 <PageTitle>@_series.Title</PageTitle>
 
 <section class="mm-detail-hero" data-bs-theme="dark" aria-labelledby="series-title">
-    @if ((MediaImages.Backdrop(_series.ImageItemId, _series.BackdropVersion) ?? MediaImages.Thumb(_series.ImageItemId, _series.ThumbVersion)) is { } backdrop)
+    @if ((MediaImages.Backdrop(_series.Id, _series.BackdropVersion) ?? MediaImages.Thumb(_series.Id, _series.ThumbVersion)) is { } backdrop)
     {
         <img class="mm-backdrop" src="@backdrop" alt="" />
     }
     <div class="mm-detail-body w-100">
-        @if (MediaImages.Poster(_series.ImageItemId, _series.PosterVersion) is { } poster)
+        @if (MediaImages.Poster(_series.Id, _series.PosterVersion) is { } poster)
         {
             <div class="mm-detail-poster d-none d-md-block">
                 <div class="mm-art"><img src="@poster" alt="" /></div>

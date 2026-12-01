@@ -474,6 +474,12 @@ Video karesi:
 - **Elle kare seçimi:** Detay sayfasında bir zaman kaydırıcısı bulunur. Seçilen zamanda önizleme karesi istenir (önizleme cache'lenmez), kullanıcı onaylarsa `Artwork.Source = User`, `FrameTime = t` olur.
 - **Dizi ve sezon:** Klasörde yerel görsel varsa o kullanılır; yoksa ilk bölümün karesi.
 - **ETag:** `Artwork.Version` değeri. `Cache-Control: private, max-age=31536000, immutable` ve URL'ye `?v={Version}` eklenir.
+- **Uygulama (İB 6.6a):** `ArtworkService.RefreshAsync` her tarama zincirinin sonunda (ArtworkBatch) çalışır.
+  - Tür başına kaynak: kullanıcı (dokunulmaz) → yerel görsel (videoya özel ad genel addan önce; thumb yoksa backdrop görseli) → gömülü kapak (yalnızca poster) → kare.
+  - Yerel görsel yolu ve değişiklik zamanı `Artwork` üzerinde tutulur. Dosya değişince yeniden üretilir; silinince kareye dönülür.
+  - Yerel görsel en fazla 20 MB ve 50 MP; okunamazsa kareye dönülür.
+  - Dizi kapağı dizi klasöründen, sezon kapağı `seasonNN-poster.jpg` veya sezon klasöründen, yoksa ilk bölümün karesinden. 6.4a'daki ilk bölüm görseli geçici çözümü kaldırıldı.
+  - HDR tone mapping: `zscale=tin=…:min=bt2020nc:pin=bt2020:rin=tv:t=linear:npl=100:p=bt709` (doğrusallaştırma ve birincil dönüşüm tek adımda; ayrı adımda FFmpeg "no path between colorspaces" verir) → `tonemap=hable` → BT.709. HLG'de giriş `arib-std-b67`. Süzgeç çalışmazsa düz kare alınır.
 
 ### 6.6 Fotoğraf hattı (ADR-0020)
 

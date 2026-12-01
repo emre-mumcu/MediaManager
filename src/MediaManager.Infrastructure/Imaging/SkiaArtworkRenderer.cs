@@ -20,27 +20,65 @@ internal sealed class SkiaArtworkRenderer(AppPaths paths) : IArtworkRenderer
 
     private static readonly SKSamplingOptions Sampling = new(SKCubicResampler.Mitchell);
 
-    public Task<IReadOnlyList<RenderedArtwork>> RenderFromFrameAsync(IVideoFrame frame, Guid mediaItemId, CancellationToken cancellationToken)
+    /// <summary>Yerel görsel için en büyük dosya (S12 ile aynı sınır).</summary>
+    internal const long MaxSourceBytes = 20 * 1024 * 1024;
+
+    /// <summary>Yerel görselin en fazla piksel sayısı (sıkıştırma bombasına karşı; ör. 8000×6000).</summary>
+    internal const long MaxSourcePixels = 50_000_000;
+
+    public Task<IReadOnlyList<RenderedArtwork>> RenderAsync(IVideoFrame frame, Guid mediaItemId, IReadOnlyCollection<ArtworkType> types, CancellationToken cancellationToken)
     {
         var framePath = (frame as TemporaryVideoFrame)?.FilePath
             ?? throw new ArgumentException("Kare dosyası bu uygulamanın kare kaynağından gelmelidir.", nameof(frame));
 
         using var source = SKBitmap.Decode(framePath)
             ?? throw new InvalidOperationException("Kare görüntüsü okunamadı.");
+        return Task.FromResult<IReadOnlyList<RenderedArtwork>>(Render(source, mediaItemId, types, cancellationToken));
+    }
 
+    public Task<IReadOnlyList<RenderedArtwork>?> RenderFromFileAsync(string imagePath, Guid mediaItemId, IReadOnlyCollection<ArtworkType> types, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var file = new FileInfo(imagePath);
+            if (!file.Exists || file.Length > MaxSourceBytes)
+            {
+                return Task.FromResult<IReadOnlyList<RenderedArtwork>?>(null);
+            }
+
+            // Boyut çözmeden önce başlıktan okunur; çok büyük görsel belleğe açılmaz.
+            using var codec = SKCodec.Create(imagePath);
+            if (codec is null || (long)codec.Info.Width * codec.Info.Height > MaxSourcePixels)
+            {
+                return Task.FromResult<IReadOnlyList<RenderedArtwork>?>(null);
+            }
+
+            using var source = SKBitmap.Decode(codec);
+            return Task.FromResult<IReadOnlyList<RenderedArtwork>?>(source is null ? null : Render(source, mediaItemId, types, cancellationToken));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return Task.FromResult<IReadOnlyList<RenderedArtwork>?>(null);
+        }
+    }
+
+    private List<RenderedArtwork> Render(SKBitmap source, Guid mediaItemId, IReadOnlyCollection<ArtworkType> types, CancellationToken cancellationToken)
+    {
         var relativeDirectory = ArtworkDirectory(mediaItemId);
         Directory.CreateDirectory(Path.Combine(paths.Cache, relativeDirectory));
+        var rendered = new List<RenderedArtwork>();
+        foreach (var type in types.Distinct().Order())
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            rendered.Add(type switch
+            {
+                ArtworkType.Poster => WritePoster(source, Path.Combine(relativeDirectory, "poster.webp")),
+                ArtworkType.Backdrop => WriteResized(source, Math.Min(BackdropMaxWidth, source.Width), Path.Combine(relativeDirectory, "backdrop.webp"), ArtworkType.Backdrop),
+                _ => WriteResized(source, Math.Min(ThumbMaxWidth, source.Width), Path.Combine(relativeDirectory, "thumb.webp"), ArtworkType.Thumb),
+            });
+        }
 
-        cancellationToken.ThrowIfCancellationRequested();
-        var backdrop = WriteResized(source, Math.Min(BackdropMaxWidth, source.Width), Path.Combine(relativeDirectory, "backdrop.webp"), ArtworkType.Backdrop);
-
-        cancellationToken.ThrowIfCancellationRequested();
-        var poster = WritePoster(source, Path.Combine(relativeDirectory, "poster.webp"));
-
-        cancellationToken.ThrowIfCancellationRequested();
-        var thumb = WriteResized(source, Math.Min(ThumbMaxWidth, source.Width), Path.Combine(relativeDirectory, "thumb.webp"), ArtworkType.Thumb);
-
-        return Task.FromResult<IReadOnlyList<RenderedArtwork>>([poster, backdrop, thumb]);
+        return rendered;
     }
 
     /// <summary><c>artwork\{id'nin son 2 hanesi}\{id}</c>: GUID v7'nin başı zamana bağlı olduğundan son haneler dağılımı sağlar.</summary>

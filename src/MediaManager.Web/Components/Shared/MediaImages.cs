@@ -15,12 +15,11 @@ internal static class MediaImages
     public static string? Backdrop(Guid itemId, int? version) => Url(itemId, "backdrop", version);
 
     /// <summary>
-    /// Kart biçimine uygun görsel: yatay kartta thumb, diğerlerinde poster. Görsel <see cref="MediaCard.ImageItemId"/> öğesine aittir
-    /// (posteri olmayan dizide ilk bölüm).
+    /// Kart biçimine uygun görsel: yatay kartta thumb, diğerlerinde poster.
     /// </summary>
     public static string? ForCard(MediaCard item, CardShape shape) => shape == CardShape.Thumb
-        ? Thumb(item.ImageItemId ?? item.Id, item.ThumbVersion)
-        : Poster(item.ImageItemId ?? item.Id, item.PosterVersion);
+        ? Thumb(item.Id, item.ThumbVersion)
+        : Poster(item.Id, item.PosterVersion);
 
     /// <summary>Kartın bağlantısı: dizi kendi sayfasına, diğerleri içerik sayfasına gider.</summary>
     public static string Link(MediaCard item) => item.Kind == Domain.Media.MediaItemKind.Series ? $"series/{item.Id}" : $"items/{item.Id}";

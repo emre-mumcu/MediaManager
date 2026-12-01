@@ -50,7 +50,7 @@ public sealed class SkiaImagingTests : IDisposable
         using var frame = FrameFile(Checkerboard(sourceWidth, sourceHeight));
         var itemId = Guid.CreateVersion7();
 
-        var rendered = await new SkiaArtworkRenderer(paths).RenderFromFrameAsync(frame, itemId, Ct);
+        var rendered = await new SkiaArtworkRenderer(paths).RenderAsync(frame, itemId, [ArtworkType.Poster, ArtworkType.Backdrop, ArtworkType.Thumb], Ct);
 
         Assert.Equal((backdropWidth, backdropHeight), Size(rendered, ArtworkType.Backdrop));
         Assert.Equal((posterWidth, posterHeight), Size(rendered, ArtworkType.Poster));
@@ -76,11 +76,11 @@ public sealed class SkiaImagingTests : IDisposable
 
         using (var first = FrameFile(Checkerboard(320, 180)))
         {
-            await renderer.RenderFromFrameAsync(first, itemId, Ct);
+            await renderer.RenderAsync(first, itemId, [ArtworkType.Poster, ArtworkType.Backdrop, ArtworkType.Thumb], Ct);
         }
 
         using var second = FrameFile(Checkerboard(640, 360));
-        var rendered = await renderer.RenderFromFrameAsync(second, itemId, Ct);
+        var rendered = await renderer.RenderAsync(second, itemId, [ArtworkType.Poster, ArtworkType.Backdrop, ArtworkType.Thumb], Ct);
 
         Assert.Equal(3, Directory.GetFiles(Path.Combine(paths.Cache, SkiaArtworkRenderer.ArtworkDirectory(itemId))).Length);
         Assert.Equal((400, 225), Size(rendered, ArtworkType.Thumb));
@@ -127,6 +127,18 @@ public sealed class SkiaImagingTests : IDisposable
         }
 
         return bitmap;
+    }
+
+    /// <summary>İB 6.6a: yerel görsel olmayan, boş veya eksik dosyadan görsel üretilmez (kareye dönülür).</summary>
+    [Fact]
+    public async Task Local_file_that_is_not_an_image_yields_nothing()
+    {
+        var fake = Path.Combine(_directory.Path, "poster.jpg");
+        await File.WriteAllTextAsync(fake, "bu bir görsel değil", TestContext.Current.CancellationToken);
+        var renderer = new SkiaArtworkRenderer(PathsUnder(_directory));
+
+        Assert.Null(await renderer.RenderFromFileAsync(fake, Guid.CreateVersion7(), [ArtworkType.Poster], TestContext.Current.CancellationToken));
+        Assert.Null(await renderer.RenderFromFileAsync(Path.Combine(_directory.Path, "yok.jpg"), Guid.CreateVersion7(), [ArtworkType.Poster], TestContext.Current.CancellationToken));
     }
 
     private static AppPaths PathsUnder(TemporaryDirectory directory)

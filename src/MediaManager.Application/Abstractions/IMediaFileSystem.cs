@@ -46,4 +46,10 @@ public interface IMediaFileSystem
     /// point ise, <paramref name="maxBytes"/> değerinden büyükse veya okunamıyorsa <see langword="null"/>.
     /// </summary>
     string? ReadText(string root, string relativePath, int maxBytes);
+
+    /// <summary>
+    /// Bir alt klasördeki dosyalar (alt klasörlere inmeden); yollar <paramref name="root"/>'a göreli. Klasör yoksa veya okunamıyorsa
+    /// boş liste. Gizli, sistem ve reparse point girdiler listelenmez.
+    /// </summary>
+    IReadOnlyList<FileEntry> ListFiles(string root, string relativeDirectory);
 }

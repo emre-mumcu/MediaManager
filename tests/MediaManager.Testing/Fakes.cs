@@ -151,6 +151,11 @@ public sealed class FakeMediaFileSystem : IMediaFileSystem
             ? text
             : null;
 
+    public IReadOnlyList<FileEntry> ListFiles(string root, string relativeDirectory) =>
+        _folders.TryGetValue(root, out var files) && DirectoryExists(root)
+            ? files.Where(file => string.Equals(Path.GetDirectoryName(file.RelativePath) ?? string.Empty, relativeDirectory, StringComparison.OrdinalIgnoreCase)).ToList()
+            : [];
+
     private sealed class FolderPathComparer : IEqualityComparer<(string Folder, string Path)>
     {
         public static readonly FolderPathComparer Instance = new();

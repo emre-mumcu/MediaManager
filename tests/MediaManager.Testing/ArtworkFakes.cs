@@ -24,9 +24,15 @@ public sealed class FakeVideoFrameSource : IVideoFrameSource
 
     private readonly ConcurrentDictionary<TimeSpan, FrameStatistics?> _statistics = new();
 
-    public ConcurrentQueue<(string Path, int StreamIndex, TimeSpan Time)> Requests { get; } = new();
+    public ConcurrentQueue<(string Path, int StreamIndex, TimeSpan Time, Domain.Media.HdrFormat Hdr)> Requests { get; } = new();
+
+    /// <summary>Gömülü kapak istekleri (video yolu, akış).</summary>
+    public ConcurrentQueue<(string Path, int StreamIndex)> CoverRequests { get; } = new();
 
     public ConcurrentBag<FakeVideoFrame> Frames { get; } = [];
+
+    /// <summary>Gömülü kapak çıkarılamasın (bozuk kapak).</summary>
+    public bool FailCovers { get; set; }
 
     /// <param name="time">İstenen kare zamanı.</param>
     /// <param name="statistics"><c>null</c> ise o zamanda kare çıkarılamaz.</param>
@@ -36,9 +42,9 @@ public sealed class FakeVideoFrameSource : IVideoFrameSource
         return this;
     }
 
-    public Task<IVideoFrame?> CaptureAsync(string videoPath, int videoStreamIndex, TimeSpan time, CancellationToken cancellationToken)
+    public Task<IVideoFrame?> CaptureAsync(string videoPath, int videoStreamIndex, TimeSpan time, Domain.Media.HdrFormat hdr, CancellationToken cancellationToken)
     {
-        Requests.Enqueue((videoPath, videoStreamIndex, time));
+        Requests.Enqueue((videoPath, videoStreamIndex, time, hdr));
         var statistics = _statistics.TryGetValue(time, out var configured) ? configured : Usable;
         if (statistics is null)
         {
@@ -49,22 +55,57 @@ public sealed class FakeVideoFrameSource : IVideoFrameSource
         Frames.Add(frame);
         return Task.FromResult<IVideoFrame?>(frame);
     }
+
+    public Task<IVideoFrame?> ExtractAttachedPictureAsync(string videoPath, int streamIndex, CancellationToken cancellationToken)
+    {
+        CoverRequests.Enqueue((videoPath, streamIndex));
+        return Task.FromResult<IVideoFrame?>(FailCovers ? null : new FakeVideoFrame(TimeSpan.Zero, Usable));
+    }
 }
 
 /// <summary>Dosya yazmadan, çağrıları kaydeden görsel üretici.</summary>
 public sealed class FakeArtworkRenderer : IArtworkRenderer
 {
-    public ConcurrentBag<(Guid ItemId, TimeSpan FrameTime)> Rendered { get; } = [];
+    private readonly ConcurrentDictionary<string, bool> _unreadable = new(StringComparer.OrdinalIgnoreCase);
 
-    public Task<IReadOnlyList<RenderedArtwork>> RenderFromFrameAsync(IVideoFrame frame, Guid mediaItemId, CancellationToken cancellationToken)
+    /// <summary>Kareden üretimler (öğe, kare zamanı, türler).</summary>
+    public ConcurrentBag<(Guid ItemId, TimeSpan FrameTime, IReadOnlyCollection<ArtworkType> Types)> Rendered { get; } = [];
+
+    /// <summary>Yerel dosyadan üretimler (öğe, tam yol, türler).</summary>
+    public ConcurrentBag<(Guid ItemId, string Path, IReadOnlyCollection<ArtworkType> Types)> RenderedFiles { get; } = [];
+
+    /// <summary>Bu tam yoldaki görsel okunamaz (bozuk veya çok büyük).</summary>
+    public FakeArtworkRenderer Unreadable(string fullPath)
     {
-        Rendered.Add((mediaItemId, frame.Time));
+        _unreadable[fullPath] = true;
+        return this;
+    }
+
+    public Task<IReadOnlyList<RenderedArtwork>> RenderAsync(IVideoFrame frame, Guid mediaItemId, IReadOnlyCollection<ArtworkType> types, CancellationToken cancellationToken)
+    {
+        Rendered.Add((mediaItemId, frame.Time, types));
+        return Task.FromResult(Files(mediaItemId, types));
+    }
+
+    public Task<IReadOnlyList<RenderedArtwork>?> RenderFromFileAsync(string imagePath, Guid mediaItemId, IReadOnlyCollection<ArtworkType> types, CancellationToken cancellationToken)
+    {
+        if (_unreadable.ContainsKey(imagePath))
+        {
+            return Task.FromResult<IReadOnlyList<RenderedArtwork>?>(null);
+        }
+
+        RenderedFiles.Add((mediaItemId, imagePath, types));
+        return Task.FromResult<IReadOnlyList<RenderedArtwork>?>(Files(mediaItemId, types));
+    }
+
+    private static IReadOnlyList<RenderedArtwork> Files(Guid mediaItemId, IReadOnlyCollection<ArtworkType> types)
+    {
         var directory = $@"artwork\{mediaItemId:N}";
-        return Task.FromResult<IReadOnlyList<RenderedArtwork>>(
-        [
-            new RenderedArtwork(ArtworkType.Poster, directory + @"\poster.webp", 600, 900),
-            new RenderedArtwork(ArtworkType.Backdrop, directory + @"\backdrop.webp", 1920, 1080),
-            new RenderedArtwork(ArtworkType.Thumb, directory + @"\thumb.webp", 400, 225),
-        ]);
+        return types.Select(type => type switch
+        {
+            ArtworkType.Poster => new RenderedArtwork(type, directory + @"\poster.webp", 600, 900),
+            ArtworkType.Backdrop => new RenderedArtwork(type, directory + @"\backdrop.webp", 1920, 1080),
+            _ => new RenderedArtwork(type, directory + @"\thumb.webp", 400, 225),
+        }).ToList();
     }
 }

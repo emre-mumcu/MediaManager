@@ -203,6 +203,7 @@ internal sealed class ArtworkConfiguration : IEntityTypeConfiguration<Artwork>
         builder.HasKey(artwork => artwork.Id);
         builder.Property(artwork => artwork.Id).ValueGeneratedNever();
         builder.Property(artwork => artwork.CachePath).HasMaxLength(Artwork.MaxCachePathLength);
+        builder.Property(artwork => artwork.SourceRelativePath).HasMaxLength(MediaFile.MaxRelativePathLength);
         builder.HasIndex(artwork => new { artwork.MediaItemId, artwork.Type }).IsUnique();
     }
 }

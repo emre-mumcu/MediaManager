@@ -32,7 +32,6 @@ public sealed class SeriesQueriesTests
         Assert.Equal(
             new (int?, bool, int?)[] { (1, true, null), (2, false, 50), (3, false, null) },
             details.Episodes.Select(e => (e.Number, e.IsPlayed, e.ProgressPercent)));
-        Assert.Equal(seed.FirstEpisodeId, details.ImageItemId);
 
         var specials = await queries.GetSeriesAsync(seed.SeriesId, 0, Ct);
         Assert.Equal(0, specials!.SelectedSeason!.Number);
@@ -42,7 +41,7 @@ public sealed class SeriesQueriesTests
     }
 
     [Fact]
-    public async Task Library_lists_only_series_with_the_first_episode_image_and_online_state()
+    public async Task Library_lists_only_series_with_their_online_state()
     {
         using var database = await TestDatabase.CreateAsync();
         var userId = await database.CreateUserAsync();
@@ -51,7 +50,7 @@ public sealed class SeriesQueriesTests
         await using var context = database.CreateContext();
         var card = Assert.Single(await new MediaQueries(context, TestAccess.Administrator(context, userId)).GetLibraryItemsAsync(seed.LibraryId, Ct));
 
-        Assert.Equal((seed.SeriesId, MediaItemKind.Series, seed.FirstEpisodeId, 1, false), (card.Id, card.Kind, card.ImageItemId, card.PosterVersion, card.IsOffline));
+        Assert.Equal((seed.SeriesId, MediaItemKind.Series, false), (card.Id, card.Kind, card.IsOffline));
     }
 
     /// <summary>İB 6.4b: TV için "son eklenenler" dizinin en son eklenen bölümüne göre sıralanır.</summary>

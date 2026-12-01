@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-30
 **Güncel faz:** Phase 6 — Media Management
-**Güncel adım:** İB 6.5c tamamlandı (commit onayı bekliyor); sıradaki İB 6.6
+**Güncel adım:** İB 6.6a tamamlandı (commit onayı bekliyor); sıradaki İB 6.6b
 
 ---
 
@@ -805,8 +805,9 @@ Yok.
 | 6.4b | "Sıradaki bölüm" (dizi sayfası ve ana sayfa şeridi), Devam Et etiketleri, dizinin izlenme durumu, TV için son eklenenler | ✔ (2addfa7) |
 | 6.5a | Metadata modeli (tür, etiket, kişi, koleksiyon, dil/ülke, kilitler), NFO okuyucu, gömülü etiketler, öncelikli birleştirme, gösterim | ✔ (53dbe22) |
 | 6.5b | Elle düzenleme ve alan kilitleri, toplu düzenleme | ✔ (1659ae1) |
-| 6.5c | Kişi ve koleksiyon sayfaları, tür/etiket filtresi | ✔ (commit bekliyor) |
-| 6.6 | Görsel hattı: kaynak önceliği, aday kareler, HDR, elle kare seçimi, görsel yükleme, dizi/sezon kapakları | ☐ |
+| 6.5c | Kişi ve koleksiyon sayfaları, tür/etiket filtresi | ✔ (c2abf3d) |
+| 6.6a | Görsel kaynak önceliği (yerel, gömülü, kare), HDR tone mapping, dizi/sezon kapakları, değişiklik tespiti | ✔ (commit bekliyor) |
+| 6.6b | Elle kare seçimi, görsel yükleme, otomatiğe dönüş, kişi fotoğrafları | ☐ |
 | 6.7 | Eşleşmemiş içerik sayfası; içerik derecelendirmesi düzenleme | ☐ |
 | 6.8 | `Media-Naming.md` (tarayıcı bölümü), `Media-Processing.md`, hedef ölçek seed aracı | ☐ |
 
@@ -1160,14 +1161,42 @@ Yok.
 - **Testler:** `BrowseQueriesTests` (4: görev grupları, bölüm → dizi, erişim/ebeveyn kontrolü, koleksiyon sırası, Türkçe harf duyarsız filtre), `BrowsePagesTests` (2).
 - Test sonucu: 1210 test; 1209 başarılı, 1 atlandı; 0 uyarı. 2 ardışık tam çalıştırma yeşil.
 
+### İB 6.6 kararları (2026-12-01, kullanıcı)
+
+- 6.6 ikiye bölündü:
+  - **6.6a (otomatik):** kaynak önceliği (yerel görsel → gömülü kapak → video karesi), HDR tone mapping, gerçek dizi ve sezon kapakları (ilk bölüm geçici çözümü kalkar), yeniden taramada değişiklik tespiti.
+  - **6.6b (kullanıcı):** elle kare seçimi, görsel yükleme (S12), otomatiğe dönüş, kişi fotoğrafları.
+- **Kare seçici:** zaman kaydırıcısı ve canlı önizleme (sunucuda tek kare, önbelleğe alınmaz). Birkaç satır vanilla JS; JS olmadan da çalışır (zaman alanı + "Önizle").
+- **Görsel türleri:**
+  - Seçilen kare poster, backdrop ve thumb'ı yeniden üretir.
+  - Yüklemede tür seçilir: poster yalnızca posteri, backdrop backdrop ve thumb'ı değiştirir.
+- **Kişi fotoğrafları 6.6b'de:** kişi sayfasından yükleme ve Kodi düzeninde `.actors` klasöründen yerel okuma.
+
+### Çalışma düzeni kararı (2026-12-01, kullanıcı)
+
+"Hızlanalım; kullanımı pek etkilemeyen adımlar atlanabilir." Bundan sonra:
+- İB başına tek tam test çalıştırması (iki yerine).
+- Tarayıcı doğrulaması yalnızca kullanıcı arayüzü ağırlıklı İB'lerde.
+- Kısa dokümantasyon.
+- Kullanımı az etkileyen kapsam öğeleri atlanır ve atlananlar açıkça listelenir.
+
+### İB 6.6a notları
+
+- **Kaynak önceliği:** `ArtworkService.RefreshAsync`. Kullanıcı → yerel görsel → gömülü kapak (yalnızca poster) → video karesi.
+  - Yerel görsel adları `LocalFileNames` ile tanınır. Videoya özel ad (`Film-poster.jpg`) genel addan (`poster.jpg`) önce gelir. Thumb yoksa backdrop görseli kullanılır.
+  - Yerel dosya yolu ve değişiklik zamanı saklanır (migration `P6_6_Artwork`): dosya değişince yeniden üretilir, silinince kareye dönülür.
+  - Okunamayan veya sınırları aşan (20 MB, 50 MP) yerel görselde de kareye dönülür.
+- **Dizi ve sezon kapakları:** dizi klasöründen, `seasonNN-poster.jpg` dosyasından veya sezon klasöründen; yoksa ilk bölümün karesinden. 6.4a'daki ilk bölüm görseli geçici çözümü kaldırıldı.
+- **HDR:** HDR10, Dolby Vision ve HLG karesi tone mapping ile alınır.
+  - **Gerçek FFmpeg ile bulunan hata:** Architecture'daki ilk süzgeç zinciri "no path between colorspaces" veriyordu. Doğrusallaştırma ve birincil dönüşüm tek `zscale` adımına alındı; gerçek FFmpeg testiyle doğrulandı.
+  - Süzgeç yoksa düz kare alınır.
+- **Altyapı:** `IMediaFileSystem.ListFiles`, `IVideoFrameSource` (HDR biçimi, gömülü kapak), `IArtworkRenderer` (tür seçimi, yerel dosyadan üretim).
+- **Testler:** `ArtworkServiceTests` (7: öncelik, değişiklik/silinme, okunamayan görsel, gömülü kapak + HDR, kullanıcı görseli, dizi/sezon), `FfmpegFrameSourceTests` (+2 gerçek FFmpeg: HDR10, gömülü kapak), `SkiaImagingTests` (+1).
+- Test sonucu: 1215 test; 1214 başarılı, 1 atlandı; 0 uyarı.
+
 ## Sıradaki adım
 
-İB 6.6: görsel hattının tamamı. Kapsam:
-- Kaynak önceliği: kullanıcı → yerel `poster.jpg`/`folder.jpg`/`backdrop.jpg` → gömülü kapak → video karesi.
-- Aday kareler, HDR kare tone mapping, elle kare seçimi (zaman kaydırıcısı), görsel yükleme (yeniden kodlama, S12).
-- Dizi ve sezon kapakları, kişi görselleri (yerel).
-
-Büyük İB; başlarken bölme ve karar noktaları sorulacak.
+İB 6.6b: elle kare seçimi (kaydırıcı + canlı önizleme), görsel yükleme (S12), otomatiğe dönüş, kişi fotoğrafları.
 
 Phase 5 için kullanıcı testleri:
 - Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.

@@ -38,7 +38,7 @@ public sealed class ArtworkBatchJobHandler(Artworks.ArtworkService artworkServic
     public JobKind Kind => JobKind.ArtworkBatch;
 
     public Task ExecuteAsync(BackgroundJob job, IJobProgress progress, CancellationToken cancellationToken) =>
-        artworkService.GenerateMissingAsync(
+        artworkService.RefreshAsync(
             job.TargetId ?? throw new InvalidOperationException("Kapak işinin hedef kütüphanesi yok."),
             progress,
             cancellationToken);

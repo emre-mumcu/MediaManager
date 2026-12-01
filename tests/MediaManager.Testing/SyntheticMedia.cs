@@ -21,6 +21,12 @@ public enum SyntheticProfile
 
     /// <summary>MP4; sürenin ilk yarısı tamamen siyah, ikinci yarısı renkli desen (kapak karesi seçimi testleri).</summary>
     BlackFirstHalf,
+
+    /// <summary>MKV, HEVC 10-bit; BT.2020 + PQ (HDR10) olarak işaretli (kapak karesinde tone mapping testleri).</summary>
+    Hdr10,
+
+    /// <summary>MP4, H.264 + gömülü kapak görseli (<c>attached_pic</c> akışı, kırmızı 300×450).</summary>
+    Mp4WithCover,
 }
 
 /// <summary>
@@ -54,7 +60,7 @@ public sealed class SyntheticMediaGenerator : IDisposable
         TimeSpan duration,
         CancellationToken cancellationToken)
     {
-        var extension = profile is SyntheticProfile.Mp4H264Aac or SyntheticProfile.BlackFirstHalf ? ".mp4" : ".mkv";
+        var extension = profile is SyntheticProfile.Mp4H264Aac or SyntheticProfile.BlackFirstHalf or SyntheticProfile.Mp4WithCover ? ".mp4" : ".mkv";
         var output = Path.Combine(directory, fileNameWithoutExtension + extension);
         var seconds = Seconds(duration);
 
@@ -97,6 +103,21 @@ public sealed class SyntheticMediaGenerator : IDisposable
                     .. Tone(seconds, 440),
                     "-filter_complex", "[0:v][1:v]concat=n=2:v=1:a=0[v]",
                     "-map", "[v]", "-map", "2:a", .. H264, "-c:a", "aac", "-b:a", "64k",
+                ]);
+                break;
+
+            case SyntheticProfile.Hdr10:
+                arguments.AddRange([
+                    .. TestPattern(seconds), "-c:v", "libx265", "-preset", "ultrafast", "-pix_fmt", "yuv420p10le", "-x265-params", "log-level=error",
+                    "-color_primaries", "bt2020", "-color_trc", "smpte2084", "-colorspace", "bt2020nc",
+                ]);
+                break;
+
+            case SyntheticProfile.Mp4WithCover:
+                arguments.AddRange([
+                    .. TestPattern(seconds), "-f", "lavfi", "-i", "color=c=red:s=300x450:d=1",
+                    "-map", "0:v", "-map", "1:v", "-c:v:0", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
+                    "-c:v:1", "mjpeg", "-disposition:v:1", "attached_pic",
                 ]);
                 break;
 

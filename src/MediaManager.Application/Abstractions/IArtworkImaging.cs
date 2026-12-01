@@ -15,10 +15,14 @@ public interface IVideoFrame : IDisposable
 public interface IVideoFrameSource
 {
     /// <summary>
-    /// Verilen zamandan başlayan kısa bir pencerede en temsilci kareyi çıkarır ve parlaklığını ölçer.
-    /// Kare çıkarılamazsa <c>null</c> döner.
+    /// Verilen zamandan başlayan kısa bir pencerede en temsilci kareyi çıkarır ve parlaklığını ölçer. <paramref name="hdr"/>
+    /// <see cref="Domain.Media.HdrFormat.None"/> değilse HDR kare SDR'ye çevrilir (Architecture §6.5); FFmpeg'de gerekli süzgeç yoksa düz kare alınır. Kare çıkarılamazsa
+    /// <c>null</c> döner.
     /// </summary>
-    Task<IVideoFrame?> CaptureAsync(string videoPath, int videoStreamIndex, TimeSpan time, CancellationToken cancellationToken);
+    Task<IVideoFrame?> CaptureAsync(string videoPath, int videoStreamIndex, TimeSpan time, Domain.Media.HdrFormat hdr, CancellationToken cancellationToken);
+
+    /// <summary>Videoya gömülü kapak görselini (<c>attached_pic</c> akışı) çıkarır; çıkarılamazsa <c>null</c>.</summary>
+    Task<IVideoFrame?> ExtractAttachedPictureAsync(string videoPath, int streamIndex, CancellationToken cancellationToken);
 }
 
 /// <summary>Üretilen bir görsel dosyası.</summary>
@@ -28,8 +32,15 @@ public interface IVideoFrameSource
 /// <param name="Height">Yükseklik.</param>
 public sealed record RenderedArtwork(ArtworkType Type, string CachePath, int Width, int Height);
 
-/// <summary>Bir kareden poster, backdrop ve thumb üretir ve cache dizinine yazar.</summary>
+/// <summary>Bir kareden veya yerel görselden poster, backdrop ve thumb üretimi (SkiaSharp).</summary>
 public interface IArtworkRenderer
 {
-    Task<IReadOnlyList<RenderedArtwork>> RenderFromFrameAsync(IVideoFrame frame, Guid mediaItemId, CancellationToken cancellationToken);
+    /// <summary>Kareden istenen türleri üretir.</summary>
+    Task<IReadOnlyList<RenderedArtwork>> RenderAsync(IVideoFrame frame, Guid mediaItemId, IReadOnlyCollection<ArtworkType> types, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Medya klasöründeki yerel görselden (salt okunur) istenen türleri üretir. Dosya okunamazsa, görsel değilse veya boyut
+    /// sınırlarını aşıyorsa <c>null</c> döner.
+    /// </summary>
+    Task<IReadOnlyList<RenderedArtwork>?> RenderFromFileAsync(string imagePath, Guid mediaItemId, IReadOnlyCollection<ArtworkType> types, CancellationToken cancellationToken);
 }

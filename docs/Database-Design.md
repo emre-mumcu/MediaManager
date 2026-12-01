@@ -37,6 +37,7 @@ Tablolar ilgili fazda, yalnızca o fazın kullandığı sütunlarla eklenir (Roa
 | `P6_3_Scanner` | ExternalSubtitle, ScanIssue; MediaItem: ParentId, ExtraType, IsUnmatched; MediaFile: Fingerprint, VersionLabel, PartNumber | İndeksler: IX (ParentId) (IndexNumber İB 6.4'te gelince (ParentId, IndexNumber) olur), kısmi IX_MediaFile_Fingerprint_Missing. IsUnmatched kısmi indeksi eşleşmemiş içerik sayfasıyla (İB 6.7) eklenir. MediaItem için SQLite tablo yeniden oluşturma uyarısı beklenen durumdur |
 | `P6_4_Series` | MediaItem (Series, Season, Episode türleri); MediaItem: SeriesId (FK NoAction), IndexNumber, IndexNumberEnd, PremiereDate | IX (ParentId) yerini IX (ParentId, IndexNumber) aldı; IX (SeriesId). PremiereDate `DateOnly` (takvim tarihi; saat dilimi kayması olmaz) |
 | `P6_5_Metadata` | Genre, Tag, Person, MediaPerson, Collection, CollectionItem, MediaItemGenre, MediaItemTag, MediaItemCountry; MediaItem: OriginalTitle, Overview, PersonalRating, OriginalLanguage, LockedFields, NfoModifiedAt, MetadataRefreshedAt; MediaFile: EmbeddedTitle, EmbeddedYear, EmbeddedGenres, EmbeddedOverview | ADR-0033. Person.SortName/ImagePath ve Collection.Overview henüz yok (İB 6.5b/6.6). Tür, etiket, kişi ve koleksiyon adları `MM_TR` ile sıralanır |
+| `P6_6_Artwork` | Artwork: SourceRelativePath, SourceModifiedAt | Yerel görsel değişikliği tespiti (İB 6.6a) |
 
 ## 2. İlişki diyagramı (özet)
 
@@ -342,6 +343,7 @@ IX (CameraModel)
 | Source | int | User=1, LocalFile=2, Embedded=3, VideoFrame=4, PhotoFile=5 |
 | FrameTimeTicks | long? | Source = VideoFrame veya kullanıcının seçtiği kare |
 | SourceRelativePath | TEXT? | LocalFile ise (klasöre göreli) |
+| SourceModifiedAt | DateTime? | LocalFile ise kaynak dosyanın değişiklik zamanı; değişince yeniden üretilir (İB 6.6a) |
 | CachePath | TEXT(300) | `Cache\` dizinine göreli |
 | Width / Height | int | |
 | Version | int | ETag ve URL'deki `?v=` |

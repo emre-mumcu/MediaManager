@@ -140,6 +140,27 @@ internal sealed class LocalMediaFileSystem : IMediaFileSystem
         }
     }
 
+    public IReadOnlyList<FileEntry> ListFiles(string root, string relativeDirectory)
+    {
+        try
+        {
+            var directory = new DirectoryInfo(Path.Join(root, relativeDirectory));
+            if (!directory.Exists)
+            {
+                return [];
+            }
+
+            var options = new EnumerationOptions { IgnoreInaccessible = true, AttributesToSkip = Options.AttributesToSkip, RecurseSubdirectories = false };
+            return directory.EnumerateFiles("*", options)
+                .Select(file => new FileEntry(Path.GetRelativePath(root, file.FullName), file.Length, file.LastWriteTimeUtc))
+                .ToList();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
+
     private static void AppendChunk(FileStream stream, long offset, int count, byte[] buffer, XxHash64 hash)
     {
         stream.Position = offset;

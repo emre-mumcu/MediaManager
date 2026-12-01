@@ -56,6 +56,12 @@ public sealed class Artwork
 
     public DateTime CreatedAt { get; private set; }
 
+    /// <summary>Yerel görselden üretildiyse kaynak dosyanın kütüphane klasörüne göreli yolu (değişiklik tespiti için).</summary>
+    public string? SourceRelativePath { get; private set; }
+
+    /// <summary>Yerel kaynak dosyanın değişiklik zamanı; dosya değişince görsel yeniden üretilir.</summary>
+    public DateTime? SourceModifiedAt { get; private set; }
+
     public static Artwork Create(
         Guid mediaItemId,
         ArtworkType type,
@@ -64,7 +70,8 @@ public sealed class Artwork
         int width,
         int height,
         DateTime nowUtc,
-        TimeSpan? frameTime = null)
+        TimeSpan? frameTime = null,
+        ArtworkOrigin? origin = null)
     {
         var artwork = new Artwork
         {
@@ -73,18 +80,19 @@ public sealed class Artwork
             Type = type,
             Version = 1,
         };
-        artwork.Set(source, cachePath, width, height, nowUtc, frameTime);
+        artwork.Set(source, cachePath, width, height, nowUtc, frameTime, origin);
         return artwork;
     }
 
     /// <summary>Görseli yenisiyle değiştirir; sürüm artar (tarayıcı önbelleği geçersiz olur).</summary>
-    public void Replace(ArtworkSource source, string cachePath, int width, int height, DateTime nowUtc, TimeSpan? frameTime = null)
+    public void Replace(
+        ArtworkSource source, string cachePath, int width, int height, DateTime nowUtc, TimeSpan? frameTime = null, ArtworkOrigin? origin = null)
     {
-        Set(source, cachePath, width, height, nowUtc, frameTime);
+        Set(source, cachePath, width, height, nowUtc, frameTime, origin);
         Version++;
     }
 
-    private void Set(ArtworkSource source, string cachePath, int width, int height, DateTime nowUtc, TimeSpan? frameTime)
+    private void Set(ArtworkSource source, string cachePath, int width, int height, DateTime nowUtc, TimeSpan? frameTime, ArtworkOrigin? origin)
     {
         if (string.IsNullOrWhiteSpace(cachePath) || cachePath.Length > MaxCachePathLength)
         {
@@ -104,11 +112,21 @@ public sealed class Artwork
             throw new DomainException("Video karesinden üretilen görselin kare zamanı zorunludur.");
         }
 
+        if (source == ArtworkSource.LocalFile && origin is null)
+        {
+            throw new DomainException("Yerel görselin kaynak dosyası zorunludur.");
+        }
+
         Source = source;
         CachePath = cachePath;
         Width = width;
         Height = height;
         CreatedAt = nowUtc;
         FrameTimeTicks = frameTime?.Ticks;
+        SourceRelativePath = origin is null ? null : Media.MediaFile.ValidateRelativePath(origin.RelativePath);
+        SourceModifiedAt = origin?.ModifiedAtUtc;
     }
 }
+
+/// <summary>Yerel görselin kaynak dosyası (kütüphane klasörüne göreli yol ve değişiklik zamanı).</summary>
+public sealed record ArtworkOrigin(string RelativePath, DateTime ModifiedAtUtc);

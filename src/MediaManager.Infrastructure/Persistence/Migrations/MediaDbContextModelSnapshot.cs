@@ -15,7 +15,7 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261201134343_P6_5_Metadata";
+    public override string LastMigrationId => "20261201185057_P6_6_Artwork";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -217,6 +217,13 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("Source")
                     .HasColumnType("INTEGER");
+
+                b.Property<DateTime?>("SourceModifiedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("SourceRelativePath")
+                    .HasMaxLength(1024)
+                    .HasColumnType("TEXT");
 
                 b.Property<int>("Type")
                     .HasColumnType("INTEGER");
