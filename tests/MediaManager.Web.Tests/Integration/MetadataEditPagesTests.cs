@@ -129,6 +129,36 @@ public sealed partial class MetadataEditPagesTests
         Assert.Equal(HttpStatusCode.NotFound, (await regular.GetAsync($"/api/img/{itemId}/preview?t=60", Ct)).StatusCode);
     }
 
+    [Fact]
+    public async Task Age_ratings_and_unmatched_media_are_managed_from_the_pages()
+    {
+        using var factory = new MediaManagerWebFactory();
+        var (libraryId, itemId, _) = await SeedAsync(factory);
+        var familyAdmin = await factory.CreateUserAsync("ebeveyn", AppRoles.FamilyAdmin, libraryIds: libraryId);
+        using var admin = ClientFor(factory, null);
+
+        Assert.Contains("name=\"Form.ContentRatingId\"", await admin.GetStringAsync($"/items/{itemId}/edit", Ct), StringComparison.Ordinal);
+        Assert.Contains("Eşleşmemiş içerik yok", await admin.GetStringAsync("/libraries/unmatched", Ct), StringComparison.Ordinal);
+
+        Guid seven;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            seven = await scope.ServiceProvider.GetRequiredService<MediaDbContext>().ContentRatings.Where(r => r.Code == "7+").Select(r => r.Id).SingleAsync(Ct);
+        }
+
+        using var saved = await HtmlForms.SubmitAsync(admin, $"/libraries/{libraryId}", "library-rating",
+            new Dictionary<string, string> { ["DefaultRatingId"] = seven.ToString() }, Ct);
+        Assert.Contains("Varsayılan yaş sınırı kaydedildi.", await saved.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            Assert.Equal(seven, await scope.ServiceProvider.GetRequiredService<MediaDbContext>().MediaLibraries
+                .Where(l => l.Id == libraryId).Select(l => l.DefaultContentRatingId).SingleAsync(Ct));
+        }
+
+        using var family = ClientFor(factory, familyAdmin);
+        Assert.Equal(HttpStatusCode.NotFound, (await family.GetAsync("/libraries/unmatched", Ct)).StatusCode);
+    }
+
     private static async Task<(Guid LibraryId, Guid ItemId, Guid OtherId)> SeedAsync(MediaManagerWebFactory factory)
     {
         await using var scope = factory.Services.CreateAsyncScope();

@@ -15,7 +15,7 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261201185057_P6_6_Artwork";
+    public override string LastMigrationId => "20261201190939_P6_7_Unmatched";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -623,6 +623,10 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.HasIndex("ContentRatingId");
+
+                b.HasIndex("IsUnmatched")
+                    .HasDatabaseName("IX_MediaItem_Unmatched")
+                    .HasFilter("\"IsUnmatched\" = 1");
 
                 b.HasIndex("SeriesId");
 

@@ -85,7 +85,8 @@ public sealed record LibraryDetails(
     IReadOnlyList<JobSummary> RecentJobs,
     bool CanManage,
     IReadOnlyList<ScanIssueSummary>? Issues = null,
-    int IssueCount = 0);
+    int IssueCount = 0,
+    Guid? DefaultContentRatingId = null);
 
 /// <summary>Gezinme menüsündeki kütüphane bağlantısı (ad ve türe göre ikon).</summary>
 public sealed record LibraryLink(Guid Id, string Name, LibraryKind Kind);
@@ -163,7 +164,8 @@ public sealed class LibraryService(IMediaDbContext db, IMediaFileSystem fileSyst
             jobs.Select(j => new JobSummary(j.Kind, j.Status, j.Progress, JobMessage.Parse(j.ProgressText), j.Error, j.CreatedAt)).ToList(),
             canManage,
             listed,
-            issueCount);
+            issueCount,
+            library.DefaultContentRatingId);
     }
 
     public async Task<OperationResult> CreateAsync(string name, LibraryKind kind, string folderPath, CancellationToken cancellationToken)
@@ -299,6 +301,33 @@ public sealed class LibraryService(IMediaDbContext db, IMediaFileSystem fileSyst
             return OperationResult.Fail(exception);
         }
 
+        await db.SaveChangesAsync(cancellationToken);
+        return OperationResult.Ok(libraryId);
+    }
+
+    /// <summary>
+    /// Kütüphanenin varsayılan yaş sınırı (İB 6.7, P0 ebeveyn kontrolü): kendi yaş sınırı olmayan öğeler için geçerlidir; <see langword="null"/>
+    /// derecelendirmesiz demektir. Yalnızca yöneticiler.
+    /// </summary>
+    public async Task<OperationResult> SetDefaultContentRatingAsync(Guid libraryId, Guid? contentRatingId, CancellationToken cancellationToken)
+    {
+        if (!await CanManageAsync(cancellationToken))
+        {
+            return OperationResult.Fail(LibraryError.Forbidden);
+        }
+
+        var library = await db.MediaLibraries.SingleOrDefaultAsync(l => l.Id == libraryId, cancellationToken);
+        if (library is null)
+        {
+            return OperationResult.Fail(LibraryError.LibraryNotFound);
+        }
+
+        if (contentRatingId is { } id && !await db.ContentRatings.AnyAsync(r => r.Id == id, cancellationToken))
+        {
+            return OperationResult.Fail(LibraryError.Invalid);
+        }
+
+        library.SetDefaultContentRating(contentRatingId);
         await db.SaveChangesAsync(cancellationToken);
         return OperationResult.Ok(libraryId);
     }

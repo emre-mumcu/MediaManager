@@ -58,6 +58,15 @@
                     <option value="@value">@T["Item.PersonalRatingValue", value]</option>
                 }
             </InputSelect>, half: true)
+        @Field("edit-content-rating", T["Edit.ContentRating"], MetadataField.ContentRating,
+            @<InputSelect id="edit-content-rating" class="form-select" @bind-Value="Form.ContentRatingId" aria-describedby="edit-content-rating-help">
+                <option value="">@T["Edit.ContentRating.Inherit"]</option>
+                @foreach (var rating in _ratings)
+                {
+                    <option value="@rating.Id">@rating.Code</option>
+                }
+            </InputSelect>, half: true)
+        <p id="edit-content-rating-help" class="col-12 small text-body-secondary mt-1">@T["Edit.ContentRating.Help"]</p>
     </div>
     <div class="d-flex gap-2 mt-4">
         <button type="submit" class="btn btn-mm rounded-pill px-4">@T["Edit.Submit"]</button>
@@ -83,6 +92,7 @@
     };
 
     private MetadataEditState? _state;
+    private IReadOnlyList<ContentRatingOption> _ratings = [];
     private string? _error;
 
     [Parameter]
@@ -106,6 +116,7 @@
         }
 
         Form ??= EditModel.From(_state);
+        _ratings = await Editor.ListRatingsAsync(HttpContext?.RequestAborted ?? CancellationToken.None);
     }
 
     private async Task SaveAsync()
@@ -147,6 +158,7 @@
         MetadataField.Overview => T["Edit.Overview"],
         MetadataField.Year => T["Edit.Year"],
         MetadataField.PersonalRating => T["Edit.PersonalRating"],
+        MetadataField.ContentRating => T["Edit.ContentRating"],
         MetadataField.Genres => T["Edit.Genres"],
         MetadataField.Tags => T["Edit.Tags"],
         MetadataField.People => T["Edit.Actors"],
@@ -171,6 +183,8 @@
         public string? PremiereDate { get; set; }
 
         public int? PersonalRating { get; set; }
+
+        public Guid? ContentRatingId { get; set; }
 
         public string? Language { get; set; }
 
@@ -204,6 +218,7 @@
                 Year = values.Year?.ToString(CultureInfo.InvariantCulture),
                 PremiereDate = values.PremiereDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 PersonalRating = values.PersonalRating,
+                ContentRatingId = values.ContentRatingId,
                 Language = values.OriginalLanguage,
                 Countries = string.Join(", ", values.Countries),
                 Genres = string.Join(", ", values.Genres),
@@ -254,7 +269,7 @@
             List(Writers),
             List(Producers),
             (Locks ?? []).Where(entry => entry.Value).Select(entry => Enum.TryParse<MetadataField>(entry.Key, out var field) ? field : MetadataField.None)
-                .Aggregate(MetadataField.None, (all, field) => all | field));
+                .Aggregate(MetadataField.None, (all, field) => all | field)) { ContentRatingId = ContentRatingId };
 
         private static List<string> List(string? value) =>
             (value ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();

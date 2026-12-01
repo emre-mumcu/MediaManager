@@ -615,4 +615,70 @@
   <data name="Art.ResetDone" xml:space="preserve">
     <value>Automatic images will be generated shortly.</value>
   </data>
+  <data name="Edit.ContentRating" xml:space="preserve">
+    <value>Age rating</value>
+  </data>
+  <data name="Edit.ContentRating.Inherit" xml:space="preserve">
+    <value>Inherited (series or library default)</value>
+  </data>
+  <data name="Edit.ContentRating.Help" xml:space="preserve">
+    <value>The age rating decides whether restricted profiles (e.g. children) can see this item.</value>
+  </data>
+  <data name="Library.Rating.Title" xml:space="preserve">
+    <value>Parental control</value>
+  </data>
+  <data name="Library.Rating.Label" xml:space="preserve">
+    <value>Default age rating</value>
+  </data>
+  <data name="Library.Rating.None" xml:space="preserve">
+    <value>Unrated</value>
+  </data>
+  <data name="Library.Rating.Help" xml:space="preserve">
+    <value>Applies to items without their own age rating.</value>
+  </data>
+  <data name="Library.Rating.Submit" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Library.Rating.Saved" xml:space="preserve">
+    <value>Default age rating saved.</value>
+  </data>
+  <data name="Unmatched.Title" xml:space="preserve">
+    <value>Unmatched media</value>
+  </data>
+  <data name="Unmatched.Help" xml:space="preserve">
+    <value>These files could not be recognized by name and were added as generic videos. Edit them and mark them as matched, or rename the file following the naming rules and rescan the library.</value>
+  </data>
+  <data name="Unmatched.Empty.Title" xml:space="preserve">
+    <value>No unmatched media</value>
+  </data>
+  <data name="Unmatched.Empty.Text" xml:space="preserve">
+    <value>All files were recognized.</value>
+  </data>
+  <data name="Unmatched.Truncated" xml:space="preserve">
+    <value>Showing the first {0} of {1} items.</value>
+  </data>
+  <data name="Unmatched.Column.Title" xml:space="preserve">
+    <value>Title</value>
+  </data>
+  <data name="Unmatched.Column.Library" xml:space="preserve">
+    <value>Library</value>
+  </data>
+  <data name="Unmatched.Column.File" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="Unmatched.Column.Added" xml:space="preserve">
+    <value>Added</value>
+  </data>
+  <data name="Unmatched.Column.Actions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="Unmatched.Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Unmatched.MarkMatched" xml:space="preserve">
+    <value>Mark matched</value>
+  </data>
+  <data name="Unmatched.Marked" xml:space="preserve">
+    <value>Item marked as matched.</value>
+  </data>
 </root>

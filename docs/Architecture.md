@@ -404,6 +404,8 @@ ScanWorker(library)
 ```
 
 - **Tanınmayan dosyalar:** Movies veya TV Shows kütüphanesinde ayrıştırılamayan video, `Video` türünde "eşleşmemiş" olarak kaydedilir ve Unmatched Media sayfasında listelenir.
+  - Uygulama (İB 6.7): `/libraries/unmatched` (yalnızca SuperAdmin/Admin), `UnmatchedMediaService`. Çevrimiçi eşleştirme yok: yönetici öğeyi düzenler ve "Eşleşti" ile listeden çıkarır (öğe genel video kalır) ya da dosyayı yeniden adlandırıp taratır.
+- **Yaş sınırı düzenleme (İB 6.7):** öğe yaş sınırı düzenleme sayfasında ve toplu düzenlemede (koda göre ayarla / kaldır), yetki metadata düzenlemeyle aynı (K2); değişince `ContentRating` kilitlenir. Kütüphane varsayılanı kütüphane ayarlarında, yalnızca yöneticiler.
 - **Uygulama (İB 6.3a):** `LibraryScanner` kütüphane genelinde çalışır: klasör yoklaması (çevrimdışı klasöre dokunulmaz, erişim yoksa sorun kaydı) → fark (yeni, değişmiş, geri gelen, kaybolan) → parmak iziyle taşınma → yeni dosyalar (aynı ad+yıl tek `Movie`, dosyada `VersionLabel`/`PartNumber`; ekstralar filmlerden sonra sahibine `ParentId` ile bağlanır) → harici altyazılar (`ExternalSubtitle`) → taranan klasörlerin `ScanIssue` kayıtlarının yenilenmesi. Kurallar: docs/Media-Naming.md. NFO (adım 5) İB 6.5; TV taraması İB 6.4a'da eklendi (aşağıda); `FolderWatcher` ve zamanlanmış tarama İB 6.3b.
 - **Ekstralar ve erişim:** Ekstralar listelerde gösterilmez. Ebeveyn kontrolünde yaş sınırı sırası: öğe → üst öğe (ParentId) → dizi (SeriesId) → kütüphane varsayılanı.
 - **Diziler (İB 6.4a):**

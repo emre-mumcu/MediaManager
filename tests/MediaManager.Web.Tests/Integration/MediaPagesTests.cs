@@ -41,7 +41,8 @@ public sealed class MediaPagesTests
 
         var html = await client.GetStringAsync("/libraries", Ct);
 
-        Assert.Contains("<h1 class=\"h2 mb-4\">Kütüphaneler</h1>", html, StringComparison.Ordinal);
+        Assert.Contains("<h1 class=\"h2 mb-0 me-auto\">Kütüphaneler</h1>", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"libraries/unmatched\"", html, StringComparison.Ordinal);
         Assert.Contains("name=\"_handler\" value=\"create-library\"", html, StringComparison.Ordinal);
         Assert.Contains("<option value=\"Videos\">Videolar</option>", html, StringComparison.Ordinal);
     }

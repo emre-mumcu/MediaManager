@@ -85,6 +85,7 @@ internal sealed class MediaItemConfiguration : IEntityTypeConfiguration<MediaIte
         builder.HasIndex(item => new { item.LibraryId, item.Kind, item.DateAdded }).IsDescending(false, false, true);
         builder.HasIndex(item => new { item.ParentId, item.IndexNumber });
         builder.HasIndex(item => item.SeriesId);
+        builder.HasIndex(item => item.IsUnmatched).HasFilter("\"IsUnmatched\" = 1").HasDatabaseName("IX_MediaItem_Unmatched");
 
         // Sezon → dizi, bölüm → sezon, ekstra → film/dizi (Database-Design §3.3). Üst öğe silinince alt öğeler de silinir.
         builder.HasOne<MediaItem>().WithMany().HasForeignKey(item => item.ParentId).OnDelete(DeleteBehavior.Cascade);

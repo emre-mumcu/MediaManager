@@ -229,6 +229,7 @@ public sealed class LibraryServiceTests
         Assert.Equal(LibraryError.Forbidden, (await service.RemoveFolderAsync(libraryId, usb, Ct)).Error);
         Assert.Equal(LibraryError.Forbidden, (await service.DeleteAsync(libraryId, Ct)).Error);
         Assert.Equal(LibraryError.Forbidden, (await service.ConfigureScanningAsync(libraryId, 0, false, Ct)).Error);
+        Assert.Equal(LibraryError.Forbidden, (await service.SetDefaultContentRatingAsync(libraryId, null, Ct)).Error);
         Assert.Equal(1, await context.MediaLibraries.CountAsync(Ct));
     }
 
@@ -331,6 +332,22 @@ public sealed class LibraryServiceTests
         context.UserItemData.AddRange(new Domain.Playback.UserItemData(viewer, onlyUsb.Id), new Domain.Playback.UserItemData(viewer, both.Id));
         await context.SaveChangesAsync(Ct);
         return (library.Id, usb.Id, disk.Id);
+    }
+
+    [Fact]
+    public async Task Default_age_rating_is_set_and_cleared_and_unknown_ratings_are_rejected()
+    {
+        using var database = await TestDatabase.CreateAsync();
+        var (libraryId, _, _) = await SeedTwoFoldersAsync(database);
+        await using var context = database.CreateContext();
+        var service = Service(context, new FakeMediaFileSystem());
+        var seven = await context.ContentRatings.Where(r => r.Code == "7+").Select(r => r.Id).SingleAsync(Ct);
+
+        Assert.True((await service.SetDefaultContentRatingAsync(libraryId, seven, Ct)).Succeeded);
+        Assert.Equal(seven, (await service.GetAsync(libraryId, Ct))!.DefaultContentRatingId);
+        Assert.Equal(LibraryError.Invalid, (await service.SetDefaultContentRatingAsync(libraryId, Guid.NewGuid(), Ct)).Error);
+        Assert.True((await service.SetDefaultContentRatingAsync(libraryId, null, Ct)).Succeeded);
+        Assert.Null((await service.GetAsync(libraryId, Ct))!.DefaultContentRatingId);
     }
 
     private static LibraryService Service(Infrastructure.Persistence.MediaDbContext context, FakeMediaFileSystem fileSystem) =>

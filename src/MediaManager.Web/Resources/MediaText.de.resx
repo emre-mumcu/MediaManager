@@ -615,4 +615,70 @@
   <data name="Art.ResetDone" xml:space="preserve">
     <value>Automatische Bilder werden in Kürze erzeugt.</value>
   </data>
+  <data name="Edit.ContentRating" xml:space="preserve">
+    <value>Altersfreigabe</value>
+  </data>
+  <data name="Edit.ContentRating.Inherit" xml:space="preserve">
+    <value>Geerbt (Serie oder Bibliotheksstandard)</value>
+  </data>
+  <data name="Edit.ContentRating.Help" xml:space="preserve">
+    <value>Die Altersfreigabe bestimmt, ob eingeschränkte Profile (z. B. Kinder) diesen Inhalt sehen.</value>
+  </data>
+  <data name="Library.Rating.Title" xml:space="preserve">
+    <value>Jugendschutz</value>
+  </data>
+  <data name="Library.Rating.Label" xml:space="preserve">
+    <value>Standard-Altersfreigabe</value>
+  </data>
+  <data name="Library.Rating.None" xml:space="preserve">
+    <value>Ohne Freigabe</value>
+  </data>
+  <data name="Library.Rating.Help" xml:space="preserve">
+    <value>Gilt für Inhalte ohne eigene Altersfreigabe.</value>
+  </data>
+  <data name="Library.Rating.Submit" xml:space="preserve">
+    <value>Speichern</value>
+  </data>
+  <data name="Library.Rating.Saved" xml:space="preserve">
+    <value>Standard-Altersfreigabe gespeichert.</value>
+  </data>
+  <data name="Unmatched.Title" xml:space="preserve">
+    <value>Nicht zugeordnete Medien</value>
+  </data>
+  <data name="Unmatched.Help" xml:space="preserve">
+    <value>Diese Dateien wurden am Namen nicht erkannt und als allgemeine Videos hinzugefügt. Bearbeiten Sie sie und markieren Sie sie als zugeordnet oder benennen Sie die Datei nach den Namensregeln um und scannen Sie die Bibliothek erneut.</value>
+  </data>
+  <data name="Unmatched.Empty.Title" xml:space="preserve">
+    <value>Keine nicht zugeordneten Medien</value>
+  </data>
+  <data name="Unmatched.Empty.Text" xml:space="preserve">
+    <value>Alle Dateien wurden erkannt.</value>
+  </data>
+  <data name="Unmatched.Truncated" xml:space="preserve">
+    <value>Die ersten {0} von {1} Einträgen werden angezeigt.</value>
+  </data>
+  <data name="Unmatched.Column.Title" xml:space="preserve">
+    <value>Titel</value>
+  </data>
+  <data name="Unmatched.Column.Library" xml:space="preserve">
+    <value>Bibliothek</value>
+  </data>
+  <data name="Unmatched.Column.File" xml:space="preserve">
+    <value>Datei</value>
+  </data>
+  <data name="Unmatched.Column.Added" xml:space="preserve">
+    <value>Hinzugefügt</value>
+  </data>
+  <data name="Unmatched.Column.Actions" xml:space="preserve">
+    <value>Aktionen</value>
+  </data>
+  <data name="Unmatched.Edit" xml:space="preserve">
+    <value>Bearbeiten</value>
+  </data>
+  <data name="Unmatched.MarkMatched" xml:space="preserve">
+    <value>Zugeordnet</value>
+  </data>
+  <data name="Unmatched.Marked" xml:space="preserve">
+    <value>Eintrag als zugeordnet markiert.</value>
+  </data>
 </root>

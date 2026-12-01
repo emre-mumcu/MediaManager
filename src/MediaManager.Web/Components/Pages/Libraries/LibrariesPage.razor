@@ -9,7 +9,15 @@
 @* Kütüphaneler: kullanıcının erişebildiği liste; yeni kütüphane ekleme ve klasör yolları yalnızca yöneticilere (İB 5.4). *@
 <PageTitle>@T["Libraries.Title"]</PageTitle>
 
-<h1 class="h2 mb-4">@T["Libraries.Title"]</h1>
+<div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+    <h1 class="h2 mb-0 me-auto">@T["Libraries.Title"]</h1>
+    @if (_canManage)
+    {
+        <a class="btn btn-glass rounded-pill px-3 d-inline-flex align-items-center gap-2" href="libraries/unmatched">
+            <i class="bi bi-question-diamond" aria-hidden="true"></i>@T["Unmatched.Title"]
+        </a>
+    }
+</div>
 
 @if (_libraries.Count > 0)
 {

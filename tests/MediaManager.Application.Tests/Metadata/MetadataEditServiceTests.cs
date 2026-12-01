@@ -175,6 +175,34 @@ public sealed class MetadataEditServiceTests
         Assert.Equal(MetadataField.Genres | MetadataField.Tags | MetadataField.Collections, film.LockedFields);
     }
 
+    [Fact]
+    public async Task Age_rating_is_edited_one_by_one_or_in_bulk_and_locked()
+    {
+        using var database = await TestDatabase.CreateAsync();
+        var seed = await SeedAsync(database);
+        await using var context = database.CreateContext();
+        var service = Service(context, new FakeMediaFileSystem());
+        var ratings = await service.ListRatingsAsync(Ct);
+        Assert.Equal(["0+", "7+", "13+", "16+", "18+"], ratings.Select(r => r.Code));
+        var thirteen = ratings.Single(r => r.Code == "13+").Id;
+
+        var state = (await service.GetAsync(seed.Film, Ct))!;
+        Assert.True((await service.SaveAsync(seed.Film, state.Version, state.Values with { ContentRatingId = thirteen }, Ct)).Succeeded);
+        var saved = (await service.GetAsync(seed.Film, Ct))!;
+        Assert.Equal((thirteen, MetadataField.ContentRating), (saved.Values.ContentRatingId, saved.Values.Locks));
+        var unknown = await service.SaveAsync(seed.Film, saved.Version, saved.Values with { ContentRatingId = Guid.NewGuid() }, Ct);
+        Assert.Equal((MetadataEditError.Invalid, nameof(MetadataField.ContentRating)), (unknown.Error, unknown.Detail));
+
+        Guid[] both = [seed.Film, seed.Other];
+        Assert.Equal(1, (await service.BulkAsync(both, BulkMetadataAction.SetContentRating, " 13+ ", Ct)).Affected);
+        Assert.Equal(MetadataEditError.Invalid, (await service.BulkAsync(both, BulkMetadataAction.SetContentRating, "PG-13", Ct)).Error);
+        Assert.Equal(2, (await service.BulkAsync(both, BulkMetadataAction.ClearContentRating, string.Empty, Ct)).Affected);
+
+        await using var check = database.CreateContext();
+        Assert.All(await check.MediaItems.Where(i => both.Contains(i.Id)).ToListAsync(Ct),
+            item => Assert.Equal((null, MetadataField.ContentRating), (item.ContentRatingId, item.LockedFields)));
+    }
+
     private static MetadataEditService Service(Infrastructure.Persistence.MediaDbContext context, FakeMediaFileSystem fileSystem) =>
         new(context, TestAccess.Administrator(context), TestServices.Metadata(context, fileSystem, Now), new FixedTimeProvider(Now));
 

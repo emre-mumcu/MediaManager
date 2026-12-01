@@ -27,6 +27,7 @@ public static class DependencyInjection
         services.AddScoped<ArtworkEditService>();
         services.AddScoped<ArtworkQueries>();
         services.AddScoped<LibraryService>();
+        services.AddScoped<UnmatchedMediaService>();
         services.AddScoped<SourceHealthService>();
         services.AddScoped<ScanScheduler>();
         services.AddScoped<MissingFileCleanup>();

@@ -312,4 +312,10 @@
   <data name="ArtworkEditError.InvalidType" xml:space="preserve">
     <value>Invalid image type.</value>
   </data>
+  <data name="BulkMetadataAction.SetContentRating" xml:space="preserve">
+    <value>Set age rating (code in name field: 7+)</value>
+  </data>
+  <data name="BulkMetadataAction.ClearContentRating" xml:space="preserve">
+    <value>Clear age rating (inherited)</value>
+  </data>
 </root>

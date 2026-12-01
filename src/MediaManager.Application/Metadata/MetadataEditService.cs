@@ -32,7 +32,14 @@ public sealed record MetadataValues(
     IReadOnlyList<string> Directors,
     IReadOnlyList<string> Writers,
     IReadOnlyList<string> Producers,
-    MetadataField Locks);
+    MetadataField Locks)
+{
+    /// <summary>Öğenin kendi yaş sınırı (İB 6.7); <see langword="null"/> üst öğeye veya kütüphane varsayılanına bırakır (ADR-0015).</summary>
+    public Guid? ContentRatingId { get; init; }
+}
+
+/// <summary>Yaş sınırı seçeneği (İB 6.7); <c>null</c> seçim kütüphane varsayılanı demektir.</summary>
+public sealed record ContentRatingOption(Guid Id, string Code, int MinAge);
 
 /// <summary>Düzenleme formu için öğenin güncel durumu. <c>Version</c> eşzamanlı değişikliği yakalamak için forma taşınır.</summary>
 public sealed record MetadataEditState(Guid ItemId, MediaItemKind Kind, Guid LibraryId, Guid? SeriesId, int Version, MetadataValues Values);
@@ -75,6 +82,12 @@ public enum BulkMetadataAction
     RemoveTag,
     AddToCollection,
     RemoveFromCollection,
+
+    /// <summary>Yaş sınırını ad alanındaki koda (<c>7+</c>) ayarlar (İB 6.7).</summary>
+    SetContentRating,
+
+    /// <summary>Öğenin kendi yaş sınırını kaldırır; kütüphane varsayılanı geçerli olur. Ad alanı kullanılmaz.</summary>
+    ClearContentRating,
 }
 
 /// <summary>
@@ -92,13 +105,17 @@ public sealed class MetadataEditService(IMediaDbContext db, MediaAccess access, 
     /// <summary>Toplu düzenlemede tek seferde işlenen en fazla öğe.</summary>
     public const int MaxBulkItems = 1000;
 
-    /// <summary>Formda düzenlenen alanlar; formda olmayan alanların (koleksiyon, kapak, derecelendirme) kilitleri olduğu gibi kalır.</summary>
+    /// <summary>Formda düzenlenen alanlar; formda olmayan alanların (koleksiyon, kapak) kilitleri olduğu gibi kalır.</summary>
     public const MetadataField FormFields = MetadataField.Title | MetadataField.SortTitle | MetadataField.OriginalTitle | MetadataField.Overview
         | MetadataField.Year | MetadataField.PremiereDate | MetadataField.Genres | MetadataField.Tags | MetadataField.People
-        | MetadataField.PersonalRating | MetadataField.Language | MetadataField.Countries;
+        | MetadataField.PersonalRating | MetadataField.ContentRating | MetadataField.Language | MetadataField.Countries;
 
     public async Task<bool> CanEditAsync(CancellationToken cancellationToken) =>
         (await access.GetContextAsync(cancellationToken)).CanEditMetadata;
+
+    /// <summary>Seçilebilir yaş sınırları, küçükten büyüğe.</summary>
+    public async Task<IReadOnlyList<ContentRatingOption>> ListRatingsAsync(CancellationToken cancellationToken) =>
+        await db.ContentRatings.AsNoTracking().OrderBy(r => r.SortOrder).Select(r => new ContentRatingOption(r.Id, r.Code, r.MinAge)).ToListAsync(cancellationToken);
 
     public async Task<MetadataEditState?> GetAsync(Guid itemId, CancellationToken cancellationToken)
     {
@@ -124,7 +141,7 @@ public sealed class MetadataEditService(IMediaDbContext db, MediaAccess access, 
             Names(people, PersonRole.Director),
             Names(people, PersonRole.Writer),
             Names(people, PersonRole.Producer),
-            item.LockedFields));
+            item.LockedFields) { ContentRatingId = item.ContentRatingId });
     }
 
     /// <param name="itemId">Öğe.</param>
@@ -151,6 +168,11 @@ public sealed class MetadataEditService(IMediaDbContext db, MediaAccess access, 
         if (Validate(values, item.Kind) is { } invalid)
         {
             return MetadataEditResult.Fail(MetadataEditError.Invalid, invalid.ToString());
+        }
+
+        if (values.ContentRatingId is { } ratingId && !await db.ContentRatings.AnyAsync(r => r.Id == ratingId, cancellationToken))
+        {
+            return MetadataEditResult.Fail(MetadataEditError.Invalid, nameof(MetadataField.ContentRating));
         }
 
         string? language = null;
@@ -190,6 +212,7 @@ public sealed class MetadataEditService(IMediaDbContext db, MediaAccess access, 
             changed |= Apply(MetadataField.Year, values.Year != before.Year, () => item.ChangeYear(values.Year, now));
             changed |= Apply(MetadataField.PremiereDate, values.PremiereDate != before.PremiereDate, () => item.SetPremiereDate(values.PremiereDate, now));
             changed |= Apply(MetadataField.PersonalRating, values.PersonalRating != before.PersonalRating, () => item.SetPersonalRating(values.PersonalRating, now));
+            changed |= Apply(MetadataField.ContentRating, values.ContentRatingId != before.ContentRatingId, () => item.SetContentRating(values.ContentRatingId, now));
             changed |= Apply(MetadataField.Language, language != before.OriginalLanguage, () => item.SetOriginalLanguage(language, now));
             changed |= Apply(MetadataField.Countries, !countries.ToHashSet(StringComparer.Ordinal).SetEquals(before.Countries),
                 () => item.SetCountries(countries, now));
@@ -235,7 +258,7 @@ public sealed class MetadataEditService(IMediaDbContext db, MediaAccess access, 
             return MetadataEditResult.Fail(MetadataEditError.Forbidden);
         }
 
-        if (string.IsNullOrWhiteSpace(name))
+        if (string.IsNullOrWhiteSpace(name) && action != BulkMetadataAction.ClearContentRating)
         {
             return MetadataEditResult.Fail(MetadataEditError.NameRequired);
         }
@@ -270,6 +293,25 @@ public sealed class MetadataEditService(IMediaDbContext db, MediaAccess access, 
                     {
                         var next = tag is not null ? item.Tags.Append(tag) : item.Tags.Where(t => t.NormalizedName != key);
                         affected += Change(item, MetadataField.Tags, item.Tags.ToList(), list => item.SetTags(list, now), next.ToList(), now);
+                    }
+
+                    break;
+                }
+
+                case BulkMetadataAction.SetContentRating or BulkMetadataAction.ClearContentRating:
+                {
+                    Guid? ratingId = null;
+                    if (action == BulkMetadataAction.SetContentRating
+                        && (ratingId = await db.ContentRatings.Where(r => r.Code == name.Trim()).Select(r => (Guid?)r.Id).FirstOrDefaultAsync(cancellationToken)) is null)
+                    {
+                        return MetadataEditResult.Fail(MetadataEditError.Invalid, nameof(MetadataField.ContentRating));
+                    }
+
+                    foreach (var item in items.Where(i => i.ContentRatingId != ratingId))
+                    {
+                        item.SetContentRating(ratingId, now);
+                        item.SetLockedFields(item.LockedFields | MetadataField.ContentRating, now);
+                        affected++;
                     }
 
                     break;

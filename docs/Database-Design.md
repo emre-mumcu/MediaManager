@@ -38,6 +38,7 @@ Tablolar ilgili fazda, yalnızca o fazın kullandığı sütunlarla eklenir (Roa
 | `P6_4_Series` | MediaItem (Series, Season, Episode türleri); MediaItem: SeriesId (FK NoAction), IndexNumber, IndexNumberEnd, PremiereDate | IX (ParentId) yerini IX (ParentId, IndexNumber) aldı; IX (SeriesId). PremiereDate `DateOnly` (takvim tarihi; saat dilimi kayması olmaz) |
 | `P6_5_Metadata` | Genre, Tag, Person, MediaPerson, Collection, CollectionItem, MediaItemGenre, MediaItemTag, MediaItemCountry; MediaItem: OriginalTitle, Overview, PersonalRating, OriginalLanguage, LockedFields, NfoModifiedAt, MetadataRefreshedAt; MediaFile: EmbeddedTitle, EmbeddedYear, EmbeddedGenres, EmbeddedOverview | ADR-0033. Person.SortName/ImagePath ve Collection.Overview henüz yok (İB 6.5b/6.6). Tür, etiket, kişi ve koleksiyon adları `MM_TR` ile sıralanır |
 | `P6_6_Artwork` | Artwork: SourceRelativePath, SourceModifiedAt | Yerel görsel değişikliği tespiti (İB 6.6a) |
+| `P6_7_Unmatched` | — | Kısmi indeks `IX_MediaItem_Unmatched` (IsUnmatched = 1), eşleşmemiş içerik sayfası (İB 6.7) |
 
 ## 2. İlişki diyagramı (özet)
 

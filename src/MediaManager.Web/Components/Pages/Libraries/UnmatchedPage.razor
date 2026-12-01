@@ -1,0 +1,99 @@
+@page "/libraries/unmatched"
+@using MediaManager.Application.Libraries
+@inject UnmatchedMediaService Unmatched
+@inject NavigationManager Navigation
+@inject IStringLocalizer<MediaText> T
+
+@* Eşleşmemiş içerik (İB 6.7, P0 §9): adı ayrıştırılamayan dosyalar. Yönetici öğeyi düzenler ve "eşleşti" işaretler ya da dosyayı
+   yeniden adlandırıp taratır. Yalnızca SuperAdmin ve Admin; başkalarına 404. *@
+@if (_page is null)
+{
+    return;
+}
+
+<PageTitle>@T["Unmatched.Title"]</PageTitle>
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="libraries">@T["Libraries.Title"]</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@T["Unmatched.Title"]</li>
+    </ol>
+</nav>
+
+<h1 class="h2 mb-2">@T["Unmatched.Title"]</h1>
+<p class="text-body-secondary mb-4">@T["Unmatched.Help"]</p>
+
+@if (_page.Items.Count == 0)
+{
+    <EmptyState Icon="bi-check2-circle" Title="@T["Unmatched.Empty.Title"]" Description="@T["Unmatched.Empty.Text"]" />
+}
+else
+{
+    @if (_page.Total > _page.Items.Count)
+    {
+        <p class="small text-body-secondary">@T["Unmatched.Truncated", _page.Items.Count, _page.Total]</p>
+    }
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">@T["Unmatched.Column.Title"]</th>
+                    <th scope="col">@T["Unmatched.Column.Library"]</th>
+                    <th scope="col">@T["Unmatched.Column.File"]</th>
+                    <th scope="col">@T["Unmatched.Column.Added"]</th>
+                    <th scope="col"><span class="visually-hidden">@T["Unmatched.Column.Actions"]</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in _page.Items)
+                {
+                    <tr>
+                        <td><a href="@($"items/{item.Id}")">@item.Title</a></td>
+                        <td><a href="@($"libraries/{item.LibraryId}")">@item.LibraryName</a></td>
+                        <td class="small font-monospace text-break">@item.Path</td>
+                        <td class="small text-nowrap">@DisplayFormat.Date(item.DateAdded)</td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-sm btn-glass rounded-pill" href="@($"items/{item.Id}/edit")">@T["Unmatched.Edit"]</a>
+                            <form method="post" @formname="@($"match-{item.Id}")" @onsubmit="() => MarkAsync(item.Id)" data-enhance class="d-inline">
+                                <AntiforgeryToken />
+                                <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill">@T["Unmatched.MarkMatched"]</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@if (_notice is { } notice)
+{
+    <Toast Message="@notice" Variant="ToastVariant.Success" />
+}
+
+@code {
+    private UnmatchedList? _page;
+    private string? _notice;
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _page = await Unmatched.ListAsync(HttpContext?.RequestAborted ?? CancellationToken.None);
+        if (_page is null)
+        {
+            Navigation.NotFound();
+        }
+    }
+
+    private async Task MarkAsync(Guid itemId)
+    {
+        if (await Unmatched.MarkMatchedAsync(itemId, CancellationToken.None))
+        {
+            _notice = T["Unmatched.Marked"];
+        }
+
+        _page = await Unmatched.ListAsync(CancellationToken.None);
+    }
+}

@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-30
 **Güncel faz:** Phase 6 — Media Management
-**Güncel adım:** İB 6.7 (eşleşmeyen içerik, yaş sınırı düzenleme)
+**Güncel adım:** İB 6.8 (dokümanlar, hedef ölçek seed aracı)
 
 ---
 
@@ -807,8 +807,8 @@ Yok.
 | 6.5b | Elle düzenleme ve alan kilitleri, toplu düzenleme | ✔ (1659ae1) |
 | 6.5c | Kişi ve koleksiyon sayfaları, tür/etiket filtresi | ✔ (c2abf3d) |
 | 6.6a | Görsel kaynak önceliği (yerel, gömülü, kare), HDR tone mapping, dizi/sezon kapakları, değişiklik tespiti | ✔ (eafe80f) |
-| 6.6b | Elle kare seçimi, görsel yükleme, otomatiğe dönüş (kişi fotoğrafları kullanıcı kararıyla ertelendi) | ✔ |
-| 6.7 | Eşleşmemiş içerik sayfası; içerik derecelendirmesi düzenleme | ☐ |
+| 6.6b | Elle kare seçimi, görsel yükleme, otomatiğe dönüş (kişi fotoğrafları kullanıcı kararıyla ertelendi) | ✔ (b5399cd) |
+| 6.7 | Eşleşmemiş içerik sayfası; içerik derecelendirmesi düzenleme | ✔ |
 | 6.8 | `Media-Naming.md` (tarayıcı bölümü), `Media-Processing.md`, hedef ölçek seed aracı | ☐ |
 
 ### İB 6.2 notları
@@ -1202,9 +1202,18 @@ Yok.
 - **Testler:** `ArtworkEditServiceTests` (4), web sayfa/önizleme yetki testi (1), erişim rota listesine 2 rota.
 - Test sonucu: 1220 test; 1219 başarılı, 1 atlandı; 0 uyarı.
 
+
+### İB 6.7 notları
+
+- **Kullanıcı kararları:** öğe yaş sınırı yetkisi metadata düzenlemeyle aynı (FamilyAdmin erişebildiği kütüphanelerde); eşleşmemiş sayfası listele + düzenle + "Eşleşti" (film türüne dönüştürme yok).
+- Yaş sınırı: düzenleme sayfasında alan (kilitli), toplu düzenlemede "ayarla (kod)" / "kaldır". Kütüphane varsayılanı kütüphane ayarlarında (yalnızca yönetici).
+- `/libraries/unmatched` (yalnızca SuperAdmin/Admin; Kütüphaneler sayfasında bağlantı), en fazla 500 satır. Migration `P6_7_Unmatched` (kısmi indeks).
+- **Atlanan (düşük etki):** NFO `<mpaa>` → yaş sınırı eşlemesi (biçimler ülkeye göre değişir), öğe sayfasında "eşleşmedi" rozeti, tarayıcı doğrulaması.
+- **Testler:** `UnmatchedMediaServiceTests` (2), `MetadataEditServiceTests` (+1), `LibraryServiceTests` (+1), web (+1).
+- Test sonucu: 1225 test; 1224 başarılı, 1 atlandı; 0 uyarı.
 ## Sıradaki adım
 
-İB 6.7: eşleşmeyen içerik sayfası, yaş sınırı (içerik derecelendirmesi) düzenleme.
+İB 6.8: `Media-Naming.md` tarayıcı bölümü, `Media-Processing.md`, hedef ölçek seed aracı.
 
 Phase 5 için kullanıcı testleri:
 - Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.

@@ -308,6 +308,24 @@
                     </div>
                 </EditForm>
             </div>
+            <div class="col-lg-4">
+                <form method="post" @formname="library-rating" @onsubmit="SetDefaultRatingAsync" data-enhance class="card h-100">
+                    <AntiforgeryToken />
+                    <div class="card-body">
+                        <h3 class="h6">@T["Library.Rating.Title"]</h3>
+                        <label class="form-label" for="library-rating">@T["Library.Rating.Label"]</label>
+                        <select id="library-rating" class="form-select mb-2" name="DefaultRatingId" aria-describedby="library-rating-help">
+                            <option value="" selected="@(_details.DefaultContentRatingId is null)">@T["Library.Rating.None"]</option>
+                            @foreach (var rating in _ratings)
+                            {
+                                <option value="@rating.Id" selected="@(rating.Id == _details.DefaultContentRatingId)">@rating.Code</option>
+                            }
+                        </select>
+                        <p id="library-rating-help" class="small text-body-secondary">@T["Library.Rating.Help"]</p>
+                        <button type="submit" class="btn btn-glass rounded-pill px-3">@T["Library.Rating.Submit"]</button>
+                    </div>
+                </form>
+            </div>
             @if (_details.Library.Folders.Count > 0)
             {
                 <div class="col-lg-4">
@@ -464,6 +482,7 @@
         _details = await Libraries.GetAsync(Id, cancellationToken);
         _items = _details is null ? [] : await Media.GetLibraryItemsAsync(Id, Genre, Tag, cancellationToken);
         _filters = _details is null ? null : await Media.GetLibraryFiltersAsync(Id, cancellationToken);
+        _ratings = _details is { CanManage: true } ? await Editor.ListRatingsAsync(cancellationToken) : [];
     }
 
     private async Task ScanAsync()
@@ -487,6 +506,18 @@
         (_notice, _error) = result.Succeeded ? ("Library.Renamed", (LibraryError?)null) : ((string?)null, result.Error);
         await LoadAsync();
         RenameForm = new RenameLibraryForm { Name = _details?.Library.Name };
+    }
+
+    [SupplyParameterFromForm(FormName = "library-rating")]
+    private Guid? DefaultRatingId { get; set; }
+
+    private IReadOnlyList<ContentRatingOption> _ratings = [];
+
+    private async Task SetDefaultRatingAsync()
+    {
+        var result = await Libraries.SetDefaultContentRatingAsync(Id, DefaultRatingId, CancellationToken.None);
+        (_notice, _error) = result.Succeeded ? ("Library.Rating.Saved", (LibraryError?)null) : ((string?)null, result.Error);
+        await LoadAsync();
     }
 
     private async Task ConfigureScanningAsync()
