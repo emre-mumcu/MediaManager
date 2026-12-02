@@ -112,6 +112,42 @@ public sealed class PlaybackApiTests
         Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync($"/api/subs/{seed.Mp4File}/external/{externalId}", Ct)).StatusCode);
     }
 
+    [Fact]
+    public async Task Player_lists_audio_tracks_and_a_non_default_track_is_remuxed()
+    {
+        using var factory = Factory();
+        var seed = await SeedAsync(factory);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<MediaDbContext>();
+            var file = await db.MediaFiles.Include(f => f.Streams).SingleAsync(f => f.Id == seed.Mp4File, Ct);
+            file.RecordProbe("mov,mp4", TimeSpan.FromMinutes(90), 4_000_000,
+            [
+                new MediaStream(0, MediaStreamType.Video, "h264"),
+                new MediaStream(1, MediaStreamType.Audio, "aac") { Language = "tur", Channels = 2, IsDefault = true },
+                new MediaStream(2, MediaStreamType.Audio, "eac3") { Language = "eng", Channels = 6, Title = "Yönetmen yorumu" },
+            ], DateTime.UtcNow);
+            await db.SaveChangesAsync(Ct);
+        }
+
+        using var admin = ClientFor(factory, null);
+        var page = await admin.GetStringAsync($"/play/{seed.Mp4Item}", Ct);
+        Assert.Contains("data-mm-audio=\"1\" data-mm-audio-lang=\"tur\" data-mm-audio-default=\"true\"", page, StringComparison.Ordinal);
+        Assert.Contains("İngilizce · Yönetmen yorumu", page, StringComparison.Ordinal);
+        Assert.Contains("E-AC-3 5.1", page, StringComparison.Ordinal);
+
+        var request = new HttpRequestMessage(HttpMethod.Post, $"/api/playback/{seed.Mp4Item}/start")
+        {
+            Content = JsonContent.Create(new { containers = new[] { "mp4" }, video = new[] { "h264" }, audio = new[] { "aac" }, adaptiveStreaming = true, audioStreamIndex = 2 }),
+        };
+        request.Headers.Add("X-MM-Request", "1");
+        using var response = await admin.SendAsync(request, Ct);
+        var result = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct)).RootElement;
+        Assert.Equal("DirectStream", result.GetProperty("method").GetString());
+        var session = factory.Services.GetRequiredService<RecordingSessions>().Requests.Last();
+        Assert.Equal((2, true), (session.AudioStreamIndex!.Value, session.TranscodeAudio));
+    }
+
     private static MediaManagerWebFactory Factory() =>
         new MediaManagerWebFactory().WithServices(services =>
         {

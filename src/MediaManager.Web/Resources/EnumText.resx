@@ -357,4 +357,7 @@
   <data name="StreamStartError.Unavailable" xml:space="preserve">
     <value>Sunucuda FFmpeg kullanılamıyor.</value>
   </data>
+  <data name="PlaybackReason.AudioTrackNotDefault" xml:space="preserve">
+    <value>Seçilen ses parçası için akış yeniden paketleniyor (tarayıcılar ses parçası değiştiremez).</value>
+  </data>
 </root>

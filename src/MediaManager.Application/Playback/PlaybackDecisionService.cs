@@ -51,6 +51,9 @@ public enum PlaybackReason
     AdaptiveStreamingNotSupported = 8,
     TranscodingNotAllowed = 9,
     TranscodingUnavailable = 10,
+
+    /// <summary>Seçilen ses parçası tarayıcının kendiliğinden çalacağı parça değil (İB 7.6); tarayıcılar parça değiştiremez (P0 §7).</summary>
+    AudioTrackNotDefault = 11,
 }
 
 /// <summary>Kullanıcı ve sunucu sınırları: kullanıcının dönüştürme izni ve bit hızı sınırı (kbps), FFmpeg kullanılabilir mi.</summary>
@@ -125,7 +128,8 @@ public static class PlaybackCodecs
 /// <summary>
 /// Oynatma kararı (Architecture §6.7, saf kod):
 /// <list type="number">
-/// <item>Kapsayıcı, video ve ses destekleniyor, görüntü tabanlı altyazı seçilmemiş, bit hızı sınırın altında → DirectPlay.</item>
+/// <item>Kapsayıcı, video ve ses destekleniyor, seçilen ses tarayıcının varsayılan parçası, görüntü tabanlı altyazı seçilmemiş, bit hızı
+/// sınırın altında → DirectPlay.</item>
 /// <item>Video destekleniyor ama kapsayıcı veya ses desteklenmiyor → DirectStream (ses gerekirse AAC).</item>
 /// <item>Diğer durumlar (video codec, bit hızı, görüntü tabanlı altyazı) → Transcode.</item>
 /// </list>
@@ -149,7 +153,9 @@ public static class PlaybackDecisionService
 
         var video = source.Streams.Where(s => s.Type == MediaStreamType.Video && !s.IsAttachedPicture).OrderBy(s => s.StreamIndex).FirstOrDefault();
         var audios = source.Streams.Where(s => s.Type == MediaStreamType.Audio).OrderBy(s => s.StreamIndex).ToList();
+        var browserDefault = audios.FirstOrDefault(s => s.IsDefault) ?? audios.FirstOrDefault();
         var audio = audios.FirstOrDefault(s => s.StreamIndex == audioStreamIndex) ?? audios.FirstOrDefault(s => s.IsDefault) ?? audios.FirstOrDefault();
+        var trackOk = audio == browserDefault;
         var subtitle = source.Streams.FirstOrDefault(s => s.Type == MediaStreamType.Subtitle && s.StreamIndex == subtitleStreamIndex);
 
         var containerOk = PlaybackCodecs.Container(source.Container, source.Extension) is { } container && client.Containers.Contains(container);
@@ -165,6 +171,7 @@ public static class PlaybackDecisionService
         Add(reasons, !audioOk, PlaybackReason.AudioCodecNotSupported);
         Add(reasons, burnIn, PlaybackReason.ImageSubtitleBurnIn);
         Add(reasons, overLimit, PlaybackReason.BitrateAboveLimit);
+        Add(reasons, !trackOk, PlaybackReason.AudioTrackNotDefault);
 
         if (video is null)
         {
@@ -172,7 +179,7 @@ public static class PlaybackDecisionService
             return new PlaybackDecision(containerOk && audioOk ? PlaybackMethod.DirectPlay : PlaybackMethod.Unavailable, reasons, null, audio?.StreamIndex, false);
         }
 
-        var method = (containerOk, videoOk, audioOk, burnIn, overLimit) switch
+        var method = (containerOk && trackOk, videoOk, audioOk, burnIn, overLimit) switch
         {
             (true, true, true, false, false) => PlaybackMethod.DirectPlay,
             (_, true, _, false, false) => PlaybackMethod.DirectStream,

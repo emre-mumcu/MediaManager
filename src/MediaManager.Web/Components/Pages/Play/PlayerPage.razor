@@ -3,6 +3,7 @@
 @using MediaManager.Application.Media
 @using MediaManager.Application.Playback
 @using MediaManager.Domain.Media
+@using MediaManager.Web.Components.Pages.Items
 @inject MediaQueries Media
 @inject PlaybackProgressService Progress
 @inject NavigationManager Navigation
@@ -44,6 +45,22 @@
     </div>
 
     <aside class="mm-player-panel d-none" id="player-panel" aria-label="@T["Player.Settings"]" data-mm-panel>
+        @if (_audio.Count > 1)
+        {
+            @* Ses parçaları (İB 7.6): varsayılan dışındaki parça seçilince akış o parçayla yeniden paketlenir (tarayıcılar parça değiştiremez). *@
+            <h2 class="h3">@T["Player.Audio"]</h2>
+            <div class="mm-player-chapters mb-3" role="group" aria-label="@T["Player.Audio"]">
+                @foreach (var track in _audio)
+                {
+                    <button type="button" class="mm-option @(track.IsDefault ? "selected" : null)" data-mm-audio="@track.Index"
+                            data-mm-audio-lang="@track.Language" data-mm-audio-default="@(track.IsDefault ? "true" : null)"
+                            aria-pressed="@(track.IsDefault ? "true" : "false")">
+                        <span class="text-truncate">@track.Label</span>
+                        <span class="small text-white-50 ms-2 text-nowrap">@track.Format</span>
+                    </button>
+                }
+            </div>
+        }
         @if (_subtitles.Count > 0)
         {
             @* Altyazılar (İB 7.3): metin altyazıları WebVTT olarak <track> ile yüklenir; görüntü tabanlılar videoya gömülür (İB 7.5). *@
@@ -53,7 +70,7 @@
                 @foreach (var option in _subtitles)
                 {
                     <button type="button" class="mm-option" data-mm-subtitle="@option.Url" data-mm-subtitle-label="@option.Label"
-                            data-mm-subtitle-preferred="@(option.Preferred ? "true" : null)" data-mm-subtitle-burn="@option.BurnIn" aria-pressed="false">
+                            data-mm-subtitle-preferred="@(option.Preferred ? "true" : null)" data-mm-subtitle-burn="@option.BurnIn" data-mm-subtitle-lang="@option.Language" aria-pressed="false">
                         <span class="text-truncate">@option.Label</span>
                         @if (option.Note is { } note)
                         {
@@ -158,6 +175,7 @@
     private string _title = string.Empty;
     private string? _subtitle;
     private IReadOnlyList<SubtitleOption> _subtitles = [];
+    private IReadOnlyList<AudioOption> _audio = [];
 
     [Parameter]
     public Guid Id { get; set; }
@@ -209,6 +227,7 @@
         }
 
         _subtitles = Subtitles(_file);
+        _audio = AudioTracks(_file);
     }
 
     /// <summary>
@@ -219,15 +238,15 @@
     {
         var options = file.Streams.Where(s => s.Type == MediaStreamType.Subtitle)
             .Select(s => (Url: s.IsImageSubtitle ? string.Empty : $"api/subs/{file.Id}/embedded/{s.StreamIndex.ToString(CultureInfo.InvariantCulture)}",
-                Label: SubtitleLabel(s.Language, s.Title, s.IsForced, hearingImpaired: false), s.IsForced, s.IsDefault,
+                Label: SubtitleLabel(s.Language, s.Title, s.IsForced, hearingImpaired: false), s.IsForced, s.IsDefault, s.Language,
                 Note: s.IsImageSubtitle ? T["Player.SubtitleImage"].Value : null,
                 BurnIn: s.IsImageSubtitle ? s.StreamIndex.ToString(CultureInfo.InvariantCulture) : null))
             .Concat((file.ExternalSubtitles ?? []).Select(s => (Url: $"api/subs/{file.Id}/external/{s.Id}",
-                Label: SubtitleLabel(s.Language, null, s.IsForced, s.IsHearingImpaired), s.IsForced, s.IsDefault, Note: (string?)T["Player.SubtitleExternal"].Value, BurnIn: (string?)null)))
+                Label: SubtitleLabel(s.Language, null, s.IsForced, s.IsHearingImpaired), s.IsForced, s.IsDefault, s.Language, Note: (string?)T["Player.SubtitleExternal"].Value, BurnIn: (string?)null)))
             .ToList();
         var text = options.Where(o => o.Url.Length > 0).ToList();
         var preferred = text.FirstOrDefault(o => o.IsForced).Url ?? text.FirstOrDefault(o => o.IsDefault).Url;
-        return options.Select(o => new SubtitleOption(o.Url, o.Label, o.Note, o.Url.Length > 0 && o.Url == preferred, o.BurnIn)).ToList();
+        return options.Select(o => new SubtitleOption(o.Url, o.Label, o.Note, o.Url.Length > 0 && o.Url == preferred, o.BurnIn, o.Language)).ToList();
     }
 
     private string SubtitleLabel(string? language, string? title, bool forced, bool hearingImpaired) =>
@@ -240,7 +259,38 @@
         }.OfType<string>());
 
     /// <summary>Altyazı seçeneği; görüntü tabanlıda <c>Url</c> boştur ve <c>BurnIn</c> videoya gömülecek akıştır (İB 7.5).</summary>
-    private sealed record SubtitleOption(string Url, string Label, string? Note, bool Preferred, string? BurnIn);
+    private sealed record SubtitleOption(string Url, string Label, string? Note, bool Preferred, string? BurnIn, string? Language);
+
+    /// <summary>Ses parçası: etiket (dil · başlık), biçim (codec ve kanal), varsayılan mı (tarayıcının kendiliğinden çaldığı).</summary>
+    private sealed record AudioOption(int Index, string Label, string Format, string? Language, bool IsDefault);
+
+    /// <summary>Ses parçaları; varsayılan işaretli yoksa ilki (tarayıcı kuralı, <c>PlaybackDecisionService</c> ile aynı).</summary>
+    private List<AudioOption> AudioTracks(FileDetails file)
+    {
+        var audio = file.Streams.Where(s => s.Type == MediaStreamType.Audio).ToList();
+        var browserDefault = audio.FirstOrDefault(s => s.IsDefault) ?? audio.FirstOrDefault();
+        return audio.Select(s => new AudioOption(
+                s.StreamIndex,
+                string.Join(" · ", new[] { s.Language is null ? T["Player.SubtitleUnknownLanguage"].Value : RegionNames.Language(s.Language), string.IsNullOrWhiteSpace(s.Title) ? null : s.Title }.OfType<string>()),
+                string.Join(" ", new[] { CodecName(s.Codec), MediaBadges.SurroundLayout(s.Channels) ?? (s.Channels == 2 ? T["Item.Stereo"].Value : null) }.OfType<string>()),
+                s.Language,
+                s == browserDefault))
+            .ToList();
+    }
+
+    private static string CodecName(string codec) => codec switch
+    {
+        "aac" => "AAC",
+        "ac3" => "AC-3",
+        "eac3" => "E-AC-3",
+        "dts" => "DTS",
+        "truehd" => "TrueHD",
+        "flac" => "FLAC",
+        "opus" => "Opus",
+        "mp3" => "MP3",
+        "vorbis" => "Vorbis",
+        _ => codec.ToUpperInvariant(),
+    };
 
     private static string Seconds(TimeSpan time) => time.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture);
 }

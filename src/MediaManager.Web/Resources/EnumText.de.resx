@@ -357,4 +357,7 @@
   <data name="StreamStartError.Unavailable" xml:space="preserve">
     <value>FFmpeg ist auf dem Server nicht verfügbar.</value>
   </data>
+  <data name="PlaybackReason.AudioTrackNotDefault" xml:space="preserve">
+    <value>Der Stream wird für die gewählte Tonspur neu verpackt (Browser können keine Tonspur wechseln).</value>
+  </data>
 </root>

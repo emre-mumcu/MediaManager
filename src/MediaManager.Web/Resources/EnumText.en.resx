@@ -357,4 +357,7 @@
   <data name="StreamStartError.Unavailable" xml:space="preserve">
     <value>FFmpeg isn't available on the server.</value>
   </data>
+  <data name="PlaybackReason.AudioTrackNotDefault" xml:space="preserve">
+    <value>The stream is repackaged for the selected audio track (browsers can't switch audio tracks).</value>
+  </data>
 </root>

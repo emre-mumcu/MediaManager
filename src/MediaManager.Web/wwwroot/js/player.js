@@ -6,7 +6,8 @@ const idleDelayMs = 3000;
 const seekStepSeconds = 10;
 const volumeStep = 0.05;
 const heartbeatMs = 10000;
-const storage = { volume: 'mm-player-volume', muted: 'mm-player-muted' };
+// Ses düzeyi ve son seçilen ses/altyazı dili (İB 7.6) bu tarayıcıda hatırlanır; altyazı dili "off" ise kapalı açılır.
+const storage = { volume: 'mm-player-volume', muted: 'mm-player-muted', audioLanguage: 'mm-player-audio-lang', subtitleLanguage: 'mm-player-subtitle-lang' };
 const bound = new WeakSet();
 
 function clock(seconds) {
@@ -148,6 +149,16 @@ function bind(player) {
         }
     }
 
+    // Kullanıcının seçtiği altyazı dili hatırlanır (kapalı → "off"); dili bilinmeyen parça hatırlanmaz.
+    function rememberSubtitle(choice) {
+        const active = choice && (choice.dataset.mmSubtitle || choice.dataset.mmSubtitleBurn);
+        if (!active) {
+            localStorage.setItem(storage.subtitleLanguage, 'off');
+        } else if (choice.dataset.mmSubtitleLang) {
+            localStorage.setItem(storage.subtitleLanguage, choice.dataset.mmSubtitleLang);
+        }
+    }
+
     // Görüntü tabanlı altyazı (İB 7.5) <track> ile gösterilemez; seçilirse sunucu videoya gömer (yeni dönüştürme oturumu).
     function selectSubtitle(choice) {
         const url = choice?.dataset.mmSubtitle ?? '';
@@ -228,6 +239,27 @@ function bind(player) {
     let restarting = false;
     let quality = '';
     let burnIn = '';
+    let audioIndex = '';
+    const audioButtons = Array.from(panel.querySelectorAll('[data-mm-audio]'));
+
+    function markAudio(choice) {
+        audioButtons.forEach(option => {
+            const selected = option === choice;
+            option.classList.toggle('selected', selected);
+            option.setAttribute('aria-pressed', selected ? 'true' : 'false');
+        });
+    }
+
+    // Ses parçası (İB 7.6): sunucu yeniden karar verir; varsayılan dışındaki parça kapsayıcı değişimiyle (DirectStream) çalınır.
+    function selectAudio(choice) {
+        audioIndex = choice.dataset.mmAudio;
+        markAudio(choice);
+        if (choice.dataset.mmAudioLang) {
+            localStorage.setItem(storage.audioLanguage, choice.dataset.mmAudioLang);
+        }
+
+        restartAt(position());
+    }
     const knownDuration = Number.parseFloat(player.dataset.mmTotal ?? '');
 
     const total = () => (Number.isFinite(knownDuration) && knownDuration > 0 ? knownDuration : Number.isFinite(video.duration) ? video.duration : 0);
@@ -337,7 +369,8 @@ function bind(player) {
     // Seçilen kalite (kbps) ve videoya gömülecek altyazı; her kararda sunucuya gider.
     const choices = () => ({
         maxBitrateKbps: quality ? Number.parseInt(quality, 10) : null,
-        subtitleStreamIndex: burnIn ? Number.parseInt(burnIn, 10) : null
+        subtitleStreamIndex: burnIn ? Number.parseInt(burnIn, 10) : null,
+        audioStreamIndex: audioIndex ? Number.parseInt(audioIndex, 10) : null
     });
 
     function stopSession() {
@@ -513,7 +546,7 @@ function bind(player) {
     });
 
     player.addEventListener('click', event => {
-        const target = event.target.closest('[data-mm-action], [data-mm-speed], [data-mm-seek-to], [data-mm-subtitle], [data-mm-subtitle-shift], [data-mm-quality]');
+        const target = event.target.closest('[data-mm-action], [data-mm-speed], [data-mm-seek-to], [data-mm-subtitle], [data-mm-subtitle-shift], [data-mm-quality], [data-mm-audio]');
         if (!target) {
             if (event.target === video) {
                 togglePlay();
@@ -522,8 +555,14 @@ function bind(player) {
             return;
         }
 
+        if (target.dataset.mmAudio !== undefined) {
+            selectAudio(target);
+            return;
+        }
+
         if (target.dataset.mmSubtitle !== undefined) {
             selectSubtitle(target);
+            rememberSubtitle(target);
             return;
         }
 
@@ -561,7 +600,7 @@ function bind(player) {
             case 'mute': video.muted = !video.muted; break;
             case 'fullscreen': toggleFullscreen(); break;
             case 'panel': togglePanel(); break;
-            case 'subtitles': toggleSubtitles(); break;
+            case 'subtitles': toggleSubtitles(); rememberSubtitle(activeSubtitle ? lastSubtitle : null); break;
             case 'pip':
                 (document.pictureInPictureElement ? document.exitPictureInPicture() : video.requestPictureInPicture()).catch(() => { });
                 break;
@@ -610,6 +649,7 @@ function bind(player) {
             case 'c':
             case 'C':
                 toggleSubtitles();
+                rememberSubtitle(activeSubtitle ? lastSubtitle : null);
                 break;
             case 'f':
             case 'F':
@@ -652,7 +692,24 @@ function bind(player) {
         button('pip').classList.remove('d-none');
     }
 
-    if (lastSubtitle?.dataset.mmSubtitlePreferred) {
+    // Son seçimler (İB 7.6): hatırlanan dildeki ses parçası ve altyazı; yoksa varsayılan kurallar.
+    const rememberedAudio = localStorage.getItem(storage.audioLanguage);
+    const audioChoice = rememberedAudio ? audioButtons.find(b => b.dataset.mmAudioLang === rememberedAudio) : null;
+    if (audioChoice && !audioChoice.dataset.mmAudioDefault) {
+        audioIndex = audioChoice.dataset.mmAudio;
+        markAudio(audioChoice);
+    }
+
+    const rememberedSubtitle = localStorage.getItem(storage.subtitleLanguage);
+    const subtitleChoice = rememberedSubtitle && rememberedSubtitle !== 'off'
+        ? subtitleButtons.find(b => b.dataset.mmSubtitle && b.dataset.mmSubtitleLang === rememberedSubtitle)
+        : null;
+    if (subtitleChoice) {
+        selectSubtitle(subtitleChoice);
+    } else if (rememberedSubtitle === 'off' && subtitleButtons.length > 0) {
+        // Kullanıcı altyazıyı kapalı izlemeyi seçmişti; zorunlu parça da açılmaz, "Kapalı" seçili görünür.
+        selectSubtitle(null);
+    } else if (lastSubtitle?.dataset.mmSubtitlePreferred) {
         selectSubtitle(lastSubtitle);
     }
 

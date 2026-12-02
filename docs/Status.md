@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-30
 **Güncel faz:** Phase 6 — Media Management
-**Güncel adım:** İB 7.6 (ses parçası değiştirme)
+**Güncel adım:** İB 7.7 (otomatik sonraki bölüm, intro/outro atlama)
 
 ---
 
@@ -19,7 +19,7 @@
 | Phase 4 — UI Foundation | ✔ Tamamlandı (2026-11-29); kabul maddeleri 5 (375 px) ve 6 (Lighthouse) kullanıcı kontrolünde |
 | Phase 5 — Identity & Security | ✔ Otomatik kriterler tamamlandı (2026-11-30); kriter 3 ve 9 telefonla kullanıcı testinde |
 | Phase 6 — Media Management | ✔ Tamamlandı (2026-12-01); kişi fotoğrafları ertelendi |
-| Phase 7 — Playback | Devam ediyor: 7.1–7.5 tamamlandı |
+| Phase 7 — Playback | Devam ediyor: 7.1–7.6 tamamlandı |
 | Phase 8 — Photo Gallery | Başlamadı |
 | Phase 9 — Advanced Features | Başlamadı |
 | Phase 10 — Administration | Başlamadı |
@@ -1242,8 +1242,8 @@ Yok.
 | 7.2 | İstemci profili + oynatma kararı + gerekçe kaydı | ✔ (4a3ffcb) |
 | 7.3 | Altyazılar (WebVTT, harici, zaman kaydırma) | ✔ (4d66bac) |
 | 7.4 | HLS oturumları, DirectStream, hls.js | ✔ (ffe97b5) |
-| 7.5 | Transcoding (libx264 / NVENC) | ✔ |
-| 7.6 | Ses parçası değiştirme | ☐ |
+| 7.5 | Transcoding (libx264 / NVENC) | ✔ (158bbe6) |
+| 7.6 | Ses parçası değiştirme | ✔ |
 | 7.7 | Otomatik sonraki bölüm, intro/outro atlama | ☐ |
 | 7.8 | Aktif yayınlar, `docs/Transcoding.md` | ☐ |
 
@@ -1297,9 +1297,17 @@ Yok.
 - **Atlanan / bilinen sınır:** görüntü altyazı gömme gerçek dosyayla denenmedi (FFmpeg PGS üretemiyor, TestVideo'da PGS yok; argümanlar testli). NVENC → libx264 geri düşmesi gerçek hatayla denenmedi (encoder sırası testli). HDR → SDR tone mapping oynatmada yok (Architecture: v1 dışı).
 - **Testler:** profil seçimi (16), argümanlar (NVENC/libx264, ölçek, gömme, anahtar kare), gerçek libx264 HEVC 10 bit → H.264 HLS, dönüştürme sınırı, kullanıcı ekranı (1), oynatıcı işaretlemesi.
 - Test sonucu: 1276 test; 1274 başarılı, 2 atlandı; 0 uyarı.
+
+### İB 7.6 notları
+
+- Ses parçası paneli (dil · başlık, codec ve kanal); varsayılan dışındaki parça → DirectStream (yeni gerekçe `AudioTrackNotDefault`), kaldığı yerden.
+- **Son seçimler bu tarayıcıda hatırlanır** (`localStorage`: ses dili, altyazı dili veya "kapalı"). Hesap bazlı saklama veri modeli değişikliği gerektirdiği için yapılmadı; istenirse sunucuya taşınabilir.
+- **Tarayıcı doğrulaması (Edge, MP4: Türkçe varsayılan + İngilizce ses, Türkçe altyazı):** açılışta Türkçe ses + Türkçe altyazı, doğrudan oynatma; İngilizce seçilince DirectStream (log: `AudioTrackNotDefault`); altyazı kapatıldı; sayfa yeniden açılınca İngilizce ses ve kapalı altyazıyla başladı. Kapalı seçeneğinin yeniden açılışta işaretli görünmemesi düzeltildi (bu düzeltme tarayıcıda yeniden denenmedi).
+- **Testler:** karar matrisi (varsayılan dışı parça), web (ses listesi ve DirectStream kararı).
+- Test sonucu: 1277 test; 1275 başarılı, 2 atlandı; 0 uyarı.
 ## Sıradaki adım
 
-İB 7.6: ses parçası değiştirme (akışı yeniden başlatarak), son seçimlerin hatırlanması.
+İB 7.7: otomatik sonraki bölüm (geri sayım, iptal), intro/outro elle işaretleme ve "Atla" düğmesi.
 
 Phase 5 için kullanıcı testleri:
 - Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.

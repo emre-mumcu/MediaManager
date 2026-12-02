@@ -73,8 +73,14 @@ public sealed class PlaybackDecisionServiceTests
 
         var byDefault = Decide(file);
         Assert.Equal((PlaybackMethod.DirectStream, 2), (byDefault.Method, byDefault.AudioStreamIndex));
+        // Tarayıcı varsayılan parçayı (2) çalar; başka parça ancak kapsayıcı değişimiyle (İB 7.6).
         var chosen = Decide(file, audio: 1);
-        Assert.Equal((PlaybackMethod.DirectPlay, 1), (chosen.Method, chosen.AudioStreamIndex));
+        AssertDecision(chosen, PlaybackMethod.DirectStream, [PlaybackReason.AudioTrackNotDefault]);
+        Assert.Equal((1, false), (chosen.AudioStreamIndex, chosen.TranscodeAudio));
+
+        var aacDefault = File("mov,mp4", ".mp4", Video("h264"), Audio(1, "aac", isDefault: true), Audio(2, "aac"));
+        AssertDecision(Decide(aacDefault, audio: 1), PlaybackMethod.DirectPlay, []);
+        AssertDecision(Decide(aacDefault, audio: 2), PlaybackMethod.DirectStream, [PlaybackReason.AudioTrackNotDefault]);
     }
 
     [Fact]

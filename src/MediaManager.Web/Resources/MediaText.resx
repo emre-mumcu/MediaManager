@@ -792,4 +792,7 @@
   <data name="Player.QualityBitrate" xml:space="preserve">
     <value>{0} Mbps</value>
   </data>
+  <data name="Player.Audio" xml:space="preserve">
+    <value>Ses</value>
+  </data>
 </root>
