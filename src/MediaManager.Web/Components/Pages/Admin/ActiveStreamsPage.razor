@@ -1,0 +1,94 @@
+@page "/admin/streams"
+@using MediaManager.Application.Playback
+@inject ActiveStreamsService Streams
+@inject NavigationManager Navigation
+@inject TimeProvider TimeProvider
+@inject IStringLocalizer<MediaText> T
+@inject IStringLocalizer<EnumText> E
+
+@* Aktif yayınlar (İB 7.8, Roadmap "basit"): kim neyi nasıl izliyor ve neden (kararın gerekçeleri). Yalnızca SuperAdmin ve Admin;
+   başkalarına 404. Sunucuda çizilir; "Yenile" bağlantısı sayfayı yeniden yükler. *@
+@if (_streams is null)
+{
+    return;
+}
+
+<PageTitle>@T["Streams.Title"]</PageTitle>
+
+<div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+    <h1 class="h2 mb-0 me-auto">@T["Streams.Title"]</h1>
+    <a class="btn btn-glass rounded-pill px-3 d-inline-flex align-items-center gap-2" href="admin/streams">
+        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>@T["Streams.Refresh"]
+    </a>
+</div>
+
+@if (_streams.Count == 0)
+{
+    <EmptyState Icon="bi-broadcast" Title="@T["Streams.Empty.Title"]" Description="@T["Streams.Empty.Text"]" />
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">@T["Streams.User"]</th>
+                    <th scope="col">@T["Streams.Item"]</th>
+                    <th scope="col">@T["Streams.Method"]</th>
+                    <th scope="col">@T["Streams.Video"]</th>
+                    <th scope="col">@T["Streams.Started"]</th>
+                    <th scope="col">@T["Streams.LastSeen"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var stream in _streams)
+                {
+                    <tr>
+                        <td>@stream.UserName</td>
+                        <td><a href="@($"items/{stream.ItemId}")">@stream.Title</a></td>
+                        <td>
+                            <span class="fw-semibold">@E.Display(stream.Method)</span>
+                            @if (stream.Reasons.Count > 0)
+                            {
+                                <ul class="list-unstyled small text-body-secondary mb-0">
+                                    @foreach (var reason in stream.Reasons)
+                                    {
+                                        <li>@E.Display(reason)</li>
+                                    }
+                                </ul>
+                            }
+                        </td>
+                        <td class="text-nowrap">@VideoText(stream.Video)</td>
+                        <td class="small text-nowrap">@DisplayFormat.Date(stream.StartedAt.UtcDateTime)</td>
+                        <td class="small text-nowrap">@T["Streams.SecondsAgo", Math.Max(0, (int)(TimeProvider.GetUtcNow() - stream.LastSeen).TotalSeconds)]</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private IReadOnlyList<ActiveStream>? _streams;
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _streams = await Streams.ListAsync(HttpContext?.RequestAborted ?? CancellationToken.None);
+        if (_streams is null)
+        {
+            Navigation.NotFound();
+        }
+    }
+
+    /// <summary>Videonun işlenişi: doğrudan (dosyanın kendisi), kopyalama (yeniden paketleme), NVENC veya libx264 ile dönüştürme.</summary>
+    private string VideoText(string? video) => video switch
+    {
+        null => T["Streams.Video.Direct"],
+        "copy" => T["Streams.Video.Copy"],
+        "Nvenc" => T["Streams.Video.Nvenc"],
+        _ => T["Streams.Video.Software"],
+    };
+}

@@ -176,14 +176,14 @@ Phase 1 ✔ ─► 2 Foundation ─► 3 Walking Skeleton ─► 4 UI Foundation
 **Kabul kriterleri**
 
 - [ ] Test matrisi tarayıcıda oynatılır: MP4 H.264/AAC (DirectPlay), MKV H.264/AC3 (DirectStream), MKV HEVC 10-bit (Transcode), çoklu ses parçası, SRT/ASS/PGS altyazı. Chrome ve Edge masaüstü + bir mobil tarayıcı.
-- [ ] Her kararın gerekçesi loglanır ve aktif yayınlar görünümünde görünür.
+- [x] Her kararın gerekçesi loglanır ve aktif yayınlar görünümünde görünür.
 - [ ] NVENC kullanılamıyor taklit edildiğinde libx264'e geçilir.
-- [ ] Transcode sırasında sarma < 4 sn. Sekme kapandığında 60 sn içinde FFmpeg süreci sonlanır ve dizin silinir.
-- [ ] Sunucu süreci zorla sonlandırıldığında yetim FFmpeg kalmaz.
-- [ ] Eşzamanlılık sınırı aşılınca kullanıcı anlaşılır bir mesaj görür.
-- [ ] Altyazı zaman kaydırma ±10 sn aralığında çalışır.
-- [ ] Bölüm bitince sıradaki bölüm geri sayımla başlar ve iptal edilebilir.
-- [ ] Bütün oynatıcı işlevleri klavye ile kullanılabilir.
+- [x] Transcode sırasında sarma < 4 sn. Sekme kapandığında 60 sn içinde FFmpeg süreci sonlanır ve dizin silinir.
+- [x] Sunucu süreci zorla sonlandırıldığında yetim FFmpeg kalmaz.
+- [x] Eşzamanlılık sınırı aşılınca kullanıcı anlaşılır bir mesaj görür.
+- [x] Altyazı zaman kaydırma ±10 sn aralığında çalışır.
+- [x] Bölüm bitince sıradaki bölüm geri sayımla başlar ve iptal edilebilir.
+- [x] Bütün oynatıcı işlevleri klavye ile kullanılabilir.
 
 ### Phase 8 — Photo Gallery (KT4)
 

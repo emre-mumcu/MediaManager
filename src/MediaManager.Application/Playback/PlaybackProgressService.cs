@@ -54,7 +54,8 @@ public sealed class PlaybackProgressService(
     ICurrentUser currentUser,
     IOptions<PlaybackOptions> options,
     TimeProvider timeProvider,
-    MediaAccess access)
+    MediaAccess access,
+    PlaybackMonitor? monitor = null)
 {
     internal const int ContinueWatchingLimit = 20;
 
@@ -78,6 +79,7 @@ public sealed class PlaybackProgressService(
         }
 
         var userId = currentUser.UserId;
+        monitor?.Touch(userId, fileId);
         var data = await db.UserItemData.SingleOrDefaultAsync(d => d.UserId == userId && d.MediaItemId == file.MediaItemId, cancellationToken);
         if (data is null)
         {

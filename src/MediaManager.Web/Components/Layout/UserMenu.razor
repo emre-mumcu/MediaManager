@@ -34,6 +34,12 @@
                 <a class="dropdown-item d-flex align-items-center gap-2" href="admin/users">
                     <i class="bi bi-people" aria-hidden="true"></i>@T["UserMenu.Users"]
                 </a>
+                @if (_canSeeStreams)
+                {
+                    <a class="dropdown-item d-flex align-items-center gap-2" href="admin/streams">
+                        <i class="bi bi-broadcast" aria-hidden="true"></i>@T["UserMenu.Streams"]
+                    </a>
+                }
             }
             <div class="dropdown-divider"></div>
             <form method="post" action="@AuthenticationSetup.LogoutPath.TrimStart('/')">
@@ -51,6 +57,7 @@
     private string? _userName;
     private string _initial = string.Empty;
     private bool _canManageUsers;
+    private bool _canSeeStreams;
 
     [CascadingParameter]
     private HttpContext? HttpContext { get; set; }
@@ -65,6 +72,7 @@
 
         _userName = user.Identity.Name;
         _canManageUsers = user.IsInRole(AppRoles.SuperAdmin) || user.IsInRole(AppRoles.Admin) || user.IsInRole(AppRoles.FamilyAdmin);
+        _canSeeStreams = user.IsInRole(AppRoles.SuperAdmin) || user.IsInRole(AppRoles.Admin);
         _displayName = user.FindFirstValue(AppClaimTypes.DisplayName) ?? _userName;
         _initial = string.IsNullOrEmpty(_displayName)
             ? string.Empty

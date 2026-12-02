@@ -258,4 +258,7 @@
   <data name="Sessions.NewDevice" xml:space="preserve">
     <value>New device</value>
   </data>
+  <data name="UserMenu.Streams" xml:space="preserve">
+    <value>Active streams</value>
+  </data>
 </root>

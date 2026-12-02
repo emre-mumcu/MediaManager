@@ -33,10 +33,10 @@ public enum StreamStartError
     Unavailable = 3,
 }
 
-/// <summary>Açılan oturum veya hata.</summary>
-public sealed record StreamStartResult(Guid? SessionId, StreamStartError? Error)
+/// <summary>Açılan oturum veya hata; <c>Video</c> videonun işlenişi (<c>copy</c>, <c>Nvenc</c>, <c>Libx264</c>; aktif yayınlar görünümü).</summary>
+public sealed record StreamStartResult(Guid? SessionId, StreamStartError? Error, string? Video = null)
 {
-    public static StreamStartResult Started(Guid sessionId) => new(sessionId, null);
+    public static StreamStartResult Started(Guid sessionId, string? video = null) => new(sessionId, null, video);
 
     public static StreamStartResult Failed(StreamStartError error) => new(null, error);
 }

@@ -739,7 +739,7 @@
     <value>Exit full screen</value>
   </data>
   <data name="Player.Unsupported" xml:space="preserve">
-    <value>This file can't be played directly in the browser. Playback with conversion is coming in a later version.</value>
+    <value>This file couldn't be played in the browser. It may be damaged or need conversion.</value>
   </data>
   <data name="Player.Unavailable" xml:space="preserve">
     <value>This file can't be played in this browser or with this account.</value>
@@ -848,5 +848,50 @@
   </data>
   <data name="Player.MarkFailed" xml:space="preserve">
     <value>Couldn't save: the start must be before the end and within the duration.</value>
+  </data>
+  <data name="Streams.Title" xml:space="preserve">
+    <value>Active streams</value>
+  </data>
+  <data name="Streams.Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Streams.Empty.Title" xml:space="preserve">
+    <value>Nothing is playing right now</value>
+  </data>
+  <data name="Streams.Empty.Text" xml:space="preserve">
+    <value>Content played in the last 60 seconds appears here.</value>
+  </data>
+  <data name="Streams.User" xml:space="preserve">
+    <value>User</value>
+  </data>
+  <data name="Streams.Item" xml:space="preserve">
+    <value>Item</value>
+  </data>
+  <data name="Streams.Method" xml:space="preserve">
+    <value>Method and reason</value>
+  </data>
+  <data name="Streams.Video" xml:space="preserve">
+    <value>Video</value>
+  </data>
+  <data name="Streams.Started" xml:space="preserve">
+    <value>Started</value>
+  </data>
+  <data name="Streams.LastSeen" xml:space="preserve">
+    <value>Last signal</value>
+  </data>
+  <data name="Streams.SecondsAgo" xml:space="preserve">
+    <value>{0} s ago</value>
+  </data>
+  <data name="Streams.Video.Direct" xml:space="preserve">
+    <value>Original file</value>
+  </data>
+  <data name="Streams.Video.Copy" xml:space="preserve">
+    <value>Copied (repackaged)</value>
+  </data>
+  <data name="Streams.Video.Nvenc" xml:space="preserve">
+    <value>Transcoding · NVENC (GPU)</value>
+  </data>
+  <data name="Streams.Video.Software" xml:space="preserve">
+    <value>Transcoding · libx264 (CPU)</value>
   </data>
 </root>

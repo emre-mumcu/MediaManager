@@ -739,7 +739,7 @@
     <value>Vollbild beenden</value>
   </data>
   <data name="Player.Unsupported" xml:space="preserve">
-    <value>Diese Datei kann im Browser nicht direkt abgespielt werden. Wiedergabe mit Umwandlung folgt in einer späteren Version.</value>
+    <value>Diese Datei konnte im Browser nicht abgespielt werden. Sie ist möglicherweise beschädigt oder muss umgewandelt werden.</value>
   </data>
   <data name="Player.Unavailable" xml:space="preserve">
     <value>Diese Datei kann in diesem Browser oder mit diesem Konto nicht abgespielt werden.</value>
@@ -848,5 +848,50 @@
   </data>
   <data name="Player.MarkFailed" xml:space="preserve">
     <value>Nicht gespeichert: Anfang muss vor dem Ende und innerhalb der Dauer liegen.</value>
+  </data>
+  <data name="Streams.Title" xml:space="preserve">
+    <value>Aktive Streams</value>
+  </data>
+  <data name="Streams.Refresh" xml:space="preserve">
+    <value>Aktualisieren</value>
+  </data>
+  <data name="Streams.Empty.Title" xml:space="preserve">
+    <value>Gerade wird nichts abgespielt</value>
+  </data>
+  <data name="Streams.Empty.Text" xml:space="preserve">
+    <value>Inhalte, die in den letzten 60 Sekunden abgespielt wurden, erscheinen hier.</value>
+  </data>
+  <data name="Streams.User" xml:space="preserve">
+    <value>Benutzer</value>
+  </data>
+  <data name="Streams.Item" xml:space="preserve">
+    <value>Inhalt</value>
+  </data>
+  <data name="Streams.Method" xml:space="preserve">
+    <value>Methode und Grund</value>
+  </data>
+  <data name="Streams.Video" xml:space="preserve">
+    <value>Video</value>
+  </data>
+  <data name="Streams.Started" xml:space="preserve">
+    <value>Begonnen</value>
+  </data>
+  <data name="Streams.LastSeen" xml:space="preserve">
+    <value>Letztes Signal</value>
+  </data>
+  <data name="Streams.SecondsAgo" xml:space="preserve">
+    <value>vor {0} s</value>
+  </data>
+  <data name="Streams.Video.Direct" xml:space="preserve">
+    <value>Originaldatei</value>
+  </data>
+  <data name="Streams.Video.Copy" xml:space="preserve">
+    <value>Kopiert (neu verpackt)</value>
+  </data>
+  <data name="Streams.Video.Nvenc" xml:space="preserve">
+    <value>Umwandlung · NVENC (GPU)</value>
+  </data>
+  <data name="Streams.Video.Software" xml:space="preserve">
+    <value>Umwandlung · libx264 (CPU)</value>
   </data>
 </root>

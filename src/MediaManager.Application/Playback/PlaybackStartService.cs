@@ -20,7 +20,8 @@ public sealed record PlaybackStart(Guid FileId, PlaybackDecision Decision, Guid?
 /// (<see cref="IStreamingSessions"/>); Transcode hedefi <see cref="TranscodeProfiles"/> ile seçilir (İB 7.5).
 /// </summary>
 public sealed partial class PlaybackStartService(
-    IMediaDbContext db, MediaAccess access, IFfmpegConfiguration ffmpeg, IStreamingSessions sessions, ILogger<PlaybackStartService> logger)
+    IMediaDbContext db, MediaAccess access, IFfmpegConfiguration ffmpeg, IStreamingSessions sessions, PlaybackMonitor monitor,
+    ILogger<PlaybackStartService> logger)
 {
     /// <param name="itemId">Oynatılan içerik.</param>
     /// <param name="fileId">Sürüm veya parça; yoksa ilk kullanılabilir dosya.</param>
@@ -54,6 +55,11 @@ public sealed partial class PlaybackStartService(
         LogDecision(logger, file.Id, context.UserId, decision.Method, string.Join(", ", decision.Reasons));
         if (decision is not { Method: PlaybackMethod.DirectStream or PlaybackMethod.Transcode, VideoStreamIndex: { } videoIndex })
         {
+            if (decision.Method == PlaybackMethod.DirectPlay)
+            {
+                monitor.Started(context.UserId, itemId, file.Id, decision, video: null);
+            }
+
             return new PlaybackStart(file.Id, decision);
         }
 
@@ -74,6 +80,11 @@ public sealed partial class PlaybackStartService(
         var result = await sessions.StartAsync(
             new StreamRequest(context.UserId, fullPath, videoIndex, codec, decision.AudioStreamIndex, decision.TranscodeAudio, start, options.ReplacesSessionId, video),
             cancellationToken);
+        if (result.SessionId is not null)
+        {
+            monitor.Started(context.UserId, itemId, file.Id, decision, result.Video);
+        }
+
         return new PlaybackStart(file.Id, decision, result.SessionId, start, result.Error);
     }
 

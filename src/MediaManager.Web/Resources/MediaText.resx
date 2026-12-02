@@ -739,7 +739,7 @@
     <value>Tam ekrandan çık</value>
   </data>
   <data name="Player.Unsupported" xml:space="preserve">
-    <value>Bu dosya tarayıcıda doğrudan oynatılamıyor. Dönüştürerek oynatma sonraki sürümde gelecek.</value>
+    <value>Bu dosya tarayıcıda oynatılamadı. Dosya bozuk olabilir veya bu biçim için dönüştürme gerekebilir.</value>
   </data>
   <data name="Player.Unavailable" xml:space="preserve">
     <value>Bu dosya bu tarayıcıda veya bu hesapla oynatılamıyor.</value>
@@ -848,5 +848,50 @@
   </data>
   <data name="Player.MarkFailed" xml:space="preserve">
     <value>Kaydedilemedi: başlangıç bitişten önce ve süre içinde olmalı.</value>
+  </data>
+  <data name="Streams.Title" xml:space="preserve">
+    <value>Aktif yayınlar</value>
+  </data>
+  <data name="Streams.Refresh" xml:space="preserve">
+    <value>Yenile</value>
+  </data>
+  <data name="Streams.Empty.Title" xml:space="preserve">
+    <value>Şu anda izlenen içerik yok</value>
+  </data>
+  <data name="Streams.Empty.Text" xml:space="preserve">
+    <value>Son 60 saniyede oynatılan içerikler burada görünür.</value>
+  </data>
+  <data name="Streams.User" xml:space="preserve">
+    <value>Kullanıcı</value>
+  </data>
+  <data name="Streams.Item" xml:space="preserve">
+    <value>İçerik</value>
+  </data>
+  <data name="Streams.Method" xml:space="preserve">
+    <value>Yöntem ve gerekçe</value>
+  </data>
+  <data name="Streams.Video" xml:space="preserve">
+    <value>Video</value>
+  </data>
+  <data name="Streams.Started" xml:space="preserve">
+    <value>Başlangıç</value>
+  </data>
+  <data name="Streams.LastSeen" xml:space="preserve">
+    <value>Son sinyal</value>
+  </data>
+  <data name="Streams.SecondsAgo" xml:space="preserve">
+    <value>{0} sn önce</value>
+  </data>
+  <data name="Streams.Video.Direct" xml:space="preserve">
+    <value>Dosyanın kendisi</value>
+  </data>
+  <data name="Streams.Video.Copy" xml:space="preserve">
+    <value>Kopyalanıyor (yeniden paketleme)</value>
+  </data>
+  <data name="Streams.Video.Nvenc" xml:space="preserve">
+    <value>Dönüştürülüyor · NVENC (GPU)</value>
+  </data>
+  <data name="Streams.Video.Software" xml:space="preserve">
+    <value>Dönüştürülüyor · libx264 (CPU)</value>
   </data>
 </root>

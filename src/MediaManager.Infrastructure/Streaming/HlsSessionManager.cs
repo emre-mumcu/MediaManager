@@ -107,7 +107,7 @@ internal sealed partial class HlsSessionManager(
         var encoders = Encoders(status.NvencAvailable, request.Video is not null);
         session.Process = RunAsync(session, status.Paths!.Ffmpeg, encoders.Select(encoder => Arguments(request, encoder)).ToList());
         LogStarted(logger, session.Id, request.UserId, request.Start, request.TranscodeAudio, request.Video is null ? "copy" : encoders[0].ToString());
-        return StreamStartResult.Started(session.Id);
+        return StreamStartResult.Started(session.Id, request.Video is null ? "copy" : encoders[0].ToString());
     }
 
     public async Task<string?> GetFileAsync(Guid sessionId, Guid userId, string fileName, CancellationToken cancellationToken)

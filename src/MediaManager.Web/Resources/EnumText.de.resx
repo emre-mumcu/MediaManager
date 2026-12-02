@@ -360,4 +360,16 @@
   <data name="PlaybackReason.AudioTrackNotDefault" xml:space="preserve">
     <value>Der Stream wird für die gewählte Tonspur neu verpackt (Browser können keine Tonspur wechseln).</value>
   </data>
+  <data name="PlaybackMethod.DirectPlay" xml:space="preserve">
+    <value>Direktwiedergabe</value>
+  </data>
+  <data name="PlaybackMethod.DirectStream" xml:space="preserve">
+    <value>Direktstream</value>
+  </data>
+  <data name="PlaybackMethod.Transcode" xml:space="preserve">
+    <value>Umwandlung</value>
+  </data>
+  <data name="PlaybackMethod.Unavailable" xml:space="preserve">
+    <value>Nicht verfügbar</value>
+  </data>
 </root>

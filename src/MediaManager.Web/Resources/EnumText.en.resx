@@ -360,4 +360,16 @@
   <data name="PlaybackReason.AudioTrackNotDefault" xml:space="preserve">
     <value>The stream is repackaged for the selected audio track (browsers can't switch audio tracks).</value>
   </data>
+  <data name="PlaybackMethod.DirectPlay" xml:space="preserve">
+    <value>Direct play</value>
+  </data>
+  <data name="PlaybackMethod.DirectStream" xml:space="preserve">
+    <value>Direct stream</value>
+  </data>
+  <data name="PlaybackMethod.Transcode" xml:space="preserve">
+    <value>Transcode</value>
+  </data>
+  <data name="PlaybackMethod.Unavailable" xml:space="preserve">
+    <value>Unavailable</value>
+  </data>
 </root>

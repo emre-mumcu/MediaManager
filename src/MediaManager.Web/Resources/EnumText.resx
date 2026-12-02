@@ -360,4 +360,16 @@
   <data name="PlaybackReason.AudioTrackNotDefault" xml:space="preserve">
     <value>Seçilen ses parçası için akış yeniden paketleniyor (tarayıcılar ses parçası değiştiremez).</value>
   </data>
+  <data name="PlaybackMethod.DirectPlay" xml:space="preserve">
+    <value>Doğrudan oynatma</value>
+  </data>
+  <data name="PlaybackMethod.DirectStream" xml:space="preserve">
+    <value>Doğrudan akış</value>
+  </data>
+  <data name="PlaybackMethod.Transcode" xml:space="preserve">
+    <value>Dönüştürme</value>
+  </data>
+  <data name="PlaybackMethod.Unavailable" xml:space="preserve">
+    <value>Oynatılamıyor</value>
+  </data>
 </root>

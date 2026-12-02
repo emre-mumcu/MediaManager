@@ -258,4 +258,7 @@
   <data name="Sessions.NewDevice" xml:space="preserve">
     <value>Yeni cihaz</value>
   </data>
+  <data name="UserMenu.Streams" xml:space="preserve">
+    <value>Aktif yayınlar</value>
+  </data>
 </root>

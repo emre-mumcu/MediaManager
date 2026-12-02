@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-30
 **Güncel faz:** Phase 6 — Media Management
-**Güncel adım:** İB 7.8 (aktif yayınlar, Transcoding.md)
+**Güncel adım:** Phase 7 tamamlandı; Phase 8 (fotoğraf galerisi) kullanıcı onayı bekliyor
 
 ---
 
@@ -19,7 +19,7 @@
 | Phase 4 — UI Foundation | ✔ Tamamlandı (2026-11-29); kabul maddeleri 5 (375 px) ve 6 (Lighthouse) kullanıcı kontrolünde |
 | Phase 5 — Identity & Security | ✔ Otomatik kriterler tamamlandı (2026-11-30); kriter 3 ve 9 telefonla kullanıcı testinde |
 | Phase 6 — Media Management | ✔ Tamamlandı (2026-12-01); kişi fotoğrafları ertelendi |
-| Phase 7 — Playback | Devam ediyor: 7.1–7.7 tamamlandı |
+| Phase 7 — Playback | ✔ Tamamlandı (2026-12-02); kabul kriterleri 1 ve 3 kısmen (aşağıda) |
 | Phase 8 — Photo Gallery | Başlamadı |
 | Phase 9 — Advanced Features | Başlamadı |
 | Phase 10 — Administration | Başlamadı |
@@ -1244,8 +1244,8 @@ Yok.
 | 7.4 | HLS oturumları, DirectStream, hls.js | ✔ (ffe97b5) |
 | 7.5 | Transcoding (libx264 / NVENC) | ✔ (158bbe6) |
 | 7.6 | Ses parçası değiştirme | ✔ (cc62447) |
-| 7.7 | Otomatik sonraki bölüm, intro/outro atlama | ✔ |
-| 7.8 | Aktif yayınlar, `docs/Transcoding.md` | ☐ |
+| 7.7 | Otomatik sonraki bölüm, intro/outro atlama | ✔ (83b3324) |
+| 7.8 | Aktif yayınlar, `docs/Transcoding.md` | ✔ |
 
 ### İB 7.1 notları
 
@@ -1314,9 +1314,30 @@ Yok.
 - **Atlanan:** otomatik intro algılama (P0: sonraki sürüm); "İptal" düğmesi tarayıcıda ayrıca denenmedi.
 - **Testler:** işaretleme servisi (3), sıradaki bölüm sırası (1), web uçları ve atla düğmesi işaretlemesi (1), erişim rota listesi (+2).
 - Test sonucu: 1282 test; 1280 başarılı, 2 atlandı; 0 uyarı.
+
+### İB 7.8 notları
+
+- `PlaybackMonitor` + `ActiveStreamsService` + `/admin/streams` (kullanıcı menüsünde "Aktif yayınlar", yalnızca SuperAdmin/Admin). `docs/Transcoding.md` (yöntemler, kalite, hesap ve sunucu ayarları, NVENC, altyazı/ses, bilinen sınırlar, sorun giderme).
+- Eski metin düzeltildi: oynatıcı hata metni hâlâ "dönüştürme sonraki sürümde gelecek" diyordu.
+- **Testler:** izleyici (2), sayfa (yalnızca yönetici, karar ve gerekçe görünür). Basit sunucu tablosu olduğu için tarayıcı doğrulaması yapılmadı (çalışma düzeni kararı).
+- Test sonucu: 1285 test; 1283 başarılı, 2 atlandı; 0 uyarı.
+
+### Phase 7 kabul kriterleri (2026-12-02)
+
+| # | Kriter | Durum | Kanıt |
+|---|---|---|---|
+| 1 | Test matrisi tarayıcıda (MP4/MKV/HEVC 10 bit, çoklu ses, SRT/ASS/PGS; Chrome, Edge, mobil) | Kısmen | Edge masaüstünde MP4 doğrudan, MKV H.264+AC-3 doğrudan akış, HEVC 10 bit dönüştürme (NVENC), çoklu ses, SRT (gömülü/harici) doğrulandı. **Kullanıcı kontrolü:** Chrome ve bir mobil tarayıcı; ASS ve PGS gerçek dosyayla (FFmpeg PGS üretemiyor, TestVideo'da yok) |
+| 2 | Gerekçe loglanır ve aktif yayınlarda görünür | ✔ | İB 7.2 log, İB 7.8 sayfa testi |
+| 3 | NVENC yokken libx264'e geçiş | Kısmen | NVENC olmayan makinede libx264 seçimi ve zorlanmış libx264 ile gerçek dönüştürme testli; çalışırken NVENC hatasında geri düşme yalnızca encoder sırası testiyle |
+| 4 | Dönüştürmede sarma < 4 sn; sekme kapanınca 60 sn içinde temizlik | ✔ | HEVC 1080p NVENC: %85, %25, %60 sarma ~1,2 sn (yeni oturum); İB 7.4 temizlik |
+| 5 | Sunucu ölünce yetim FFmpeg yok | ✔ | İB 7.5 |
+| 6 | Sınır aşılınca anlaşılır mesaj | ✔ | `MaxTranscodes=0` ile "Sunucu şu anda meşgul; birkaç dakika sonra yeniden deneyin." |
+| 7 | Altyazı kaydırma ±10 sn | ✔ | İB 7.3 |
+| 8 | Sıradaki bölüm geri sayımı, iptal | ✔ | İB 7.7 (iptal düğmesi tarayıcıda ayrıca tıklanmadı) |
+| 9 | Oynatıcı klavyeyle kullanılabilir | ✔ | İB 7.1 kısayollar; panel seçenekleri düğme (Tab ile erişilir) |
 ## Sıradaki adım
 
-İB 7.8: aktif yayınlar görünümü (basit), `docs/Transcoding.md`; ardından Phase 7 kabul kriterleri.
+Phase 8 — Photo Gallery (Roadmap). Phase 7 açık kullanıcı kontrolleri: Chrome ve mobil tarayıcıda oynatma; ASS/PGS altyazılı gerçek dosya.
 
 Phase 5 için kullanıcı testleri:
 - Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.

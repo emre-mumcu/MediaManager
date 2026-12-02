@@ -176,6 +176,27 @@ public sealed class PlaybackApiTests
         Assert.Equal(HttpStatusCode.BadRequest, unknownType.StatusCode);
     }
 
+    [Fact]
+    public async Task Active_streams_page_shows_started_playback_to_administrators_only()
+    {
+        using var factory = Factory();
+        var seed = await SeedAsync(factory);
+        var viewer = await factory.CreateUserAsync("ayse", AppRoles.User, libraryIds: seed.LibraryId);
+        using var admin = ClientFor(factory, null);
+        Assert.Contains("Şu anda izlenen içerik yok", await admin.GetStringAsync("/admin/streams", Ct), StringComparison.Ordinal);
+
+        using var client = ClientFor(factory, viewer);
+        (await SendAsync(client, seed.MkvItem, withHeader: true)).Dispose();
+
+        var page = await admin.GetStringAsync("/admin/streams", Ct);
+        Assert.Contains(">ayse</td>", page, StringComparison.Ordinal);
+        Assert.Contains($"href=\"items/{seed.MkvItem}\">Mkv</a>", page, StringComparison.Ordinal);
+        Assert.Contains("Doğrudan akış", page, StringComparison.Ordinal);
+        Assert.Contains("Tarayıcı bu ses biçimini oynatamıyor.", page, StringComparison.Ordinal);
+        Assert.Contains("Kopyalanıyor (yeniden paketleme)", page, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/admin/streams", Ct)).StatusCode);
+    }
+
     private static Task<HttpResponseMessage> PostAsync(HttpClient client, string url, object body)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(body) };
@@ -247,7 +268,7 @@ public sealed class PlaybackApiTests
         public Task<StreamStartResult> StartAsync(StreamRequest request, CancellationToken cancellationToken)
         {
             Requests.Enqueue(request);
-            return Task.FromResult(StreamStartResult.Started(SessionId));
+            return Task.FromResult(StreamStartResult.Started(SessionId, request.Video is null ? "copy" : "Nvenc"));
         }
 
         public Task<string?> GetFileAsync(Guid sessionId, Guid userId, string fileName, CancellationToken cancellationToken) => Task.FromResult<string?>(null);
