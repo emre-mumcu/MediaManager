@@ -131,7 +131,11 @@ public sealed record FileDetails(
     string? VersionLabel = null,
     int? PartNumber = null,
     IReadOnlyList<ExternalSubtitleDetails>? ExternalSubtitles = null,
-    IReadOnlyList<ChapterDetails>? Chapters = null);
+    IReadOnlyList<ChapterDetails>? Chapters = null,
+    IReadOnlyList<SegmentDetails>? Segments = null);
+
+/// <summary>Atlanabilir bölüm (İB 7.7): tür, başlangıç ve bitiş.</summary>
+public sealed record SegmentDetails(MediaSegmentType Type, TimeSpan Start, TimeSpan End);
 
 /// <summary>Bölüm işareti (İB 7.1): başlangıç ve başlık (yoksa arayüz sıra numarası gösterir).</summary>
 public sealed record ChapterDetails(TimeSpan Start, string? Title);
@@ -346,6 +350,10 @@ public sealed class MediaQueries(IMediaDbContext db, MediaAccess access)
             .Where(a => a.MediaItemId == itemId)
             .ToDictionaryAsync(a => a.Type, a => a.Version, cancellationToken);
         var fileIds = item.Files.Select(f => f.Id).ToList();
+        var segments = (await db.MediaSegments.AsNoTracking()
+                .Where(s => fileIds.Contains(s.MediaFileId))
+                .ToListAsync(cancellationToken))
+            .ToLookup(s => s.MediaFileId);
         var subtitles = (await db.ExternalSubtitles.AsNoTracking()
                 .Where(s => fileIds.Contains(s.MediaFileId))
                 .ToListAsync(cancellationToken))
@@ -398,7 +406,8 @@ public sealed class MediaQueries(IMediaDbContext db, MediaAccess access)
                     .OrderBy(s => s.RelativePath, StringComparer.OrdinalIgnoreCase)
                     .Select(s => new ExternalSubtitleDetails(s.RelativePath, s.Format, s.Language, s.IsForced, s.IsDefault, s.IsHearingImpaired, s.Id))
                     .ToList(),
-                f.Chapters.OrderBy(c => c.StartTicks).Select(c => new ChapterDetails(c.Start, c.Title)).ToList()))
+                f.Chapters.OrderBy(c => c.StartTicks).Select(c => new ChapterDetails(c.Start, c.Title)).ToList(),
+                segments[f.Id].OrderBy(s => s.StartTicks).Select(s => new SegmentDetails(s.Type, s.Start, s.End)).ToList()))
             .ToList();
 
         return new MediaDetails(

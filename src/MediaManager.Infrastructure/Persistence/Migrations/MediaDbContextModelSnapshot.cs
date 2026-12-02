@@ -15,7 +15,7 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261201193444_P7_1_Chapters";
+    public override string LastMigrationId => "20261202150042_P7_7_MediaSegments";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -664,6 +664,31 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                 b.HasDiscriminator<int>("Kind");
 
                 b.UseTphMappingStrategy();
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Media.MediaSegment", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<long>("EndTicks")
+                    .HasColumnType("INTEGER");
+
+                b.Property<Guid>("MediaFileId")
+                    .HasColumnType("TEXT");
+
+                b.Property<long>("StartTicks")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("Type")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("Id");
+
+                b.HasIndex("MediaFileId", "Type")
+                    .IsUnique();
+
+                b.ToTable("MediaSegment");
             });
 
         modelBuilder.Entity("MediaManager.Domain.Media.MediaStream", b =>
@@ -1638,6 +1663,15 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                     });
 
                 b.Navigation("Countries");
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Media.MediaSegment", b =>
+            {
+                b.HasOne("MediaManager.Domain.Media.MediaFile", null)
+                    .WithMany()
+                    .HasForeignKey("MediaFileId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("MediaManager.Domain.Media.MediaStream", b =>

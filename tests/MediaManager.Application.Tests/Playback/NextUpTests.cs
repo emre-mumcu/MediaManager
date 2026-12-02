@@ -169,5 +169,23 @@ public sealed class NextUpTests
         return new SeriesSeed(library.Id, series.Id, episodes);
     }
 
+    [Fact]
+    public async Task Following_episode_is_the_next_in_season_order_and_specials_have_none()
+    {
+        using var database = await TestDatabase.CreateAsync();
+        var userId = await database.CreateUserAsync();
+        var seed = await SeedSeriesAsync(database, "Dizi", 2020);
+        await using var context = database.CreateContext();
+        var service = Service(context, userId);
+
+        // Bölümler: S01E01, S01E02, S02E01, özel bölüm.
+        Assert.Equal(seed.Episodes[1], (await service.GetFollowingEpisodeAsync(seed.Episodes[0], Ct))!.EpisodeId);
+        var crossSeason = (await service.GetFollowingEpisodeAsync(seed.Episodes[1], Ct))!;
+        Assert.Equal((seed.Episodes[2], 2, (int?)1), (crossSeason.EpisodeId, crossSeason.Episode.SeasonNumber, crossSeason.Episode.Number));
+        Assert.Null(await service.GetFollowingEpisodeAsync(seed.Episodes[2], Ct));
+        Assert.Null(await service.GetFollowingEpisodeAsync(seed.Episodes[3], Ct));
+        Assert.Null(await service.GetFollowingEpisodeAsync(seed.SeriesId, Ct));
+    }
+
     private sealed record SeriesSeed(Guid LibraryId, Guid SeriesId, IReadOnlyList<Guid> Episodes);
 }

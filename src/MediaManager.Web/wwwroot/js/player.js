@@ -692,6 +692,138 @@ function bind(player) {
         button('pip').classList.remove('d-none');
     }
 
+    // Atlanabilir bölümler ve sıradaki bölüm (İB 7.7).
+    const skipButton = player.querySelector('[data-mm-skip]');
+    const nextCard = player.querySelector('[data-mm-next]');
+    const countdown = nextCard?.querySelector('[data-mm-countdown]');
+    const segments = Array.from(player.querySelectorAll('[data-mm-segment]')).map(element => ({
+        type: element.dataset.mmSegment,
+        start: Number.parseFloat(element.dataset.mmStart),
+        end: Number.parseFloat(element.dataset.mmEnd)
+    }));
+    const countdownSeconds = 10;
+    let nextTimer = 0;
+    let nextCancelled = false;
+
+    function segmentAt(seconds) {
+        return segments.find(segment => seconds >= segment.start && seconds < segment.end - 0.5);
+    }
+
+    function showNext() {
+        // Ayarlar paneli açıkken (ör. düzenleyici outro işaretliyor) kart açılmaz; bölüm bittiyse yine de açılır.
+        const panelOpen = !panel.classList.contains('d-none');
+        if (!nextCard || nextCancelled || !nextCard.classList.contains('d-none') || (panelOpen && !video.ended)) {
+            return;
+        }
+
+        nextCard.classList.remove('d-none');
+        let left = countdownSeconds;
+        const tick = () => {
+            countdown.textContent = countdown.dataset.mmFormat.replace('{0}', String(left));
+            if (left-- <= 0) {
+                clearInterval(nextTimer);
+                window.location.href = new URL(nextCard.dataset.mmNextUrl, document.baseURI).href;
+            }
+        };
+        tick();
+        nextTimer = setInterval(tick, 1000);
+    }
+
+    function cancelNext() {
+        nextCancelled = true;
+        clearInterval(nextTimer);
+        nextCard?.classList.add('d-none');
+    }
+
+    function renderSegments() {
+        const now = position();
+        const segment = segmentAt(now);
+        const outro = segments.find(item => item.type === 'outro');
+        if (nextCard && !nextCard.classList.contains('d-none') && outro && now < outro.start) {
+            // Outro'dan geri sarıldı: kart kapanır, geri sayım durur (iptal sayılmaz, outro'ya gelince yeniden açılır).
+            clearInterval(nextTimer);
+            nextCard.classList.add('d-none');
+        }
+
+        // Bölümde outro başlayınca sıradaki bölüm kartı açılır; diğer durumlarda "Atla" düğmesi.
+        if (segment?.type === 'outro' && nextCard) {
+            showNext();
+            skipButton.classList.add('d-none');
+            return;
+        }
+
+        if (!segment) {
+            skipButton.classList.add('d-none');
+            return;
+        }
+
+        skipButton.textContent = skipButton.dataset[`mmLabel${segment.type[0].toUpperCase()}${segment.type.slice(1)}`];
+        skipButton.dataset.mmSkipTo = String(segment.end);
+        skipButton.classList.remove('d-none');
+    }
+
+    skipButton.addEventListener('click', () => seekTo(Number.parseFloat(skipButton.dataset.mmSkipTo)));
+    nextCard?.querySelector('[data-mm-next-cancel]')?.addEventListener('click', cancelNext);
+    video.addEventListener('timeupdate', renderSegments);
+    video.addEventListener('ended', showNext);
+
+    // İşaretleme (düzenleyiciler): başlangıç/bitiş o anki konuma ayarlanır; kaydedince oynatıcıdaki bölüm listesi de güncellenir.
+    const markStatus = panel.querySelector('[data-mm-mark-status]');
+    const marks = {};
+    panel.querySelectorAll('[data-mm-mark-type]').forEach(row => {
+        const type = row.dataset.mmMarkType;
+        const known = segments.find(segment => segment.type === type);
+        marks[type] = { start: known?.start ?? null, end: known?.end ?? null };
+        const range = row.querySelector('[data-mm-mark-range]');
+        const show = () => {
+            const mark = marks[type];
+            range.textContent = mark.start === null && mark.end === null ? '' : `${mark.start === null ? '…' : clock(mark.start)} – ${mark.end === null ? '…' : clock(mark.end)}`;
+        };
+        show();
+        row.addEventListener('click', async event => {
+            const action = event.target.closest('[data-mm-mark]')?.dataset.mmMark;
+            const fileId = video.dataset.mmFileId;
+            if (action === 'start' || action === 'end') {
+                marks[type][action] = Math.round(position() * 10) / 10;
+                show();
+                return;
+            }
+
+            if (action !== 'save' && action !== 'clear') {
+                return;
+            }
+
+            const mark = marks[type];
+            const body = action === 'save'
+                ? JSON.stringify({ startSeconds: mark.start ?? 0, endSeconds: mark.end ?? total(), applyToSeason: !!panel.querySelector('[data-mm-mark-season]')?.checked })
+                : null;
+            const response = await fetch(`api/segments/${fileId}/${type}${action === 'clear' ? '/clear' : ''}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-MM-Request': '1' },
+                body
+            }).catch(() => null);
+            if (!response?.ok) {
+                markStatus.textContent = markStatus.dataset.mmFailed;
+                return;
+            }
+
+            const result = await response.json();
+            const index = segments.findIndex(segment => segment.type === type);
+            if (index >= 0) {
+                segments.splice(index, 1);
+            }
+
+            if (action === 'save') {
+                segments.push({ type, start: mark.start ?? 0, end: mark.end ?? total() });
+            } else {
+                marks[type] = { start: null, end: null };
+                show();
+            }
+
+            markStatus.textContent = markStatus.dataset.mmSaved.replace('{0}', String(result.affected));
+        });
+    });
+
     // Son seçimler (İB 7.6): hatırlanan dildeki ses parçası ve altyazı; yoksa varsayılan kurallar.
     const rememberedAudio = localStorage.getItem(storage.audioLanguage);
     const audioChoice = rememberedAudio ? audioButtons.find(b => b.dataset.mmAudioLang === rememberedAudio) : null;

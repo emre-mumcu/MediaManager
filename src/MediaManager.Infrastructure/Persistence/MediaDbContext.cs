@@ -49,6 +49,8 @@ public sealed class MediaDbContext(DbContextOptions<MediaDbContext> options)
 
     public DbSet<ExternalSubtitle> ExternalSubtitles => Set<ExternalSubtitle>();
 
+    public DbSet<MediaSegment> MediaSegments => Set<MediaSegment>();
+
     public DbSet<ScanIssue> ScanIssues => Set<ScanIssue>();
 
     public DbSet<Genre> Genres => Set<Genre>();

@@ -30,6 +30,9 @@ internal sealed record PlaybackStartRequest(
     Guid? ReplacesSessionId = null,
     int? MaxBitrateKbps = null);
 
+/// <summary>İşaret isteği: başlangıç ve bitiş (saniye); bölümde aynı zamanları sezonun işaretsiz bölümlerine de uygula.</summary>
+internal sealed record SegmentRequest(double StartSeconds, double EndSeconds, bool ApplyToSeason = false);
+
 /// <summary>Gerekçe: kod ve kullanıcının dilinde metin.</summary>
 internal sealed record PlaybackReasonText(string Code, string Text);
 
@@ -59,6 +62,8 @@ internal static class PlaybackEndpoints
         endpoints.MapGet("/api/hls/{sessionId:guid}/{file}", HlsFileAsync);
         endpoints.MapPost("/api/hls/{sessionId:guid}/ping", Ping).RequireClientHeader();
         endpoints.MapPost("/api/hls/{sessionId:guid}/stop", Stop).RequireClientHeader();
+        endpoints.MapPost("/api/segments/{fileId:guid}/{type}", SaveSegmentAsync).RequireClientHeader();
+        endpoints.MapPost("/api/segments/{fileId:guid}/{type}/clear", ClearSegmentAsync).RequireClientHeader();
         return endpoints;
     }
 
@@ -101,6 +106,36 @@ internal static class PlaybackEndpoints
         var contentType = file.EndsWith(".m3u8", StringComparison.Ordinal) ? "application/vnd.apple.mpegurl" : "video/mp4";
         return Results.File(path, contentType);
     }
+
+    /// <summary>Intro/outro/özet işareti (İB 7.7); tür adı büyük/küçük harf duyarsız (<c>intro</c>, <c>outro</c>, <c>recap</c>).</summary>
+    internal static async Task<IResult> SaveSegmentAsync(
+        Guid fileId, string type, SegmentRequest request, MediaSegmentService segments, CancellationToken cancellationToken)
+    {
+        if (!TryParseSegment(type, out var segmentType) || !double.IsFinite(request.StartSeconds) || !double.IsFinite(request.EndSeconds)
+            || request.EndSeconds > MaximumStartSeconds)
+        {
+            return Results.BadRequest();
+        }
+
+        var result = await segments.SaveAsync(
+            fileId, segmentType, TimeSpan.FromSeconds(request.StartSeconds), TimeSpan.FromSeconds(request.EndSeconds), request.ApplyToSeason, cancellationToken);
+        return SegmentResult(result);
+    }
+
+    internal static async Task<IResult> ClearSegmentAsync(Guid fileId, string type, MediaSegmentService segments, CancellationToken cancellationToken) =>
+        TryParseSegment(type, out var segmentType) ? SegmentResult(await segments.ClearAsync(fileId, segmentType, cancellationToken)) : Results.BadRequest();
+
+    private static bool TryParseSegment(string type, out MediaManager.Domain.Media.MediaSegmentType segmentType) =>
+        Enum.TryParse(type, ignoreCase: true, out segmentType) && Enum.IsDefined(segmentType);
+
+    /// <summary>Görünmeyen dosya 404; öğe görünür ama düzenleme yetkisi yoksa 403; geçersiz zaman 400.</summary>
+    private static IResult SegmentResult(SegmentEditResult result) => result.Error switch
+    {
+        null => Results.Ok(new { affected = result.Affected }),
+        SegmentEditError.NotFound => Results.NotFound(),
+        SegmentEditError.Forbidden => Results.StatusCode(StatusCodes.Status403Forbidden),
+        _ => Results.BadRequest(),
+    };
 
     internal static IResult Ping(Guid sessionId, IStreamingSessions sessions, ICurrentUser user) =>
         sessions.Touch(sessionId, user.UserId) ? Results.NoContent() : Results.NotFound();

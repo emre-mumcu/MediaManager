@@ -6,6 +6,7 @@
 @using MediaManager.Web.Components.Pages.Items
 @inject MediaQueries Media
 @inject PlaybackProgressService Progress
+@inject MediaManager.Application.Metadata.MetadataEditService Editor
 @inject NavigationManager Navigation
 @inject IStringLocalizer<MediaText> T
 
@@ -127,7 +128,58 @@
                 }
             </div>
         }
+        @if (_canEdit)
+        {
+            @* İşaretleme (İB 7.7, P0 §7 elle): başlangıç/bitiş o anki konuma ayarlanır, kaydedilir. Yetki metadata düzenlemeyle aynı. *@
+            <h2 class="h3 mt-3">@T["Player.Marks"]</h2>
+            @foreach (var type in new[] { MediaSegmentType.Intro, MediaSegmentType.Recap, MediaSegmentType.Outro })
+            {
+                var key = type.ToString().ToLowerInvariant();
+                <div class="d-flex flex-wrap align-items-center gap-1 small mb-2 px-2" data-mm-mark-type="@key">
+                    <span class="me-auto">@T[$"Player.Mark.{type}"] <output class="text-white-50 ms-1" data-mm-mark-range></output></span>
+                    <button type="button" class="btn btn-sm btn-glass rounded-pill px-2" data-mm-mark="start">@T["Player.MarkStart"]</button>
+                    <button type="button" class="btn btn-sm btn-glass rounded-pill px-2" data-mm-mark="end">@T["Player.MarkEnd"]</button>
+                    <button type="button" class="btn btn-sm btn-light rounded-pill px-2" data-mm-mark="save">@T["Player.MarkSave"]</button>
+                    <button type="button" class="btn btn-sm btn-link link-light px-1" data-mm-mark="clear">@T["Player.MarkClear"]</button>
+                </div>
+            }
+            @if (_item.Kind == MediaItemKind.Episode)
+            {
+                <div class="form-check small px-2 ms-4">
+                    <input id="mark-season" class="form-check-input" type="checkbox" data-mm-mark-season />
+                    <label class="form-check-label" for="mark-season">@T["Player.MarkSeason"]</label>
+                </div>
+            }
+            <div class="small text-white-50 px-2 mt-1" role="status" data-mm-mark-status data-mm-saved="@T["Player.MarkSaved"]" data-mm-failed="@T["Player.MarkFailed"]"></div>
+        }
     </aside>
+
+    @* Atlanabilir bölümler (İB 7.7): player.js konuma göre "Atla" düğmesini gösterir. *@
+    @foreach (var segment in _file.Segments ?? [])
+    {
+        <span hidden data-mm-segment="@segment.Type.ToString().ToLowerInvariant()" data-mm-start="@Seconds(segment.Start)" data-mm-end="@Seconds(segment.End)"></span>
+    }
+    <button type="button" class="btn btn-glass rounded-pill px-4 mm-skip d-none" data-mm-skip
+            data-mm-label-intro="@T["Player.SkipIntro"]" data-mm-label-recap="@T["Player.SkipRecap"]" data-mm-label-outro="@T["Player.SkipOutro"]"></button>
+    @if (_next is { } next)
+    {
+        @* Sıradaki bölüm (İB 7.7): outro başlayınca, yoksa bölüm bitince geri sayımla açılır; iptal edilebilir. *@
+        <div class="mm-next-card d-none" role="status" aria-live="polite" data-mm-next data-mm-next-url="@($"play/{next.EpisodeId}")">
+            @if (MediaImages.Thumb(next.EpisodeId, next.ThumbVersion) is { } thumb)
+            {
+                <img class="mm-next-thumb" src="@thumb" alt="" />
+            }
+            <div class="min-w-0">
+                <div class="small text-white-50">@T["Player.NextEpisode"] · @SeriesText.Code(T, next.Episode)</div>
+                <div class="fw-semibold text-truncate">@SeriesText.EpisodeTitle(T, next.Title, next.Episode.Number, next.Episode.NumberEnd, next.Episode.AirDate)</div>
+                <div class="small text-white-50" data-mm-countdown data-mm-format="@T["Player.NextCountdown"]"></div>
+                <div class="d-flex gap-2 mt-2">
+                    <a class="btn btn-sm btn-light rounded-pill px-3" href="@($"play/{next.EpisodeId}")">@T["Player.PlayNow"]</a>
+                    <button type="button" class="btn btn-sm btn-glass rounded-pill px-3" data-mm-next-cancel>@T["Player.Cancel"]</button>
+                </div>
+            </div>
+        </div>
+    }
 
     <div class="mm-player-bottom">
         <div class="mm-seek" role="slider" tabindex="0" aria-label="@T["Player.Position"]" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"
@@ -176,6 +228,8 @@
     private string? _subtitle;
     private IReadOnlyList<SubtitleOption> _subtitles = [];
     private IReadOnlyList<AudioOption> _audio = [];
+    private NextEpisode? _next;
+    private bool _canEdit;
 
     [Parameter]
     public Guid Id { get; set; }
@@ -210,6 +264,8 @@
         }
 
         _resume = (await Progress.GetStateAsync(Id, cancellationToken)).ResumePosition;
+        _next = _item.Kind == MediaItemKind.Episode ? await Progress.GetFollowingEpisodeAsync(Id, cancellationToken) : null;
+        _canEdit = await Editor.CanEditAsync(cancellationToken);
         if (_item.Kind == MediaItemKind.Episode)
         {
             _title = SeriesText.EpisodeTitle(T, _item.Title, _item.IndexNumber, _item.IndexNumberEnd, _item.PremiereDate);

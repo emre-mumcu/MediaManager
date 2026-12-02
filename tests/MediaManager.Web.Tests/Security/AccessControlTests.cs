@@ -57,6 +57,8 @@ public sealed partial class AccessControlTests
         "/api/hls/{sessionId:guid}/{file}",
         "/api/hls/{sessionId:guid}/ping",
         "/api/hls/{sessionId:guid}/stop",
+        "/api/segments/{fileId:guid}/{type}",
+        "/api/segments/{fileId:guid}/{type}/clear",
         "/api/img/{itemId:guid}/{type}",
         "/api/stream/{fileId:guid}",
         "/api/subs/{fileId:guid}/embedded/{streamIndex:int:min(0)}",

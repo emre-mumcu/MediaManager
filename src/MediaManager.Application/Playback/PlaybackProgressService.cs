@@ -178,6 +178,59 @@ public sealed class PlaybackProgressService(
     public async Task<NextEpisode?> GetNextEpisodeAsync(Guid seriesId, CancellationToken cancellationToken) =>
         await FindNextAsync(seriesId, await access.ItemsAsync(cancellationToken), cancellationToken);
 
+    /// <summary>
+    /// Oynatıcıdaki "Sıradaki bölüm" (İB 7.7): sezon ve bölüm sırasıyla bu bölümden sonraki bölüm, izlenip izlenmediğine bakılmaz.
+    /// Özel bölümler hariç; özel bölümde veya son bölümde <see langword="null"/>. Çevrimdışı bölüm atlanmaz, kart durumu gösterir.
+    /// </summary>
+    public async Task<NextEpisode?> GetFollowingEpisodeAsync(Guid episodeId, CancellationToken cancellationToken)
+    {
+        var items = await access.ItemsAsync(cancellationToken);
+        var current = await items.Where(i => i.Id == episodeId && i.Kind == MediaItemKind.Episode)
+            .Select(i => new { i.SeriesId })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (current?.SeriesId is not { } seriesId)
+        {
+            return null;
+        }
+
+        var episodes = await (
+                from episode in items
+                where episode.SeriesId == seriesId && episode.Kind == MediaItemKind.Episode
+                join season in db.MediaItems on episode.ParentId equals season.Id
+                where season.IndexNumber != Season.Specials
+                select new
+                {
+                    episode.Id,
+                    episode.Title,
+                    episode.IndexNumber,
+                    episode.IndexNumberEnd,
+                    episode.PremiereDate,
+                    SeasonNumber = season.IndexNumber ?? 0,
+                    SeriesTitle = db.MediaItems.Where(s => s.Id == seriesId).Select(s => s.Title).FirstOrDefault(),
+                    Thumb = db.Artworks.Where(a => a.MediaItemId == episode.Id && a.Type == ArtworkType.Thumb).Select(a => (int?)a.Version).FirstOrDefault(),
+                    IsOffline = !episode.Files.Any(file => file.State == MediaFileState.Present
+                        && db.LibraryFolders.Any(folder => folder.Id == file.LibraryFolderId && folder.Status == SourceStatus.Online)),
+                })
+            .ToListAsync(cancellationToken);
+        var ordered = episodes
+            .OrderBy(e => e.SeasonNumber).ThenBy(e => e.IndexNumber ?? int.MaxValue).ThenBy(e => e.PremiereDate).ThenBy(e => e.Id)
+            .ToList();
+        var position = ordered.FindIndex(e => e.Id == episodeId);
+        if (position < 0 || position + 1 >= ordered.Count)
+        {
+            return null;
+        }
+
+        var next = ordered[position + 1];
+        return new NextEpisode(
+            next.Id,
+            next.Title,
+            new EpisodeRef(seriesId, next.SeriesTitle ?? string.Empty, next.SeasonNumber, next.IndexNumber, next.IndexNumberEnd, next.PremiereDate),
+            next.Thumb,
+            next.IsOffline,
+            NextEpisodeKind.Next);
+    }
+
     private async Task<NextEpisode?> FindNextAsync(Guid seriesId, IQueryable<MediaItem> items, CancellationToken cancellationToken)
     {
         var userId = currentUser.UserId;

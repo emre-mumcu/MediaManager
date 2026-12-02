@@ -36,6 +36,7 @@ public static class DependencyInjection
         services.AddScoped<PlaybackProgressService>();
         services.AddScoped<PlaybackStartService>();
         services.AddScoped<SubtitleService>();
+        services.AddScoped<MediaSegmentService>();
         services.AddSingleton<SubtitleConversions>();
         services.AddScoped<SetupService>();
         services.AddScoped<LoginService>();

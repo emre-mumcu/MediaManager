@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-30
 **Güncel faz:** Phase 6 — Media Management
-**Güncel adım:** İB 7.7 (otomatik sonraki bölüm, intro/outro atlama)
+**Güncel adım:** İB 7.8 (aktif yayınlar, Transcoding.md)
 
 ---
 
@@ -19,7 +19,7 @@
 | Phase 4 — UI Foundation | ✔ Tamamlandı (2026-11-29); kabul maddeleri 5 (375 px) ve 6 (Lighthouse) kullanıcı kontrolünde |
 | Phase 5 — Identity & Security | ✔ Otomatik kriterler tamamlandı (2026-11-30); kriter 3 ve 9 telefonla kullanıcı testinde |
 | Phase 6 — Media Management | ✔ Tamamlandı (2026-12-01); kişi fotoğrafları ertelendi |
-| Phase 7 — Playback | Devam ediyor: 7.1–7.6 tamamlandı |
+| Phase 7 — Playback | Devam ediyor: 7.1–7.7 tamamlandı |
 | Phase 8 — Photo Gallery | Başlamadı |
 | Phase 9 — Advanced Features | Başlamadı |
 | Phase 10 — Administration | Başlamadı |
@@ -1243,8 +1243,8 @@ Yok.
 | 7.3 | Altyazılar (WebVTT, harici, zaman kaydırma) | ✔ (4d66bac) |
 | 7.4 | HLS oturumları, DirectStream, hls.js | ✔ (ffe97b5) |
 | 7.5 | Transcoding (libx264 / NVENC) | ✔ (158bbe6) |
-| 7.6 | Ses parçası değiştirme | ✔ |
-| 7.7 | Otomatik sonraki bölüm, intro/outro atlama | ☐ |
+| 7.6 | Ses parçası değiştirme | ✔ (cc62447) |
+| 7.7 | Otomatik sonraki bölüm, intro/outro atlama | ✔ |
 | 7.8 | Aktif yayınlar, `docs/Transcoding.md` | ☐ |
 
 ### İB 7.1 notları
@@ -1305,9 +1305,18 @@ Yok.
 - **Tarayıcı doğrulaması (Edge, MP4: Türkçe varsayılan + İngilizce ses, Türkçe altyazı):** açılışta Türkçe ses + Türkçe altyazı, doğrudan oynatma; İngilizce seçilince DirectStream (log: `AudioTrackNotDefault`); altyazı kapatıldı; sayfa yeniden açılınca İngilizce ses ve kapalı altyazıyla başladı. Kapalı seçeneğinin yeniden açılışta işaretli görünmemesi düzeltildi (bu düzeltme tarayıcıda yeniden denenmedi).
 - **Testler:** karar matrisi (varsayılan dışı parça), web (ses listesi ve DirectStream kararı).
 - Test sonucu: 1277 test; 1275 başarılı, 2 atlandı; 0 uyarı.
+
+### İB 7.7 notları
+
+- `MediaSegment` (Database-Design tasarımı; migration `P7_7_MediaSegments`), `MediaSegmentService` (yetki K2, sezona uygulama yalnızca işaretsiz ve yeterince uzun bölümlere), `/api/segments` uçları.
+- Oynatıcı: atla düğmesi (intro/özet/jenerik), sıradaki bölüm kartı (outro başında, yoksa bölüm sonunda; 10 sn geri sayım, Şimdi oynat, İptal), düzenleyiciler için işaretleme bölümü.
+- **Tarayıcı doğrulaması (Edge, 2 bölümlük dizi):** intro 0:03–0:08 ve outro 0:30–son işaretlendi, "sezona uygula" ile 2. bölüme de yazıldı ("Kaydedildi (2 dosya)"); intro içinde "İntro'yu atla" → 9,3 sn; outro'da kart ve geri sayım → 2. bölüm açıldı ve oynadı; son bölümde kart yok. **Bulunan ve düzeltilen hatalar:** (1) outro işaretlenirken konum outro içindeydi ve geri sayım başladı, geri sarınca da sürdü → panel açıkken kart açılmaz, outro başından geri sarılınca kapanır; (2) "Atla" düğmesi alt kontrol çubuğunun saydam alanının altında kalıyordu → z-index; (3) outro'nun son yarım saniyesinde kart kapanıyordu → yalnızca outro başından önceye sarılınca kapanır.
+- **Atlanan:** otomatik intro algılama (P0: sonraki sürüm); "İptal" düğmesi tarayıcıda ayrıca denenmedi.
+- **Testler:** işaretleme servisi (3), sıradaki bölüm sırası (1), web uçları ve atla düğmesi işaretlemesi (1), erişim rota listesi (+2).
+- Test sonucu: 1282 test; 1280 başarılı, 2 atlandı; 0 uyarı.
 ## Sıradaki adım
 
-İB 7.7: otomatik sonraki bölüm (geri sayım, iptal), intro/outro elle işaretleme ve "Atla" düğmesi.
+İB 7.8: aktif yayınlar görünümü (basit), `docs/Transcoding.md`; ardından Phase 7 kabul kriterleri.
 
 Phase 5 için kullanıcı testleri:
 - Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.

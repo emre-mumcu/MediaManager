@@ -188,6 +188,20 @@ internal sealed class MediaFileConfiguration : IEntityTypeConfiguration<MediaFil
     }
 }
 
+internal sealed class MediaSegmentConfiguration : IEntityTypeConfiguration<MediaSegment>
+{
+    public void Configure(EntityTypeBuilder<MediaSegment> builder)
+    {
+        builder.ToTable("MediaSegment");
+        builder.HasKey(segment => segment.Id);
+        builder.Property(segment => segment.Id).ValueGeneratedNever();
+        builder.Ignore(segment => segment.Start);
+        builder.Ignore(segment => segment.End);
+        builder.HasOne<MediaFile>().WithMany().HasForeignKey(segment => segment.MediaFileId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(segment => new { segment.MediaFileId, segment.Type }).IsUnique();
+    }
+}
+
 internal sealed class ChapterConfiguration : IEntityTypeConfiguration<Chapter>
 {
     public void Configure(EntityTypeBuilder<Chapter> builder)

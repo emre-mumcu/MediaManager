@@ -795,4 +795,58 @@
   <data name="Player.Audio" xml:space="preserve">
     <value>Audio</value>
   </data>
+  <data name="Player.SkipIntro" xml:space="preserve">
+    <value>Skip intro</value>
+  </data>
+  <data name="Player.SkipRecap" xml:space="preserve">
+    <value>Skip recap</value>
+  </data>
+  <data name="Player.SkipOutro" xml:space="preserve">
+    <value>Skip credits</value>
+  </data>
+  <data name="Player.NextEpisode" xml:space="preserve">
+    <value>Next episode</value>
+  </data>
+  <data name="Player.NextCountdown" xml:space="preserve">
+    <value>Starts in {0} s</value>
+  </data>
+  <data name="Player.PlayNow" xml:space="preserve">
+    <value>Play now</value>
+  </data>
+  <data name="Player.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Player.Marks" xml:space="preserve">
+    <value>Skip markers</value>
+  </data>
+  <data name="Player.Mark.Intro" xml:space="preserve">
+    <value>Intro</value>
+  </data>
+  <data name="Player.Mark.Recap" xml:space="preserve">
+    <value>Recap</value>
+  </data>
+  <data name="Player.Mark.Outro" xml:space="preserve">
+    <value>Credits</value>
+  </data>
+  <data name="Player.MarkStart" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="Player.MarkEnd" xml:space="preserve">
+    <value>End</value>
+  </data>
+  <data name="Player.MarkSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Player.MarkClear" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Player.MarkSeason" xml:space="preserve">
+    <value>Also apply to this season's unmarked episodes</value>
+  </data>
+  <data name="Player.MarkSaved" xml:space="preserve">
+    <value>Saved ({0} files).</value>
+  </data>
+  <data name="Player.MarkFailed" xml:space="preserve">
+    <value>Couldn't save: the start must be before the end and within the duration.</value>
+  </data>
 </root>

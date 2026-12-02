@@ -148,6 +148,41 @@ public sealed class PlaybackApiTests
         Assert.Equal((2, true), (session.AudioStreamIndex!.Value, session.TranscodeAudio));
     }
 
+    [Fact]
+    public async Task Editors_mark_intros_and_the_player_offers_to_skip_them()
+    {
+        using var factory = Factory();
+        var seed = await SeedAsync(factory);
+        var viewer = await factory.CreateUserAsync("ayse", AppRoles.User, libraryIds: seed.LibraryId);
+        using var admin = ClientFor(factory, null);
+        Assert.Contains("data-mm-mark-type=\"intro\"", await admin.GetStringAsync($"/play/{seed.Mp4Item}", Ct), StringComparison.Ordinal);
+
+        using (var saved = await PostAsync(admin, $"/api/segments/{seed.Mp4File}/Intro", new { startSeconds = 5, endSeconds = 65.5 }))
+        {
+            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        }
+
+        using var client = ClientFor(factory, viewer);
+        var page = await client.GetStringAsync($"/play/{seed.Mp4Item}", Ct);
+        Assert.Contains("data-mm-segment=\"intro\" data-mm-start=\"5\" data-mm-end=\"65.5\"", page, StringComparison.Ordinal);
+        Assert.Contains("data-mm-label-intro=\"İntro&#x27;yu atla\"", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-mm-mark-type", page, StringComparison.Ordinal);
+        using (var forbidden = await PostAsync(client, $"/api/segments/{seed.Mp4File}/intro/clear", new { }))
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+        }
+
+        using var unknownType = await PostAsync(admin, $"/api/segments/{seed.Mp4File}/opening", new { startSeconds = 0, endSeconds = 1 });
+        Assert.Equal(HttpStatusCode.BadRequest, unknownType.StatusCode);
+    }
+
+    private static Task<HttpResponseMessage> PostAsync(HttpClient client, string url, object body)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(body) };
+        request.Headers.Add("X-MM-Request", "1");
+        return client.SendAsync(request, Ct);
+    }
+
     private static MediaManagerWebFactory Factory() =>
         new MediaManagerWebFactory().WithServices(services =>
         {

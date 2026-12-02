@@ -47,6 +47,8 @@ public interface IMediaDbContext
 
     DbSet<ExternalSubtitle> ExternalSubtitles { get; }
 
+    DbSet<MediaSegment> MediaSegments { get; }
+
     DbSet<ScanIssue> ScanIssues { get; }
 
     DbSet<Genre> Genres { get; }
