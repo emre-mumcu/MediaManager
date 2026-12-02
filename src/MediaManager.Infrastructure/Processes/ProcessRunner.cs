@@ -27,10 +27,12 @@ internal sealed class ProcessRunner(WindowsJobObject jobObject)
         string executablePath,
         IEnumerable<string> arguments,
         TimeSpan timeout,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? workingDirectory = null)
     {
         var startInfo = new ProcessStartInfo(executablePath)
         {
+            WorkingDirectory = workingDirectory ?? string.Empty,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             RedirectStandardInput = true,

@@ -348,4 +348,13 @@
   <data name="PlaybackReason.TranscodingUnavailable" xml:space="preserve">
     <value>Sunucuda FFmpeg kullanılamıyor.</value>
   </data>
+  <data name="StreamStartError.Busy" xml:space="preserve">
+    <value>Sunucu şu anda meşgul; birkaç dakika sonra yeniden deneyin.</value>
+  </data>
+  <data name="StreamStartError.NoDiskSpace" xml:space="preserve">
+    <value>Sunucunun geçici diskinde yeterli boş alan yok.</value>
+  </data>
+  <data name="StreamStartError.Unavailable" xml:space="preserve">
+    <value>Sunucuda FFmpeg kullanılamıyor.</value>
+  </data>
 </root>

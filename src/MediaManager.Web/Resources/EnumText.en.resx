@@ -348,4 +348,13 @@
   <data name="PlaybackReason.TranscodingUnavailable" xml:space="preserve">
     <value>FFmpeg isn't available on the server.</value>
   </data>
+  <data name="StreamStartError.Busy" xml:space="preserve">
+    <value>The server is busy right now; try again in a few minutes.</value>
+  </data>
+  <data name="StreamStartError.NoDiskSpace" xml:space="preserve">
+    <value>The server's temporary disk doesn't have enough free space.</value>
+  </data>
+  <data name="StreamStartError.Unavailable" xml:space="preserve">
+    <value>FFmpeg isn't available on the server.</value>
+  </data>
 </root>

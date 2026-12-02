@@ -39,7 +39,10 @@ public sealed class PlaybackApiTests
 
         var remux = await StartAsync(admin, seed.MkvItem);
         Assert.Equal("DirectStream", remux.GetProperty("method").GetString());
-        Assert.Equal(JsonValueKind.Null, remux.GetProperty("streamUrl").ValueKind);
+        Assert.Equal($"api/hls/{RecordingSessions.SessionId}/index.m3u8", remux.GetProperty("streamUrl").GetString());
+        Assert.Equal(RecordingSessions.SessionId, remux.GetProperty("sessionId").GetGuid());
+        var request = Assert.Single(factory.Services.GetRequiredService<RecordingSessions>().Requests);
+        Assert.Equal((@"D:\Filmler\Mkv (2020).mkv", 0, (int?)1, true), (request.SourcePath, request.VideoStreamIndex, request.AudioStreamIndex, request.TranscodeAudio));
         var reasons = remux.GetProperty("reasons").EnumerateArray().Select(r => (r.GetProperty("code").GetString(), r.GetProperty("text").GetString())).ToList();
         Assert.Equal([("ContainerNotSupported", "Tarayıcı bu dosya biçimini (kapsayıcı) oynatamıyor."), ("AudioCodecNotSupported", "Tarayıcı bu ses biçimini oynatamıyor.")], reasons);
     }
@@ -108,7 +111,12 @@ public sealed class PlaybackApiTests
     }
 
     private static MediaManagerWebFactory Factory() =>
-        new MediaManagerWebFactory().WithServices(services => services.AddScoped<IFfmpegConfiguration, AvailableFfmpeg>());
+        new MediaManagerWebFactory().WithServices(services =>
+        {
+            services.AddScoped<IFfmpegConfiguration, AvailableFfmpeg>();
+            services.AddSingleton<RecordingSessions>();
+            services.AddSingleton<IStreamingSessions>(provider => provider.GetRequiredService<RecordingSessions>());
+        });
 
     private static async Task<JsonElement> StartAsync(HttpClient client, Guid itemId)
     {
@@ -155,6 +163,28 @@ public sealed class PlaybackApiTests
     }
 
     private sealed record Seed(Guid LibraryId, Guid Mp4Item, Guid Mp4File, Guid MkvItem, Guid HevcItem);
+
+    /// <summary>Oturum açmadan istekleri kaydeder (FFmpeg süreci başlatılmaz; oturum yönetimi Infrastructure testlerinde).</summary>
+    private sealed class RecordingSessions : IStreamingSessions
+    {
+        public static readonly Guid SessionId = new("019a0000-0000-7000-8000-0000000000ff");
+
+        public System.Collections.Concurrent.ConcurrentQueue<StreamRequest> Requests { get; } = new();
+
+        public Task<StreamStartResult> StartAsync(StreamRequest request, CancellationToken cancellationToken)
+        {
+            Requests.Enqueue(request);
+            return Task.FromResult(StreamStartResult.Started(SessionId));
+        }
+
+        public Task<string?> GetFileAsync(Guid sessionId, Guid userId, string fileName, CancellationToken cancellationToken) => Task.FromResult<string?>(null);
+
+        public bool Touch(Guid sessionId, Guid userId) => false;
+
+        public void Stop(Guid sessionId, Guid userId)
+        {
+        }
+    }
 
     /// <summary>Testte FFmpeg kurulu sayılır; karar sunucu durumundan bağımsız sınanır.</summary>
     private sealed class AvailableFfmpeg : IFfmpegConfiguration

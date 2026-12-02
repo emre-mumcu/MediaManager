@@ -1,3 +1,4 @@
+using MediaManager.Application.Abstractions;
 using MediaManager.Application.Playback;
 using MediaManager.Web.Localization;
 using MediaManager.Web.Resources;
@@ -14,6 +15,8 @@ namespace MediaManager.Web.Endpoints;
 /// <param name="AdaptiveStreaming">HLS oynatılabilir mi.</param>
 /// <param name="AudioStreamIndex">Seçilen ses akışı.</param>
 /// <param name="SubtitleStreamIndex">Seçilen gömülü altyazı.</param>
+/// <param name="StartSeconds">HLS oturumunun başlayacağı konum (kaldığı yer veya sarma).</param>
+/// <param name="ReplacesSessionId">Aynı oynatıcının önceki oturumu; kapatılır.</param>
 internal sealed record PlaybackStartRequest(
     Guid? FileId,
     IReadOnlyList<string>? Containers,
@@ -21,23 +24,36 @@ internal sealed record PlaybackStartRequest(
     IReadOnlyList<string>? Audio,
     bool AdaptiveStreaming,
     int? AudioStreamIndex,
-    int? SubtitleStreamIndex);
+    int? SubtitleStreamIndex,
+    double? StartSeconds = null,
+    Guid? ReplacesSessionId = null);
 
 /// <summary>Gerekçe: kod ve kullanıcının dilinde metin.</summary>
 internal sealed record PlaybackReasonText(string Code, string Text);
 
-/// <summary>Karar; DirectPlay'de <c>StreamUrl</c> doludur. DirectStream ve Transcode akışları İB 7.4–7.5'te eklenir.</summary>
-internal sealed record PlaybackStartResponse(Guid FileId, string Method, IReadOnlyList<PlaybackReasonText> Reasons, string? StreamUrl);
+/// <summary>
+/// Karar. DirectPlay'de <c>StreamUrl</c> dosyanın kendisidir; DirectStream'de HLS listesidir ve <c>SessionId</c>, <c>StartSeconds</c>
+/// doludur. Oturum açılamadıysa <c>Error</c> kullanıcının dilinde nedendir. Transcode İB 7.5'te eklenir.
+/// </summary>
+internal sealed record PlaybackStartResponse(
+    Guid FileId, string Method, IReadOnlyList<PlaybackReasonText> Reasons, string? StreamUrl, Guid? SessionId = null, double StartSeconds = 0, string? Error = null);
 
 /// <summary>
-/// <c>POST /api/playback/{itemId}/start</c> (İB 7.2). Durum değiştiren JS API'si olduğu için <c>X-MM-Request: 1</c> başlığı zorunludur
-/// (Risks.md S10). Öğe kullanıcıya görünmüyorsa veya oynatılabilir dosyası yoksa 404 (ADR-0015).
+/// Oynatma API'si (İB 7.2, 7.4). <c>POST /api/playback/{itemId}/start</c> ve HLS oturum uçları. Durum değiştiren istekler
+/// <c>X-MM-Request: 1</c> ister (Risks.md S10). Öğe kullanıcıya görünmüyorsa 404 (ADR-0015); HLS dosyaları yalnızca oturum sahibine
+/// sunulur ve adları sabit kalıba uymalıdır (ADR-0019).
 /// </summary>
 internal static class PlaybackEndpoints
 {
+    /// <summary>Makul olmayan başlangıç konumları (7 günden uzun) yok sayılır.</summary>
+    private const double MaximumStartSeconds = 7 * 24 * 3600;
+
     public static IEndpointRouteBuilder MapPlaybackEndpoints(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapPost("/api/playback/{itemId:guid}/start", StartAsync).RequireClientHeader();
+        endpoints.MapGet("/api/hls/{sessionId:guid}/{file}", HlsFileAsync);
+        endpoints.MapPost("/api/hls/{sessionId:guid}/ping", Ping).RequireClientHeader();
+        endpoints.MapPost("/api/hls/{sessionId:guid}/stop", Stop).RequireClientHeader();
         return endpoints;
     }
 
@@ -45,17 +61,47 @@ internal static class PlaybackEndpoints
         Guid itemId, PlaybackStartRequest request, PlaybackStartService playback, IStringLocalizer<EnumText> text, CancellationToken cancellationToken)
     {
         var client = ClientProfile.From(request.Containers, request.Video, request.Audio, request.AdaptiveStreaming);
-        var start = await playback.StartAsync(itemId, request.FileId, client, request.AudioStreamIndex, request.SubtitleStreamIndex, cancellationToken);
+        var startSeconds = request.StartSeconds is { } seconds && double.IsFinite(seconds) ? Math.Clamp(seconds, 0, MaximumStartSeconds) : 0;
+        var options = new PlaybackStartOptions(request.AudioStreamIndex, request.SubtitleStreamIndex, TimeSpan.FromSeconds(startSeconds), request.ReplacesSessionId);
+        var start = await playback.StartAsync(itemId, request.FileId, client, options, cancellationToken);
         if (start is null)
         {
             return Results.NotFound();
         }
 
         var decision = start.Decision;
+        var url = decision.Method == PlaybackMethod.DirectPlay ? $"api/stream/{start.FileId}"
+            : start.SessionId is { } session ? $"api/hls/{session}/index.m3u8"
+            : null;
         return Results.Ok(new PlaybackStartResponse(
             start.FileId,
             decision.Method.ToString(),
             decision.Reasons.Select(reason => new PlaybackReasonText(reason.ToString(), text.Display(reason))).ToList(),
-            decision.Method == PlaybackMethod.DirectPlay ? $"api/stream/{start.FileId}" : null));
+            url,
+            start.SessionId,
+            start.Start.TotalSeconds,
+            start.SessionError is { } error ? text.Display(error) : null));
+    }
+
+    internal static async Task<IResult> HlsFileAsync(
+        Guid sessionId, string file, IStreamingSessions sessions, ICurrentUser user, HttpContext context, CancellationToken cancellationToken)
+    {
+        if (await sessions.GetFileAsync(sessionId, user.UserId, file, cancellationToken) is not { } path)
+        {
+            return Results.NotFound();
+        }
+
+        context.Response.Headers.CacheControl = "no-store";
+        var contentType = file.EndsWith(".m3u8", StringComparison.Ordinal) ? "application/vnd.apple.mpegurl" : "video/mp4";
+        return Results.File(path, contentType);
+    }
+
+    internal static IResult Ping(Guid sessionId, IStreamingSessions sessions, ICurrentUser user) =>
+        sessions.Touch(sessionId, user.UserId) ? Results.NoContent() : Results.NotFound();
+
+    internal static IResult Stop(Guid sessionId, IStreamingSessions sessions, ICurrentUser user)
+    {
+        sessions.Stop(sessionId, user.UserId);
+        return Results.NoContent();
     }
 }

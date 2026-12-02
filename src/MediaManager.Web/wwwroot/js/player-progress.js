@@ -10,11 +10,14 @@ function report(video, keepalive) {
         return;
     }
 
+    // HLS oturumu dosyanın ortasından başladıysa (İB 7.4) gerçek konum = başlangıç + oturum zamanı.
+    const position = Number.parseFloat(video.dataset.mmTimeOffset || '0') + video.currentTime;
+
     fetch('api/progress', {
         method: 'POST',
         keepalive: keepalive,
         headers: { 'Content-Type': 'application/json', 'X-MM-Request': '1' },
-        body: JSON.stringify({ fileId: fileId, positionSeconds: video.currentTime })
+        body: JSON.stringify({ fileId: fileId, positionSeconds: position })
     }).catch(() => { /* Bağlantı hatası oynatmayı etkilemez; sonraki raporda yeniden denenir. */ });
 }
 

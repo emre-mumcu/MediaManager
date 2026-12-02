@@ -11,6 +11,7 @@ using MediaManager.Infrastructure.Jobs;
 using MediaManager.Infrastructure.Persistence;
 using MediaManager.Infrastructure.Processes;
 using MediaManager.Infrastructure.Security;
+using MediaManager.Infrastructure.Streaming;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -62,6 +63,10 @@ public static class DependencyInjection
         services.AddSingleton<IVideoFrameSource, FfmpegFrameSource>();
         services.Configure<SubtitleOptions>(configuration.GetSection(SubtitleOptions.SectionName));
         services.AddSingleton<ISubtitleConverter, FfmpegSubtitleConverter>();
+        services.Configure<StreamingOptions>(configuration.GetSection(StreamingOptions.SectionName));
+        services.AddSingleton<HlsSessionManager>();
+        services.AddSingleton<IStreamingSessions>(provider => provider.GetRequiredService<HlsSessionManager>());
+        services.AddHostedService<HlsSessionJanitor>();
         services.AddSingleton<IArtworkRenderer, SkiaArtworkRenderer>();
         services.Configure<ArtworkOptions>(configuration.GetSection(ArtworkOptions.SectionName));
         services.AddOptions<PlaybackOptions>()

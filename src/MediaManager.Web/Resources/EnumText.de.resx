@@ -348,4 +348,13 @@
   <data name="PlaybackReason.TranscodingUnavailable" xml:space="preserve">
     <value>FFmpeg ist auf dem Server nicht verfügbar.</value>
   </data>
+  <data name="StreamStartError.Busy" xml:space="preserve">
+    <value>Der Server ist gerade ausgelastet; versuchen Sie es in einigen Minuten erneut.</value>
+  </data>
+  <data name="StreamStartError.NoDiskSpace" xml:space="preserve">
+    <value>Auf dem temporären Laufwerk des Servers ist nicht genug Platz.</value>
+  </data>
+  <data name="StreamStartError.Unavailable" xml:space="preserve">
+    <value>FFmpeg ist auf dem Server nicht verfügbar.</value>
+  </data>
 </root>

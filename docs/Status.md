@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-30
 **Güncel faz:** Phase 6 — Media Management
-**Güncel adım:** İB 7.4 (HLS oturumları, DirectStream, hls.js)
+**Güncel adım:** İB 7.5 (transcoding: libx264 / NVENC)
 
 ---
 
@@ -19,7 +19,7 @@
 | Phase 4 — UI Foundation | ✔ Tamamlandı (2026-11-29); kabul maddeleri 5 (375 px) ve 6 (Lighthouse) kullanıcı kontrolünde |
 | Phase 5 — Identity & Security | ✔ Otomatik kriterler tamamlandı (2026-11-30); kriter 3 ve 9 telefonla kullanıcı testinde |
 | Phase 6 — Media Management | ✔ Tamamlandı (2026-12-01); kişi fotoğrafları ertelendi |
-| Phase 7 — Playback | Devam ediyor: 7.1–7.3 tamamlandı |
+| Phase 7 — Playback | Devam ediyor: 7.1–7.4 tamamlandı |
 | Phase 8 — Photo Gallery | Başlamadı |
 | Phase 9 — Advanced Features | Başlamadı |
 | Phase 10 — Administration | Başlamadı |
@@ -1240,8 +1240,8 @@ Yok.
 |---|---|---|
 | 7.1 | Oynatıcı arayüzü: özel kontroller, klavye, tam ekran, PiP, hız, bölüm işaretleri, gizlenen kontroller | ✔ (49c2570) |
 | 7.2 | İstemci profili + oynatma kararı + gerekçe kaydı | ✔ (4a3ffcb) |
-| 7.3 | Altyazılar (WebVTT, harici, zaman kaydırma) | ✔ |
-| 7.4 | HLS oturumları, DirectStream, hls.js | ☐ |
+| 7.3 | Altyazılar (WebVTT, harici, zaman kaydırma) | ✔ (4d66bac) |
+| 7.4 | HLS oturumları, DirectStream, hls.js | ✔ |
 | 7.5 | Transcoding (libx264 / NVENC) | ☐ |
 | 7.6 | Ses parçası değiştirme | ☐ |
 | 7.7 | Otomatik sonraki bölüm, intro/outro atlama | ☐ |
@@ -1276,9 +1276,20 @@ Yok.
 - **Tarayıcı doğrulaması (Edge):** zorunlu Türkçe gömülü parça kendiliğinden seçildi ve oynatırken göründü; +1 sn kaydırma cue'yu 1 → 2 sn taşıdı, harici parçaya geçişte korundu; CP1254 harici dosyada "Çağrı, ğüşıöç" doğru; Sıfırla ve C aç/kapa çalıştı. İlk denemede altyazı kontrol çubuğunun altında kalıyordu → cue'lar 4 satır yukarı alındı.
 - **Testler:** gerçek FFmpeg (3: CP1254, gömülü çıkarma, UTF-8 algılama), servis (3: önbellek ve yeniden çeviri, erişim/görüntü/boyut, başarısız çeviri), web (1), erişim rota listesi (+2).
 - Test sonucu: 1252 test; 1250 başarılı, 2 atlandı; 0 uyarı.
+
+### İB 7.4 notları
+
+- DirectStream artık oynuyor: MKV/uyumsuz ses → FFmpeg remux (video kopya, ses gerekirse AAC) → fMP4 HLS → hls.js 1.7.4 light (depoda, Apache-2.0, `Third-Party-Licenses.md`).
+- **ADR-0019 güncellemesi (kullanıcı onayladı, 2026-12-02):** sarma üretilmiş aralığın dışındaysa yeni oturum + istemci tarafı zaman kayması (kopyalanan videoda sabit segment ızgarası mümkün değil). Ayrıntı ADR'de.
+- Oturum güvenliği: dosyalar yalnızca sahibine, ad kalıbı `index.m3u8 | init.mp4 | seg_N.m4s`; heartbeat 10 sn, 60 sn sessizlikte kapanır; sekme kapanınca `stop`; Job Object; başlangıçta artık dizinler silinir.
+- **Gerçek FFmpeg ile bulunan hata:** FFmpeg `init.mp4`'ü oturum dizinine değil çalışma dizinine yazıyordu → süreç oturum dizininde çalıştırılıyor (`ProcessRunner` çalışma dizini parametresi), çıktı adları göreli.
+- **Tarayıcı doğrulaması (Edge, 10 dk MKV H.264 + AC-3):** hls.js MediaSource ile oynadı (ses AAC); → ve %80'e sarma; sayfadan çıkınca oturum kapandı ve dizin silindi; yeniden açınca oturum kaldığı yerden (8:06) başladı, ekran 8:06 gösterdi; geriye (%10) sarmada yeni oturum, ekran 1:05; tarayıcı zorla kapatılınca oturumlar 60 sn sonra kapandı, dizinler silindi, FFmpeg süreci kalmadı. İlk denemede iki hata bulundu ve düzeltildi: modül yolu (`import()` göreli adres) ve HLS'ye geçerken doğrudan adresin bırakılmaması.
+- **Bilinen sınır / atlanan:** sunucu süreci zorla öldürülünce yetim FFmpeg kalmadığı (Job Object) bu İB'de ayrıca denenmedi (Phase 2'de doğrulanan mekanizma); Transcode kararı hâlâ "dönüştürme gerekir" mesajı gösterir (İB 7.5).
+- **Testler:** oturum yöneticisi (4: gerçek remux ve sahiplik, argümanlar, sınırlar, süpürme ve artıklar), API (DirectStream oturumu), erişim rota listesi (+3).
+- Test sonucu: 1256 test; 1254 başarılı, 2 atlandı; 0 uyarı.
 ## Sıradaki adım
 
-İB 7.4: HLS oturum yöneticisi, DirectStream (remux), hls.js, sarma ile yeniden başlatma, heartbeat zaman aşımı, temizlik.
+İB 7.5: transcoding (libx264 ve h264_nvenc profilleri, geri düşme, eşzamanlılık sınırı, kullanıcı izni ve bit hızı ayarı, burn-in altyazı).
 
 Phase 5 için kullanıcı testleri:
 - Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.

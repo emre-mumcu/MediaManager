@@ -5,6 +5,7 @@
 const idleDelayMs = 3000;
 const seekStepSeconds = 10;
 const volumeStep = 0.05;
+const heartbeatMs = 10000;
 const storage = { volume: 'mm-player-volume', muted: 'mm-player-muted' };
 const bound = new WeakSet();
 
@@ -71,12 +72,12 @@ function clientProfile(video) {
 }
 
 // Sunucu kararı (POST /api/playback/{itemId}/start). Hata olursa null: oynatıcı doğrudan dener.
-async function decide(player, video) {
+async function decide(player, video, options) {
     try {
         const response = await fetch(`api/playback/${player.dataset.mmItemId}/start`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-MM-Request': '1' },
-            body: JSON.stringify({ fileId: video.dataset.mmFileId, ...clientProfile(video) })
+            body: JSON.stringify({ fileId: video.dataset.mmFileId, ...clientProfile(video), ...options })
         });
         return response.ok ? await response.json() : null;
     } catch {
@@ -137,8 +138,9 @@ function bind(player) {
                 originalCueTimes.set(cue, original);
             }
 
-            cue.startTime = Math.max(0, original.start + subtitleOffset);
-            cue.endTime = Math.max(0, original.end + subtitleOffset);
+            // HLS oturumu ortadan başladıysa cue zamanları oturum zamanına çevrilir.
+            cue.startTime = Math.max(0, original.start + subtitleOffset - timeOffset);
+            cue.endTime = Math.max(0, original.end + subtitleOffset - timeOffset);
             if (cue.line === 'auto') {
                 // Alt kontrol çubuğunun üstünde kalsın (kendi konumu olan cue'lara dokunulmaz).
                 cue.line = subtitleLine;
@@ -201,35 +203,168 @@ function bind(player) {
         player.classList.add('mm-failed');
     }
 
-    const duration_ = () => (Number.isFinite(video.duration) ? video.duration : 0);
+    // Zaman çizelgesi (İB 7.4): HLS oturumu dosyanın ortasından başlayabilir; video.currentTime oturumun başından sayılır, ekrandaki
+    // konum = timeOffset + currentTime. Toplam süre sunucunun bildirdiği süredir (canlı HLS listesinde video.duration sonsuzdur).
+    let timeOffset = 0;
+    let hls = null;
+    let sessionId = null;
+    let sessionLost = false;
+    let restarting = false;
+    const knownDuration = Number.parseFloat(player.dataset.mmTotal ?? '');
+
+    const total = () => (Number.isFinite(knownDuration) && knownDuration > 0 ? knownDuration : Number.isFinite(video.duration) ? video.duration : 0);
+    const position = () => timeOffset + (Number.isFinite(video.currentTime) ? video.currentTime : 0);
+
+    // HLS'de üretilmiş aralığın sonu (oturum zamanıyla); DirectPlay'de toplam süre.
+    function availableEnd() {
+        if (!hls) {
+            return total();
+        }
+
+        const ranges = video.seekable;
+        return ranges.length > 0 ? ranges.end(ranges.length - 1) : 0;
+    }
 
     function seekTo(seconds) {
-        if (duration_() > 0) {
-            video.currentTime = Math.min(duration_(), Math.max(0, seconds));
+        if (total() <= 0) {
+            return;
+        }
+
+        const target = Math.min(total(), Math.max(0, seconds));
+        const local = target - timeOffset;
+        if (local >= 0 && local <= availableEnd()) {
+            video.currentTime = local;
+        } else {
+            restartAt(target);
         }
     }
 
     function renderTime() {
-        const total = duration_();
-        seek.style.setProperty('--mm-progress', percent(video.currentTime, total));
-        seek.setAttribute('aria-valuemax', String(Math.floor(total)));
-        seek.setAttribute('aria-valuenow', String(Math.floor(video.currentTime)));
-        seek.setAttribute('aria-valuetext', `${clock(video.currentTime)} / ${clock(total)}`);
-        current.textContent = clock(video.currentTime);
+        const now = position();
+        seek.style.setProperty('--mm-progress', percent(now, total()));
+        seek.setAttribute('aria-valuemax', String(Math.floor(total())));
+        seek.setAttribute('aria-valuenow', String(Math.floor(now)));
+        seek.setAttribute('aria-valuetext', `${clock(now)} / ${clock(total())}`);
+        current.textContent = clock(now);
     }
 
     function renderBuffered() {
         const ranges = video.buffered;
         const end = ranges.length > 0 ? ranges.end(ranges.length - 1) : 0;
-        seek.style.setProperty('--mm-buffered', percent(end, duration_()));
+        seek.style.setProperty('--mm-buffered', percent(timeOffset + end, total()));
     }
 
     function renderDuration() {
-        duration.textContent = clock(duration_());
+        duration.textContent = clock(total());
         player.querySelectorAll('[data-mm-chapter-at]').forEach(marker =>
-            marker.style.setProperty('--mm-chapter', percent(Number.parseFloat(marker.dataset.mmChapterAt), duration_())));
+            marker.style.setProperty('--mm-chapter', percent(Number.parseFloat(marker.dataset.mmChapterAt), total())));
         renderTime();
     }
+
+    function setTimeOffset(seconds) {
+        timeOffset = seconds;
+        video.dataset.mmTimeOffset = String(seconds);
+        Array.from(video.textTracks).forEach(shiftCues);
+    }
+
+    // HLS kaynağını bağlar (hls.js; tarayıcı HLS'yi kendisi oynatıyor ve MediaSource yoksa doğrudan).
+    async function attachHls(url) {
+        hls?.destroy();
+        hls = null;
+        // Doğrudan akış adresi bırakılmaz; tarayıcı dosyayı kısmen (ör. sessiz) oynatmasın.
+        video.removeAttribute('src');
+        video.load();
+        if (video.canPlayType('application/vnd.apple.mpegurl') !== '' && typeof window.MediaSource === 'undefined') {
+            video.src = url;
+            return;
+        }
+
+        const { default: Hls } = await import(new URL(player.dataset.mmHls, document.baseURI).href);
+        hls = new Hls({ enableWorker: false, startPosition: 0, backBufferLength: 90, manifestLoadingMaxRetry: 6 });
+        let mediaRecoveries = 0;
+        hls.on(Hls.Events.ERROR, (_, data) => {
+            if (!data.fatal) {
+                return;
+            }
+
+            if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRecoveries++ < 2) {
+                hls.recoverMediaError();
+            } else if (data.type === Hls.ErrorTypes.NETWORK_ERROR && !restarting) {
+                // Oturum zaman aşımıyla kapanmış olabilir: kaldığı yerden yeni oturum.
+                restartAt(position());
+            } else {
+                showError(errorBox.dataset.mmTextConvert, []);
+            }
+        });
+        hls.loadSource(url);
+        hls.attachMedia(video);
+    }
+
+    // Karar ve (gerekirse) yeni HLS oturumu; sarma üretilmiş aralığın dışındaysa veya oturum kaybolduysa çağrılır.
+    async function restartAt(seconds) {
+        if (restarting) {
+            return;
+        }
+
+        restarting = true;
+        const wasPlaying = !video.paused;
+        try {
+            const result = await decide(player, video, { startSeconds: seconds, replacesSessionId: sessionId });
+            await apply(result, wasPlaying);
+        } finally {
+            restarting = false;
+        }
+    }
+
+    // Sunucu kararını uygular: DirectPlay dosyanın kendisi, DirectStream HLS oturumu, diğerleri hata ve gerekçeler.
+    async function apply(result, play) {
+        if (!result || result.method === 'DirectPlay') {
+            if (play) {
+                video.play().catch(() => { });
+            }
+
+            return;
+        }
+
+        if (result.method !== 'DirectStream' || !result.streamUrl) {
+            blocked = true;
+            video.pause();
+            video.removeAttribute('src');
+            video.load();
+            const text = result.error ?? (result.method === 'Unavailable' ? errorBox.dataset.mmTextUnavailable : errorBox.dataset.mmTextConvert);
+            showError(text, result.error ? [] : result.reasons);
+            return;
+        }
+
+        sessionId = result.sessionId;
+        sessionLost = false;
+        video.dataset.mmResume = '0';
+        setTimeOffset(result.startSeconds ?? 0);
+        await attachHls(result.streamUrl);
+        renderDuration();
+        if (play) {
+            video.play().catch(() => { });
+        }
+    }
+
+    // Heartbeat (ADR-0019): oturum açıkken 10 sn'de bir; sayfa kapanınca oturum hemen kapatılır.
+    const heartbeat = setInterval(() => {
+        if (!player.isConnected) {
+            clearInterval(heartbeat);
+            return;
+        }
+
+        if (sessionId) {
+            fetch(`api/hls/${sessionId}/ping`, { method: 'POST', headers: { 'X-MM-Request': '1' } })
+                .then(response => { sessionLost = response.status === 404; })
+                .catch(() => { });
+        }
+    }, heartbeatMs);
+    window.addEventListener('pagehide', () => {
+        if (sessionId) {
+            fetch(`api/hls/${sessionId}/stop`, { method: 'POST', keepalive: true, headers: { 'X-MM-Request': '1' } }).catch(() => { });
+        }
+    });
 
     function renderPlay() {
         icon('play', video.paused ? 'bi-play-fill' : 'bi-pause-fill');
@@ -258,7 +393,9 @@ function bind(player) {
             return;
         }
 
-        if (video.paused) {
+        if (video.paused && sessionLost) {
+            restartAt(position()).then(() => video.play().catch(() => { }));
+        } else if (video.paused) {
             video.play().catch(() => { /* Desteklenmeyen biçim "error" olayında gösterilir. */ });
         } else {
             video.pause();
@@ -312,7 +449,7 @@ function bind(player) {
     // Konum çubuğu: işaretçiyle sürükleme.
     function seekFromPointer(event) {
         const rect = seek.getBoundingClientRect();
-        seekTo(((event.clientX - rect.left) / rect.width) * duration_());
+        seekTo(((event.clientX - rect.left) / rect.width) * total());
     }
 
     seek.addEventListener('pointerdown', event => {
@@ -327,7 +464,7 @@ function bind(player) {
     seek.addEventListener('keydown', event => {
         if (event.key === 'Home' || event.key === 'End') {
             event.preventDefault();
-            seekTo(event.key === 'Home' ? 0 : duration_());
+            seekTo(event.key === 'Home' ? 0 : total());
         }
     });
 
@@ -363,8 +500,8 @@ function bind(player) {
 
         switch (target.dataset.mmAction) {
             case 'play': togglePlay(); break;
-            case 'back': seekTo(video.currentTime - seekStepSeconds); break;
-            case 'forward': seekTo(video.currentTime + seekStepSeconds); break;
+            case 'back': seekTo(position() - seekStepSeconds); break;
+            case 'forward': seekTo(position() + seekStepSeconds); break;
             case 'mute': video.muted = !video.muted; break;
             case 'fullscreen': toggleFullscreen(); break;
             case 'panel': togglePanel(); break;
@@ -404,7 +541,7 @@ function bind(player) {
                     return;
                 }
 
-                seekTo(video.currentTime + (event.key === 'ArrowLeft' ? -seekStepSeconds : seekStepSeconds));
+                seekTo(position() + (event.key === 'ArrowLeft' ? -seekStepSeconds : seekStepSeconds));
                 break;
             case 'ArrowUp':
             case 'ArrowDown':
@@ -470,18 +607,7 @@ function bind(player) {
 
     // Önce sunucu karar verir (İB 7.2); doğrudan oynatılabiliyorsa oynatıcı "Oynat" ile açıldığı için otomatik başlar
     // (tarayıcı izin vermezse oynat düğmesi bekler). Karar alınamazsa (ağ hatası) doğrudan denenir.
-    decide(player, video).then(result => {
-        if (result && result.method !== 'DirectPlay') {
-            blocked = true;
-            video.pause();
-            video.removeAttribute('src');
-            video.load();
-            showError(result.method === 'Unavailable' ? errorBox.dataset.mmTextUnavailable : errorBox.dataset.mmTextConvert, result.reasons);
-            return;
-        }
-
-        video.play().catch(() => { });
-    });
+    decide(player, video, { startSeconds: Number.parseFloat(video.dataset.mmResume || '0') }).then(result => apply(result, true));
 }
 
 function bindAll() {

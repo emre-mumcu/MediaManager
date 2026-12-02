@@ -18,7 +18,8 @@
 
 <PageTitle>@_title</PageTitle>
 
-<div class="mm-player" tabindex="-1" data-mm-player data-mm-item-id="@_item.Id" aria-label="@T["Player.Label"]">
+<div class="mm-player" tabindex="-1" data-mm-player data-mm-item-id="@_item.Id" data-mm-total="@Seconds(_file.Duration ?? TimeSpan.Zero)"
+     data-mm-hls="@Assets["lib/hls.js-1.7.4/hls.light.min.mjs"]" aria-label="@T["Player.Label"]">
     <video controls preload="none" playsinline src="@($"api/stream/{_file.Id}")"
            poster="@MediaImages.Backdrop(_item.Id, _item.BackdropVersion)"
            data-mm-file-id="@_file.Id"

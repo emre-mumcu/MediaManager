@@ -1,5 +1,6 @@
 using MediaManager.Application.Abstractions;
 using MediaManager.Application.Security;
+using MediaManager.Domain.Common;
 using MediaManager.Domain.Libraries;
 using MediaManager.Domain.Media;
 using Microsoft.EntityFrameworkCore;
@@ -7,50 +8,75 @@ using Microsoft.Extensions.Logging;
 
 namespace MediaManager.Application.Playback;
 
-/// <summary>Oynatma başlangıcı: karar ve oynatılacak dosya.</summary>
-public sealed record PlaybackStart(Guid FileId, PlaybackDecision Decision);
+/// <summary>
+/// Oynatma başlangıcı: karar, oynatılacak dosya ve (DirectStream'de) HLS oturumu. <c>Start</c> oturumun başladığı konumdur; oynatıcı
+/// ekranda bu kaymayı ekler. <c>SessionError</c> oturum açılamadıysa nedenidir.
+/// </summary>
+public sealed record PlaybackStart(Guid FileId, PlaybackDecision Decision, Guid? SessionId = null, TimeSpan Start = default, StreamStartError? SessionError = null);
 
 /// <summary>
-/// <c>POST /api/playback/{itemId}/start</c> arkasındaki iş (Architecture §6.7, İB 7.2): dosyayı kullanıcının görebildiği öğelerden
-/// seçer, kararı <see cref="PlaybackDecisionService"/> ile verir ve gerekçeleriyle loglar. DirectStream ve Transcode oturumları
-/// İB 7.4–7.5'te bu kararın üzerine kurulur.
+/// <c>POST /api/playback/{itemId}/start</c> arkasındaki iş (Architecture §6.7, İB 7.2–7.4): dosyayı kullanıcının görebildiği
+/// öğelerden seçer, kararı <see cref="PlaybackDecisionService"/> ile verir ve gerekçeleriyle loglar. DirectStream'de HLS oturumu açar
+/// (<see cref="IStreamingSessions"/>); Transcode İB 7.5'te eklenir.
 /// </summary>
 public sealed partial class PlaybackStartService(
-    IMediaDbContext db, MediaAccess access, IFfmpegConfiguration ffmpeg, ILogger<PlaybackStartService> logger)
+    IMediaDbContext db, MediaAccess access, IFfmpegConfiguration ffmpeg, IStreamingSessions sessions, ILogger<PlaybackStartService> logger)
 {
     /// <param name="itemId">Oynatılan içerik.</param>
     /// <param name="fileId">Sürüm veya parça; yoksa ilk kullanılabilir dosya.</param>
     /// <param name="client">Tarayıcı yetenekleri.</param>
-    /// <param name="audioStreamIndex">Seçilen ses akışı.</param>
-    /// <param name="subtitleStreamIndex">Seçilen gömülü altyazı.</param>
+    /// <param name="options">Seçilen ses/altyazı, başlangıç konumu ve önceki oturum.</param>
     /// <param name="cancellationToken">İptal.</param>
     /// <returns>Öğe görünmüyorsa veya oynatılabilir dosyası yoksa <see langword="null"/>.</returns>
-    public async Task<PlaybackStart?> StartAsync(
-        Guid itemId, Guid? fileId, ClientProfile client, int? audioStreamIndex, int? subtitleStreamIndex, CancellationToken cancellationToken)
+    public async Task<PlaybackStart?> StartAsync(Guid itemId, Guid? fileId, ClientProfile client, PlaybackStartOptions options, CancellationToken cancellationToken)
     {
         var context = await access.GetContextAsync(cancellationToken);
         var items = await access.ItemsAsync(cancellationToken);
-        var files = await (
-                from file in db.MediaFiles.AsNoTracking().Include(f => f.Streams)
-                join item in items on file.MediaItemId equals item.Id
-                join folder in db.LibraryFolders.AsNoTracking() on file.LibraryFolderId equals folder.Id
-                where item.Id == itemId && file.State == MediaFileState.Present && folder.Status == SourceStatus.Online
-                select file)
+        var rows = await (
+                from media in db.MediaFiles.AsNoTracking().Include(f => f.Streams)
+                join item in items on media.MediaItemId equals item.Id
+                join folder in db.LibraryFolders.AsNoTracking() on media.LibraryFolderId equals folder.Id
+                where item.Id == itemId && media.State == MediaFileState.Present && folder.Status == SourceStatus.Online
+                select new { File = media, Folder = folder })
             .ToListAsync(cancellationToken);
-        var chosen = files.FirstOrDefault(f => f.Id == fileId)
-            ?? files.OrderBy(f => f.VersionLabel is null ? 0 : 1).ThenBy(f => f.PartNumber ?? 0).ThenBy(f => f.RelativePath, StringComparer.Ordinal).FirstOrDefault();
+        var chosen = rows.FirstOrDefault(r => r.File.Id == fileId)
+            ?? rows.OrderBy(r => r.File.VersionLabel is null ? 0 : 1).ThenBy(r => r.File.PartNumber ?? 0).ThenBy(r => r.File.RelativePath, StringComparer.Ordinal).FirstOrDefault();
         if (chosen is null)
         {
             return null;
         }
 
-        var source = new PlaybackSource(chosen.Container, Path.GetExtension(chosen.RelativePath), chosen.Bitrate, chosen.Streams, chosen.ProbedAt is not null && chosen.ProbeError is null);
+        var file = chosen.File;
+        var source = new PlaybackSource(file.Container, Path.GetExtension(file.RelativePath), file.Bitrate, file.Streams, file.ProbedAt is not null && file.ProbeError is null);
         var limits = new PlaybackLimits(context.CanTranscode, context.MaxStreamingBitrate, (await ffmpeg.GetCurrentAsync(cancellationToken)).IsAvailable);
-        var decision = PlaybackDecisionService.Decide(source, client, limits, audioStreamIndex, subtitleStreamIndex);
-        LogDecision(logger, chosen.Id, context.UserId, decision.Method, string.Join(", ", decision.Reasons));
-        return new PlaybackStart(chosen.Id, decision);
+        var decision = PlaybackDecisionService.Decide(source, client, limits, options.AudioStreamIndex, options.SubtitleStreamIndex);
+        LogDecision(logger, file.Id, context.UserId, decision.Method, string.Join(", ", decision.Reasons));
+        if (decision is not { Method: PlaybackMethod.DirectStream, VideoStreamIndex: { } videoIndex })
+        {
+            return new PlaybackStart(file.Id, decision);
+        }
+
+        string fullPath;
+        try
+        {
+            fullPath = chosen.Folder.ResolveFullPath(file.RelativePath);
+        }
+        catch (DomainException)
+        {
+            return null;
+        }
+
+        var start = file.DurationTicks is { } ticks ? TimeSpan.FromTicks(Math.Clamp(options.Start.Ticks, 0, ticks)) : TimeSpan.Zero;
+        var codec = file.Streams.Single(s => s.StreamIndex == videoIndex).Codec;
+        var result = await sessions.StartAsync(
+            new StreamRequest(context.UserId, fullPath, videoIndex, codec, decision.AudioStreamIndex, decision.TranscodeAudio, start, options.ReplacesSessionId),
+            cancellationToken);
+        return new PlaybackStart(file.Id, decision, result.SessionId, start, result.Error);
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Oynatma kararı: dosya {FileId}, kullanıcı {UserId}: {Method} ({Reasons})")]
     private static partial void LogDecision(ILogger logger, Guid fileId, Guid userId, PlaybackMethod method, string reasons);
 }
+
+/// <summary>Oynatıcının seçimleri: ses ve gömülü altyazı akışı, başlangıç konumu, yerini alacağı önceki oturum.</summary>
+public sealed record PlaybackStartOptions(int? AudioStreamIndex = null, int? SubtitleStreamIndex = null, TimeSpan Start = default, Guid? ReplacesSessionId = null);
