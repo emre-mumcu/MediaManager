@@ -258,4 +258,22 @@
   <data name="Users.Deleted" xml:space="preserve">
     <value>The account was deleted.</value>
   </data>
+  <data name="Form.Streaming" xml:space="preserve">
+    <value>Streaming</value>
+  </data>
+  <data name="Form.CanTranscode" xml:space="preserve">
+    <value>Allow transcoding</value>
+  </data>
+  <data name="Form.CanTranscodeHelp" xml:space="preserve">
+    <value>If off, videos the browser can't play aren't re-encoded (only container change and audio conversion).</value>
+  </data>
+  <data name="Form.MaxBitrate" xml:space="preserve">
+    <value>Streaming bitrate limit</value>
+  </data>
+  <data name="Form.MaxBitrateNone" xml:space="preserve">
+    <value>Unlimited</value>
+  </data>
+  <data name="Form.MaxBitrateValue" xml:space="preserve">
+    <value>{0} Mbps</value>
+  </data>
 </root>

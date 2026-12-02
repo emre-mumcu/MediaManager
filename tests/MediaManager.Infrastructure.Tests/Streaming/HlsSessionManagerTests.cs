@@ -64,6 +64,61 @@ public sealed class HlsSessionManagerTests : IDisposable
     }
 
     [Fact]
+    public void Transcode_arguments_scale_burn_in_force_keyframes_and_choose_the_encoder()
+    {
+        using var manager = Manager();
+        var request = Request(@"D:\Filmler\Film.mkv", TimeSpan.Zero) with { VideoCodec = "hevc", Video = new VideoTranscode(720, 4_000) };
+
+        var nvenc = string.Join(' ', manager.Arguments(request, VideoEncoder.Nvenc));
+        Assert.StartsWith("-hide_banner -nostdin -loglevel error -y -hwaccel cuda -i", nvenc, StringComparison.Ordinal);
+        Assert.Contains("-map 0:0 -vf scale=-2:'min(720,ih)',format=yuv420p", nvenc, StringComparison.Ordinal);
+        Assert.Contains("-c:v h264_nvenc -preset p4 -rc vbr -b:v 4000k -maxrate 6000k -bufsize 8000k -profile:v high -force_key_frames expr:gte(t,n_forced*6)", nvenc, StringComparison.Ordinal);
+        Assert.DoesNotContain("hvc1", nvenc, StringComparison.Ordinal);
+
+        var software = string.Join(' ', manager.Arguments(request with { Video = new VideoTranscode(null, 12_000, 3) }, VideoEncoder.Libx264));
+        Assert.DoesNotContain("-hwaccel", software, StringComparison.Ordinal);
+        Assert.Contains("-filter_complex [0:0][0:3]overlay=eof_action=pass,format=yuv420p[v] -map [v]", software, StringComparison.Ordinal);
+        Assert.Contains("-c:v libx264 -preset veryfast -b:v 12000k", software, StringComparison.Ordinal);
+
+        Assert.Equal([VideoEncoder.Copy], manager.Encoders(nvencAvailable: true, transcode: false));
+        Assert.Equal([VideoEncoder.Nvenc, VideoEncoder.Libx264], manager.Encoders(nvencAvailable: true, transcode: true));
+        Assert.Equal([VideoEncoder.Libx264], manager.Encoders(nvencAvailable: false, transcode: true));
+        using var forced = Manager(new StreamingOptions { Encoder = "libx264", MinimumFreeDiskGigabytes = 0 });
+        Assert.Equal([VideoEncoder.Libx264], forced.Encoders(nvencAvailable: true, transcode: true));
+    }
+
+    [Fact]
+    public async Task Hevc_10_bit_is_transcoded_to_h264_hls_with_the_software_encoder()
+    {
+        using var generator = SyntheticMediaGenerator.TryCreate();
+        Assert.SkipWhen(generator is null, FfmpegTestEnvironment.SkipReason);
+        var video = await generator.CreateAsync(SyntheticProfile.MkvHevc10BitWithSubtitle, _directory.Path, "hevc", TimeSpan.FromSeconds(14), Ct);
+        using var manager = Manager(new StreamingOptions { Encoder = "libx264", MinimumFreeDiskGigabytes = 0 });
+
+        var id = (await manager.StartAsync(Request(video, TimeSpan.Zero) with { Video = new VideoTranscode(480, 1_500) }, Ct)).SessionId!.Value;
+
+        var segment = await manager.GetFileAsync(id, Owner, "seg_1.m4s", Ct);
+        Assert.NotNull(segment);
+        var playlist = await File.ReadAllTextAsync(Path.Combine(Path.GetDirectoryName(segment)!, "index.m3u8"), Ct);
+        Assert.Contains("#EXTINF:6.000000,\nseg_0.m4s", playlist.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+        manager.Stop(id, Owner);
+    }
+
+    [Fact]
+    public async Task Transcodes_have_their_own_limit()
+    {
+        Assert.SkipUnless(FfmpegTestEnvironment.IsAvailable, FfmpegTestEnvironment.SkipReason);
+        using var manager = Manager(new StreamingOptions { MaxTranscodes = 1, MinimumFreeDiskGigabytes = 0 });
+        var missing = _directory.Combine("yok.mkv");
+        var transcode = new VideoTranscode(720, 4_000);
+
+        Assert.NotNull((await manager.StartAsync(Request(missing, TimeSpan.Zero) with { Video = transcode }, Ct)).SessionId);
+        Assert.Equal(StreamStartError.Busy,
+            (await manager.StartAsync(Request(missing, TimeSpan.Zero) with { UserId = Guid.CreateVersion7(), Video = transcode }, Ct)).Error);
+        Assert.NotNull((await manager.StartAsync(Request(missing, TimeSpan.Zero) with { UserId = Guid.CreateVersion7() }, Ct)).SessionId);
+    }
+
+    [Fact]
     public async Task Limits_replace_old_sessions_and_reject_when_busy()
     {
         Assert.SkipUnless(FfmpegTestEnvironment.IsAvailable, FfmpegTestEnvironment.SkipReason);

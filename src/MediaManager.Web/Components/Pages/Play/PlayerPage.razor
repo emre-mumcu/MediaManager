@@ -46,14 +46,14 @@
     <aside class="mm-player-panel d-none" id="player-panel" aria-label="@T["Player.Settings"]" data-mm-panel>
         @if (_subtitles.Count > 0)
         {
-            @* Altyazılar (İB 7.3): metin altyazıları WebVTT olarak <track> ile yüklenir; görüntü tabanlılar dönüştürme ister (İB 7.5). *@
+            @* Altyazılar (İB 7.3): metin altyazıları WebVTT olarak <track> ile yüklenir; görüntü tabanlılar videoya gömülür (İB 7.5). *@
             <h2 class="h3">@T["Player.Subtitles"]</h2>
             <div class="mm-player-chapters" role="group" aria-label="@T["Player.Subtitles"]">
                 <button type="button" class="mm-option" data-mm-subtitle="" aria-pressed="false"><span>@T["Player.SubtitlesOff"]</span></button>
                 @foreach (var option in _subtitles)
                 {
                     <button type="button" class="mm-option" data-mm-subtitle="@option.Url" data-mm-subtitle-label="@option.Label"
-                            data-mm-subtitle-preferred="@(option.Preferred ? "true" : null)" disabled="@(option.Url.Length == 0)" aria-pressed="false">
+                            data-mm-subtitle-preferred="@(option.Preferred ? "true" : null)" data-mm-subtitle-burn="@option.BurnIn" aria-pressed="false">
                         <span class="text-truncate">@option.Label</span>
                         @if (option.Note is { } note)
                         {
@@ -83,6 +83,17 @@
                 var text = speed.ToString("0.##", CultureInfo.CurrentCulture) + "×";
                 <button type="button" class="mm-option @(speed == 1 ? "selected" : null)" data-mm-speed="@speed.ToString(CultureInfo.InvariantCulture)"
                         aria-pressed="@(speed == 1 ? "true" : "false")"><span>@text</span></button>
+            }
+        </div>
+        @* Kalite (İB 7.5): sınır seçilirse sunucu gerekirse dönüştürür; "Otomatik" hesabın sınırıyla en iyi yol. *@
+        <h2 class="h3 mt-3">@T["Player.Quality"]</h2>
+        <div role="group" aria-label="@T["Player.Quality"]">
+            <button type="button" class="mm-option selected" data-mm-quality="" aria-pressed="true"><span>@T["Player.QualityAuto"]</span></button>
+            @foreach (var profile in TranscodeProfiles.Choices)
+            {
+                <button type="button" class="mm-option" data-mm-quality="@profile.BitrateKbps.ToString(CultureInfo.InvariantCulture)" aria-pressed="false">
+                    <span>@profile.Key</span><span class="small text-white-50 ms-2">@T["Player.QualityBitrate", (profile.BitrateKbps / 1000.0).ToString("0.#", CultureInfo.CurrentCulture)]</span>
+                </button>
             }
         </div>
         @if (_file.Chapters is { Count: > 0 } chapters)
@@ -122,7 +133,7 @@
             <input type="range" class="form-range mm-volume d-none d-md-block" min="0" max="1" step="0.05" value="1" aria-label="@T["Player.Volume"]" data-mm-volume />
             <span class="mm-time" aria-live="off"><span data-mm-current>0:00</span> / <span data-mm-duration>@DisplayFormat.Duration(_file.Duration ?? TimeSpan.Zero)</span></span>
             <div class="ms-auto d-flex align-items-center gap-1">
-                @if (_subtitles.Any(option => option.Url.Length > 0))
+                @if (_subtitles.Any(option => option.Url.Length > 0 || option.BurnIn is not null))
                 {
                     <button type="button" class="mm-icon-btn" data-mm-action="subtitles" aria-pressed="false" aria-label="@T["Player.SubtitlesToggle"]">
                         <i class="bi bi-badge-cc" aria-hidden="true"></i>
@@ -209,13 +220,14 @@
         var options = file.Streams.Where(s => s.Type == MediaStreamType.Subtitle)
             .Select(s => (Url: s.IsImageSubtitle ? string.Empty : $"api/subs/{file.Id}/embedded/{s.StreamIndex.ToString(CultureInfo.InvariantCulture)}",
                 Label: SubtitleLabel(s.Language, s.Title, s.IsForced, hearingImpaired: false), s.IsForced, s.IsDefault,
-                Note: s.IsImageSubtitle ? T["Player.SubtitleImage"].Value : null))
+                Note: s.IsImageSubtitle ? T["Player.SubtitleImage"].Value : null,
+                BurnIn: s.IsImageSubtitle ? s.StreamIndex.ToString(CultureInfo.InvariantCulture) : null))
             .Concat((file.ExternalSubtitles ?? []).Select(s => (Url: $"api/subs/{file.Id}/external/{s.Id}",
-                Label: SubtitleLabel(s.Language, null, s.IsForced, s.IsHearingImpaired), s.IsForced, s.IsDefault, Note: (string?)T["Player.SubtitleExternal"].Value)))
+                Label: SubtitleLabel(s.Language, null, s.IsForced, s.IsHearingImpaired), s.IsForced, s.IsDefault, Note: (string?)T["Player.SubtitleExternal"].Value, BurnIn: (string?)null)))
             .ToList();
         var text = options.Where(o => o.Url.Length > 0).ToList();
         var preferred = text.FirstOrDefault(o => o.IsForced).Url ?? text.FirstOrDefault(o => o.IsDefault).Url;
-        return options.Select(o => new SubtitleOption(o.Url, o.Label, o.Note, o.Url.Length > 0 && o.Url == preferred)).ToList();
+        return options.Select(o => new SubtitleOption(o.Url, o.Label, o.Note, o.Url.Length > 0 && o.Url == preferred, o.BurnIn)).ToList();
     }
 
     private string SubtitleLabel(string? language, string? title, bool forced, bool hearingImpaired) =>
@@ -227,7 +239,8 @@
             hearingImpaired ? T["Player.SubtitleSdh"].Value : null,
         }.OfType<string>());
 
-    private sealed record SubtitleOption(string Url, string Label, string? Note, bool Preferred);
+    /// <summary>Altyazı seçeneği; görüntü tabanlıda <c>Url</c> boştur ve <c>BurnIn</c> videoya gömülecek akıştır (İB 7.5).</summary>
+    private sealed record SubtitleOption(string Url, string Label, string? Note, bool Preferred, string? BurnIn);
 
     private static string Seconds(TimeSpan time) => time.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture);
 }

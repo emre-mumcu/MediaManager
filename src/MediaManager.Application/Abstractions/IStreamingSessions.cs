@@ -9,9 +9,16 @@ namespace MediaManager.Application.Abstractions;
 /// <param name="TranscodeAudio">Ses AAC'ye çevrilsin mi.</param>
 /// <param name="Start">Akışın başlayacağı konum.</param>
 /// <param name="ReplacesSessionId">Aynı oynatıcının önceki oturumu (sarma veya ses değişimi); kapatılır.</param>
+/// <param name="Video">Video yeniden kodlanacaksa hedef (İB 7.5); <see langword="null"/> ise video kopyalanır (DirectStream).</param>
 public sealed record StreamRequest(
     Guid UserId, string SourcePath, int VideoStreamIndex, string VideoCodec, int? AudioStreamIndex, bool TranscodeAudio, TimeSpan Start,
-    Guid? ReplacesSessionId);
+    Guid? ReplacesSessionId, VideoTranscode? Video = null);
+
+/// <summary>Video dönüştürme hedefi (H.264 8 bit).</summary>
+/// <param name="MaxHeight">En fazla yükseklik; kaynak daha küçükse büyütülmez. <see langword="null"/> kaynağın yüksekliği.</param>
+/// <param name="BitrateKbps">Hedef video bit hızı (kbps).</param>
+/// <param name="BurnInSubtitleIndex">Videoya gömülecek görüntü tabanlı altyazı akışı.</param>
+public sealed record VideoTranscode(int? MaxHeight, int BitrateKbps, int? BurnInSubtitleIndex = null);
 
 /// <summary>Oturum açılamama nedeni; arayüz kullanıcının dilinde gösterir.</summary>
 public enum StreamStartError

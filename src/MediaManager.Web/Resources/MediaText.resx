@@ -769,7 +769,7 @@
     <value>Sıfırla</value>
   </data>
   <data name="Player.SubtitleImage" xml:space="preserve">
-    <value>görüntü · dönüştürme gerekir</value>
+    <value>görüntü · videoya gömülür</value>
   </data>
   <data name="Player.SubtitleExternal" xml:space="preserve">
     <value>harici</value>
@@ -782,5 +782,14 @@
   </data>
   <data name="Player.SubtitleSdh" xml:space="preserve">
     <value>işitme engelliler için</value>
+  </data>
+  <data name="Player.Quality" xml:space="preserve">
+    <value>Kalite</value>
+  </data>
+  <data name="Player.QualityAuto" xml:space="preserve">
+    <value>Otomatik</value>
+  </data>
+  <data name="Player.QualityBitrate" xml:space="preserve">
+    <value>{0} Mbps</value>
   </data>
 </root>

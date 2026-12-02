@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-11-30
 **Güncel faz:** Phase 6 — Media Management
-**Güncel adım:** İB 7.5 (transcoding: libx264 / NVENC)
+**Güncel adım:** İB 7.6 (ses parçası değiştirme)
 
 ---
 
@@ -19,7 +19,7 @@
 | Phase 4 — UI Foundation | ✔ Tamamlandı (2026-11-29); kabul maddeleri 5 (375 px) ve 6 (Lighthouse) kullanıcı kontrolünde |
 | Phase 5 — Identity & Security | ✔ Otomatik kriterler tamamlandı (2026-11-30); kriter 3 ve 9 telefonla kullanıcı testinde |
 | Phase 6 — Media Management | ✔ Tamamlandı (2026-12-01); kişi fotoğrafları ertelendi |
-| Phase 7 — Playback | Devam ediyor: 7.1–7.4 tamamlandı |
+| Phase 7 — Playback | Devam ediyor: 7.1–7.5 tamamlandı |
 | Phase 8 — Photo Gallery | Başlamadı |
 | Phase 9 — Advanced Features | Başlamadı |
 | Phase 10 — Administration | Başlamadı |
@@ -1241,8 +1241,8 @@ Yok.
 | 7.1 | Oynatıcı arayüzü: özel kontroller, klavye, tam ekran, PiP, hız, bölüm işaretleri, gizlenen kontroller | ✔ (49c2570) |
 | 7.2 | İstemci profili + oynatma kararı + gerekçe kaydı | ✔ (4a3ffcb) |
 | 7.3 | Altyazılar (WebVTT, harici, zaman kaydırma) | ✔ (4d66bac) |
-| 7.4 | HLS oturumları, DirectStream, hls.js | ✔ |
-| 7.5 | Transcoding (libx264 / NVENC) | ☐ |
+| 7.4 | HLS oturumları, DirectStream, hls.js | ✔ (ffe97b5) |
+| 7.5 | Transcoding (libx264 / NVENC) | ✔ |
 | 7.6 | Ses parçası değiştirme | ☐ |
 | 7.7 | Otomatik sonraki bölüm, intro/outro atlama | ☐ |
 | 7.8 | Aktif yayınlar, `docs/Transcoding.md` | ☐ |
@@ -1287,9 +1287,19 @@ Yok.
 - **Bilinen sınır / atlanan:** sunucu süreci zorla öldürülünce yetim FFmpeg kalmadığı (Job Object) bu İB'de ayrıca denenmedi (Phase 2'de doğrulanan mekanizma); Transcode kararı hâlâ "dönüştürme gerekir" mesajı gösterir (İB 7.5).
 - **Testler:** oturum yöneticisi (4: gerçek remux ve sahiplik, argümanlar, sınırlar, süpürme ve artıklar), API (DirectStream oturumu), erişim rota listesi (+3).
 - Test sonucu: 1256 test; 1254 başarılı, 2 atlandı; 0 uyarı.
+
+### İB 7.5 notları
+
+- Transcode oturumları: NVENC (CUDA çözme) veya libx264; NVENC başlamazsa libx264'e otomatik geri düşme. Kalite profilleri (Orijinal, 1080p/720p/480p) ve oynatıcıda "Kalite" bölümü; "Otomatik"e dönünce dosya doğrudan oynatılabiliyorsa HLS bırakılır.
+- Eşzamanlı dönüştürme sınırı 2 (`MaxTranscodes`); görüntü tabanlı altyazı (PGS vb.) seçilebilir ve videoya gömülür.
+- Kullanıcı düzenleme ekranı: "Dönüştürmeye izin ver" ve "Akış bit hızı sınırı" (Sınırsız, 20/10/4/1,5 Mbps). Yeni hesap ve davetler varsayılanla açılır (izinli, sınırsız).
+- **Tarayıcı doğrulaması (Edge, RTX 5070 / NVENC):** H.264 MP4 doğrudan (1280×720) → 480p seçilince NVENC ile 854×480, konum korunarak (0:15) → "Otomatik" ile yeniden doğrudan 1280×720 (0:21), oturum kapandı. HEVC 10 bit 1080p + E-AC-3 MKV → NVENC ile 1920×1080, 480p ve geri. Sunucu dönüştürme sürerken zorla kapatıldı → yetim FFmpeg kalmadı (Job Object; 7.4'te açık kalan madde).
+- **Atlanan / bilinen sınır:** görüntü altyazı gömme gerçek dosyayla denenmedi (FFmpeg PGS üretemiyor, TestVideo'da PGS yok; argümanlar testli). NVENC → libx264 geri düşmesi gerçek hatayla denenmedi (encoder sırası testli). HDR → SDR tone mapping oynatmada yok (Architecture: v1 dışı).
+- **Testler:** profil seçimi (16), argümanlar (NVENC/libx264, ölçek, gömme, anahtar kare), gerçek libx264 HEVC 10 bit → H.264 HLS, dönüştürme sınırı, kullanıcı ekranı (1), oynatıcı işaretlemesi.
+- Test sonucu: 1276 test; 1274 başarılı, 2 atlandı; 0 uyarı.
 ## Sıradaki adım
 
-İB 7.5: transcoding (libx264 ve h264_nvenc profilleri, geri düşme, eşzamanlılık sınırı, kullanıcı izni ve bit hızı ayarı, burn-in altyazı).
+İB 7.6: ses parçası değiştirme (akışı yeniden başlatarak), son seçimlerin hatırlanması.
 
 Phase 5 için kullanıcı testleri:
 - Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.

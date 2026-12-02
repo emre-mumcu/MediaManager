@@ -53,6 +53,7 @@ public sealed record CreateUserRequest(
     bool HideUnratedContent,
     Guid? ManagedByUserId);
 
+/// <summary>Hesap güncellemesi; akış ayarları (İB 7.5): dönüştürme izni ve bit hızı sınırı (kbps, <see langword="null"/> sınırsız).</summary>
 public sealed record UpdateUserRequest(
     string DisplayName,
     string Role,
@@ -60,7 +61,9 @@ public sealed record UpdateUserRequest(
     IReadOnlyList<Guid> LibraryIds,
     int? MaxContentRatingAge,
     bool HideUnratedContent,
-    Guid? ManagedByUserId);
+    Guid? ManagedByUserId,
+    bool CanTranscode = true,
+    int? MaxStreamingBitrate = null);
 
 /// <summary>İşlem sonucu. <c>TemporaryPassword</c> yalnızca bir kez gösterilir; hiçbir yerde saklanmaz veya loglanmaz.</summary>
 public sealed record UserOperationResult(IReadOnlyList<AccountError> Errors, Guid? UserId = null, string? TemporaryPassword = null)
@@ -207,7 +210,9 @@ public sealed class UserManagementService(
                 request.IsActive,
                 UserManagementPolicy.IsFamilyMemberRole(request.Role) ? manager : null,
                 restricted ? request.MaxContentRatingAge : null,
-                restricted && request.HideUnratedContent),
+                restricted && request.HideUnratedContent,
+                request.CanTranscode,
+                request.MaxStreamingBitrate is > 0 ? request.MaxStreamingBitrate : null),
             cancellationToken);
         if (errors.Count > 0)
         {

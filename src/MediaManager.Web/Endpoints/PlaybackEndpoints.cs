@@ -17,6 +17,7 @@ namespace MediaManager.Web.Endpoints;
 /// <param name="SubtitleStreamIndex">Seçilen gömülü altyazı.</param>
 /// <param name="StartSeconds">HLS oturumunun başlayacağı konum (kaldığı yer veya sarma).</param>
 /// <param name="ReplacesSessionId">Aynı oynatıcının önceki oturumu; kapatılır.</param>
+/// <param name="MaxBitrateKbps">Seçilen kalitenin bit hızı sınırı (kbps); yoksa otomatik.</param>
 internal sealed record PlaybackStartRequest(
     Guid? FileId,
     IReadOnlyList<string>? Containers,
@@ -26,14 +27,15 @@ internal sealed record PlaybackStartRequest(
     int? AudioStreamIndex,
     int? SubtitleStreamIndex,
     double? StartSeconds = null,
-    Guid? ReplacesSessionId = null);
+    Guid? ReplacesSessionId = null,
+    int? MaxBitrateKbps = null);
 
 /// <summary>Gerekçe: kod ve kullanıcının dilinde metin.</summary>
 internal sealed record PlaybackReasonText(string Code, string Text);
 
 /// <summary>
 /// Karar. DirectPlay'de <c>StreamUrl</c> dosyanın kendisidir; DirectStream'de HLS listesidir ve <c>SessionId</c>, <c>StartSeconds</c>
-/// doludur. Oturum açılamadıysa <c>Error</c> kullanıcının dilinde nedendir. Transcode İB 7.5'te eklenir.
+/// doludur (Transcode da HLS oturumudur, İB 7.5). Oturum açılamadıysa <c>Error</c> kullanıcının dilinde nedendir.
 /// </summary>
 internal sealed record PlaybackStartResponse(
     Guid FileId, string Method, IReadOnlyList<PlaybackReasonText> Reasons, string? StreamUrl, Guid? SessionId = null, double StartSeconds = 0, string? Error = null);
@@ -47,6 +49,9 @@ internal static class PlaybackEndpoints
 {
     /// <summary>Makul olmayan başlangıç konumları (7 günden uzun) yok sayılır.</summary>
     private const double MaximumStartSeconds = 7 * 24 * 3600;
+
+    /// <summary>İstemcinin seçebileceği en yüksek kalite sınırı (kbps); daha büyüğü "otomatik" sayılır.</summary>
+    private const int MaximumQualityKbps = 200_000;
 
     public static IEndpointRouteBuilder MapPlaybackEndpoints(this IEndpointRouteBuilder endpoints)
     {
@@ -62,7 +67,8 @@ internal static class PlaybackEndpoints
     {
         var client = ClientProfile.From(request.Containers, request.Video, request.Audio, request.AdaptiveStreaming);
         var startSeconds = request.StartSeconds is { } seconds && double.IsFinite(seconds) ? Math.Clamp(seconds, 0, MaximumStartSeconds) : 0;
-        var options = new PlaybackStartOptions(request.AudioStreamIndex, request.SubtitleStreamIndex, TimeSpan.FromSeconds(startSeconds), request.ReplacesSessionId);
+        var quality = request.MaxBitrateKbps is > 0 and <= MaximumQualityKbps ? request.MaxBitrateKbps : null;
+        var options = new PlaybackStartOptions(request.AudioStreamIndex, request.SubtitleStreamIndex, TimeSpan.FromSeconds(startSeconds), request.ReplacesSessionId, quality);
         var start = await playback.StartAsync(itemId, request.FileId, client, options, cancellationToken);
         if (start is null)
         {

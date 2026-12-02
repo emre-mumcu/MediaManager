@@ -148,24 +148,34 @@ function bind(player) {
         }
     }
 
+    // Görüntü tabanlı altyazı (İB 7.5) <track> ile gösterilemez; seçilirse sunucu videoya gömer (yeni dönüştürme oturumu).
     function selectSubtitle(choice) {
         const url = choice?.dataset.mmSubtitle ?? '';
-        activeSubtitle = url;
+        const burn = choice?.dataset.mmSubtitleBurn ?? '';
+        activeSubtitle = url || (burn ? `burn:${burn}` : '');
         video.querySelectorAll('track').forEach(track => track.remove());
         subtitleButtons.forEach(option => {
-            const selected = option.dataset.mmSubtitle === url;
+            const selected = choice ? option === choice : option.dataset.mmSubtitle === '' && !option.dataset.mmSubtitleBurn;
             option.classList.toggle('selected', selected);
             option.setAttribute('aria-pressed', selected ? 'true' : 'false');
         });
         subtitleTiming?.classList.toggle('d-none', !url);
         subtitleTiming?.classList.toggle('d-flex', !!url);
-        button('subtitles')?.setAttribute('aria-pressed', url ? 'true' : 'false');
-        button('subtitles')?.classList.toggle('active', !!url);
+        button('subtitles')?.setAttribute('aria-pressed', activeSubtitle ? 'true' : 'false');
+        button('subtitles')?.classList.toggle('active', !!activeSubtitle);
+        if (burn !== burnIn) {
+            burnIn = burn;
+            restartAt(position());
+        }
+
+        if (activeSubtitle) {
+            lastSubtitle = choice;
+        }
+
         if (!url) {
             return;
         }
 
-        lastSubtitle = choice;
         const track = document.createElement('track');
         track.kind = 'subtitles';
         track.label = choice.dataset.mmSubtitleLabel ?? '';
@@ -191,6 +201,12 @@ function bind(player) {
     }
     let blocked = false;
 
+    function hideError() {
+        blocked = false;
+        errorBox.classList.add('d-none');
+        player.classList.remove('mm-failed');
+    }
+
     function showError(text, reasons) {
         errorBox.querySelector('[data-mm-error-text]').textContent = text;
         const list = errorBox.querySelector('[data-mm-reasons]');
@@ -210,6 +226,8 @@ function bind(player) {
     let sessionId = null;
     let sessionLost = false;
     let restarting = false;
+    let quality = '';
+    let burnIn = '';
     const knownDuration = Number.parseFloat(player.dataset.mmTotal ?? '');
 
     const total = () => (Number.isFinite(knownDuration) && knownDuration > 0 ? knownDuration : Number.isFinite(video.duration) ? video.duration : 0);
@@ -309,16 +327,41 @@ function bind(player) {
         restarting = true;
         const wasPlaying = !video.paused;
         try {
-            const result = await decide(player, video, { startSeconds: seconds, replacesSessionId: sessionId });
-            await apply(result, wasPlaying);
+            const result = await decide(player, video, { startSeconds: seconds, replacesSessionId: sessionId, ...choices() });
+            await apply(result, wasPlaying, seconds);
         } finally {
             restarting = false;
         }
     }
 
-    // Sunucu kararını uygular: DirectPlay dosyanın kendisi, DirectStream HLS oturumu, diğerleri hata ve gerekçeler.
-    async function apply(result, play) {
+    // Seçilen kalite (kbps) ve videoya gömülecek altyazı; her kararda sunucuya gider.
+    const choices = () => ({
+        maxBitrateKbps: quality ? Number.parseInt(quality, 10) : null,
+        subtitleStreamIndex: burnIn ? Number.parseInt(burnIn, 10) : null
+    });
+
+    function stopSession() {
+        if (sessionId) {
+            fetch(`api/hls/${sessionId}/stop`, { method: 'POST', headers: { 'X-MM-Request': '1' } }).catch(() => { });
+            sessionId = null;
+        }
+    }
+
+    // Sunucu kararını uygular: DirectPlay dosyanın kendisi, DirectStream ve Transcode HLS oturumu, diğerleri hata ve gerekçeler.
+    // at: oynatıcının o anki konumu (kalite değişiminde HLS'den doğrudan oynatmaya dönerken kaldığı yer).
+    async function apply(result, play, at = 0) {
         if (!result || result.method === 'DirectPlay') {
+            if (hls || (result && !video.getAttribute('src'))) {
+                // HLS'den doğrudan oynatmaya dönüş (ör. kalite "Otomatik"e alındı).
+                hls?.destroy();
+                hls = null;
+                stopSession();
+                setTimeOffset(0);
+                video.src = result.streamUrl;
+                video.addEventListener('loadedmetadata', () => { video.currentTime = at; }, { once: true });
+            }
+
+            hideError();
             if (play) {
                 video.play().catch(() => { });
             }
@@ -326,7 +369,7 @@ function bind(player) {
             return;
         }
 
-        if (result.method !== 'DirectStream' || !result.streamUrl) {
+        if ((result.method !== 'DirectStream' && result.method !== 'Transcode') || !result.streamUrl) {
             blocked = true;
             video.pause();
             video.removeAttribute('src');
@@ -336,6 +379,7 @@ function bind(player) {
             return;
         }
 
+        hideError();
         sessionId = result.sessionId;
         sessionLost = false;
         video.dataset.mmResume = '0';
@@ -469,7 +513,7 @@ function bind(player) {
     });
 
     player.addEventListener('click', event => {
-        const target = event.target.closest('[data-mm-action], [data-mm-speed], [data-mm-seek-to], [data-mm-subtitle], [data-mm-subtitle-shift]');
+        const target = event.target.closest('[data-mm-action], [data-mm-speed], [data-mm-seek-to], [data-mm-subtitle], [data-mm-subtitle-shift], [data-mm-quality]');
         if (!target) {
             if (event.target === video) {
                 togglePlay();
@@ -485,6 +529,18 @@ function bind(player) {
 
         if (target.dataset.mmSubtitleShift !== undefined) {
             setSubtitleOffset(Number.parseFloat(target.dataset.mmSubtitleShift));
+            return;
+        }
+
+        if (target.dataset.mmQuality !== undefined) {
+            // Kalite (İB 7.5): sunucu yeniden karar verir; gerekirse dönüştürme oturumu kaldığı yerden açılır.
+            quality = target.dataset.mmQuality;
+            panel.querySelectorAll('[data-mm-quality]').forEach(option => {
+                const selected = option === target;
+                option.classList.toggle('selected', selected);
+                option.setAttribute('aria-pressed', selected ? 'true' : 'false');
+            });
+            restartAt(position());
             return;
         }
 
@@ -607,7 +663,7 @@ function bind(player) {
 
     // Önce sunucu karar verir (İB 7.2); doğrudan oynatılabiliyorsa oynatıcı "Oynat" ile açıldığı için otomatik başlar
     // (tarayıcı izin vermezse oynat düğmesi bekler). Karar alınamazsa (ağ hatası) doğrudan denenir.
-    decide(player, video, { startSeconds: Number.parseFloat(video.dataset.mmResume || '0') }).then(result => apply(result, true));
+    decide(player, video, { startSeconds: Number.parseFloat(video.dataset.mmResume || '0'), ...choices() }).then(result => apply(result, true));
 }
 
 function bindAll() {

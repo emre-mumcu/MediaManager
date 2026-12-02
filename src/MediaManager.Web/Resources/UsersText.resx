@@ -258,4 +258,22 @@
   <data name="Users.Deleted" xml:space="preserve">
     <value>Hesap silindi.</value>
   </data>
+  <data name="Form.Streaming" xml:space="preserve">
+    <value>Akış</value>
+  </data>
+  <data name="Form.CanTranscode" xml:space="preserve">
+    <value>Dönüştürmeye izin ver</value>
+  </data>
+  <data name="Form.CanTranscodeHelp" xml:space="preserve">
+    <value>Kapalıysa tarayıcının oynatamadığı videolar yeniden kodlanmaz (yalnızca kapsayıcı değişimi ve ses dönüştürme yapılır).</value>
+  </data>
+  <data name="Form.MaxBitrate" xml:space="preserve">
+    <value>Akış bit hızı sınırı</value>
+  </data>
+  <data name="Form.MaxBitrateNone" xml:space="preserve">
+    <value>Sınırsız</value>
+  </data>
+  <data name="Form.MaxBitrateValue" xml:space="preserve">
+    <value>{0} Mbps</value>
+  </data>
 </root>

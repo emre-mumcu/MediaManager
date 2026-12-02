@@ -100,7 +100,9 @@ public sealed class PlaybackApiTests
         var page = await admin.GetStringAsync($"/play/{seed.Mp4Item}", Ct);
         Assert.Contains($"data-mm-subtitle=\"api/subs/{seed.Mp4File}/embedded/2\" data-mm-subtitle-label=\"Türkçe · zorunlu\" data-mm-subtitle-preferred=\"true\"", page, StringComparison.Ordinal);
         Assert.Contains($"data-mm-subtitle=\"api/subs/{seed.Mp4File}/external/{externalId}\" data-mm-subtitle-label=\"İngilizce · işitme engelliler için\"", page, StringComparison.Ordinal);
-        Assert.Contains("görüntü · dönüştürme gerekir", page, StringComparison.Ordinal);
+        Assert.Contains("görüntü · videoya gömülür", page, StringComparison.Ordinal);
+        Assert.Contains("data-mm-subtitle-burn=\"3\"", page, StringComparison.Ordinal);
+        Assert.Contains("data-mm-quality=\"4000\"", page, StringComparison.Ordinal);
         Assert.Contains("data-mm-action=\"subtitles\"", page, StringComparison.Ordinal);
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await admin.GetAsync($"/api/subs/{seed.Mp4File}/embedded/3", Ct)).StatusCode);

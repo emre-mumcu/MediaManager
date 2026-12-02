@@ -769,7 +769,7 @@
     <value>Reset</value>
   </data>
   <data name="Player.SubtitleImage" xml:space="preserve">
-    <value>image · needs conversion</value>
+    <value>image · burned in</value>
   </data>
   <data name="Player.SubtitleExternal" xml:space="preserve">
     <value>external</value>
@@ -782,5 +782,14 @@
   </data>
   <data name="Player.SubtitleSdh" xml:space="preserve">
     <value>SDH</value>
+  </data>
+  <data name="Player.Quality" xml:space="preserve">
+    <value>Quality</value>
+  </data>
+  <data name="Player.QualityAuto" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="Player.QualityBitrate" xml:space="preserve">
+    <value>{0} Mbps</value>
   </data>
 </root>

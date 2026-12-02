@@ -32,16 +32,23 @@ public sealed record UserAccountInfo(
     bool HideUnratedContent,
     DateTime CreatedAt,
     DateTime? LastLoginAt,
-    bool TwoFactorEnabled = false);
+    bool TwoFactorEnabled = false,
+    bool CanTranscode = true,
+    int? MaxStreamingBitrate = null);
 
-/// <summary>Yöneticinin değiştirebildiği hesap alanları.</summary>
+/// <summary>
+/// Yöneticinin değiştirebildiği hesap alanları. <c>CanTranscode</c> ve <c>MaxStreamingBitrate</c> (kbps; <see langword="null"/> sınırsız)
+/// akış ayarlarıdır (İB 7.5).
+/// </summary>
 public sealed record UserAccountUpdate(
     string DisplayName,
     string Role,
     bool IsActive,
     Guid? ManagedByUserId,
     int? MaxContentRatingAge,
-    bool HideUnratedContent);
+    bool HideUnratedContent,
+    bool CanTranscode = true,
+    int? MaxStreamingBitrate = null);
 
 /// <summary>Hesap oluşturma hatası; arayüz kendi dilinde gösterir (ADR-0031).</summary>
 public enum AccountError

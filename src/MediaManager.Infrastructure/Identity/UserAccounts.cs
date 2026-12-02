@@ -142,6 +142,8 @@ internal sealed class UserAccounts(
         user.ManagedByUserId = update.ManagedByUserId;
         user.MaxContentRatingAge = update.MaxContentRatingAge;
         user.HideUnratedContent = update.HideUnratedContent;
+        user.CanTranscode = update.CanTranscode;
+        user.MaxStreamingBitrate = update.MaxStreamingBitrate;
         var updated = await users.UpdateAsync(user);
         if (!updated.Succeeded)
         {
@@ -228,7 +230,9 @@ internal sealed class UserAccounts(
             user.HideUnratedContent,
             user.CreatedAt,
             user.LastLoginAt,
-            user.TwoFactorEnabled);
+            user.TwoFactorEnabled,
+            user.CanTranscode,
+            user.MaxStreamingBitrate);
 
     private List<AccountError> Map(IEnumerable<IdentityError> identityErrors)
     {

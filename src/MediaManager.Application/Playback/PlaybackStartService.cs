@@ -16,8 +16,8 @@ public sealed record PlaybackStart(Guid FileId, PlaybackDecision Decision, Guid?
 
 /// <summary>
 /// <c>POST /api/playback/{itemId}/start</c> arkasındaki iş (Architecture §6.7, İB 7.2–7.4): dosyayı kullanıcının görebildiği
-/// öğelerden seçer, kararı <see cref="PlaybackDecisionService"/> ile verir ve gerekçeleriyle loglar. DirectStream'de HLS oturumu açar
-/// (<see cref="IStreamingSessions"/>); Transcode İB 7.5'te eklenir.
+/// öğelerden seçer, kararı <see cref="PlaybackDecisionService"/> ile verir ve gerekçeleriyle loglar. DirectStream ve Transcode'da HLS oturumu açar
+/// (<see cref="IStreamingSessions"/>); Transcode hedefi <see cref="TranscodeProfiles"/> ile seçilir (İB 7.5).
 /// </summary>
 public sealed partial class PlaybackStartService(
     IMediaDbContext db, MediaAccess access, IFfmpegConfiguration ffmpeg, IStreamingSessions sessions, ILogger<PlaybackStartService> logger)
@@ -48,10 +48,11 @@ public sealed partial class PlaybackStartService(
 
         var file = chosen.File;
         var source = new PlaybackSource(file.Container, Path.GetExtension(file.RelativePath), file.Bitrate, file.Streams, file.ProbedAt is not null && file.ProbeError is null);
-        var limits = new PlaybackLimits(context.CanTranscode, context.MaxStreamingBitrate, (await ffmpeg.GetCurrentAsync(cancellationToken)).IsAvailable);
+        var limitKbps = TranscodeProfiles.EffectiveLimit(context.MaxStreamingBitrate, options.MaxBitrateKbps);
+        var limits = new PlaybackLimits(context.CanTranscode, limitKbps, (await ffmpeg.GetCurrentAsync(cancellationToken)).IsAvailable);
         var decision = PlaybackDecisionService.Decide(source, client, limits, options.AudioStreamIndex, options.SubtitleStreamIndex);
         LogDecision(logger, file.Id, context.UserId, decision.Method, string.Join(", ", decision.Reasons));
-        if (decision is not { Method: PlaybackMethod.DirectStream, VideoStreamIndex: { } videoIndex })
+        if (decision is not { Method: PlaybackMethod.DirectStream or PlaybackMethod.Transcode, VideoStreamIndex: { } videoIndex })
         {
             return new PlaybackStart(file.Id, decision);
         }
@@ -68,8 +69,10 @@ public sealed partial class PlaybackStartService(
 
         var start = file.DurationTicks is { } ticks ? TimeSpan.FromTicks(Math.Clamp(options.Start.Ticks, 0, ticks)) : TimeSpan.Zero;
         var codec = file.Streams.Single(s => s.StreamIndex == videoIndex).Codec;
+        var burnIn = file.Streams.FirstOrDefault(s => s.StreamIndex == options.SubtitleStreamIndex && s.Type == MediaStreamType.Subtitle && s.IsImageSubtitle)?.StreamIndex;
+        var video = decision.Method == PlaybackMethod.Transcode ? TranscodeProfiles.Choose(file.Bitrate, limitKbps, burnIn) : null;
         var result = await sessions.StartAsync(
-            new StreamRequest(context.UserId, fullPath, videoIndex, codec, decision.AudioStreamIndex, decision.TranscodeAudio, start, options.ReplacesSessionId),
+            new StreamRequest(context.UserId, fullPath, videoIndex, codec, decision.AudioStreamIndex, decision.TranscodeAudio, start, options.ReplacesSessionId, video),
             cancellationToken);
         return new PlaybackStart(file.Id, decision, result.SessionId, start, result.Error);
     }
@@ -78,5 +81,9 @@ public sealed partial class PlaybackStartService(
     private static partial void LogDecision(ILogger logger, Guid fileId, Guid userId, PlaybackMethod method, string reasons);
 }
 
-/// <summary>Oynatıcının seçimleri: ses ve gömülü altyazı akışı, başlangıç konumu, yerini alacağı önceki oturum.</summary>
-public sealed record PlaybackStartOptions(int? AudioStreamIndex = null, int? SubtitleStreamIndex = null, TimeSpan Start = default, Guid? ReplacesSessionId = null);
+/// <summary>
+/// Oynatıcının seçimleri: ses ve gömülü altyazı akışı, başlangıç konumu, yerini alacağı önceki oturum ve seçilen kalitenin bit hızı
+/// sınırı (kbps; <see langword="null"/> otomatik).
+/// </summary>
+public sealed record PlaybackStartOptions(
+    int? AudioStreamIndex = null, int? SubtitleStreamIndex = null, TimeSpan Start = default, Guid? ReplacesSessionId = null, int? MaxBitrateKbps = null);

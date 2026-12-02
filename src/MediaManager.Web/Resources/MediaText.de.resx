@@ -769,7 +769,7 @@
     <value>Zurücksetzen</value>
   </data>
   <data name="Player.SubtitleImage" xml:space="preserve">
-    <value>Bild · Umwandlung nötig</value>
+    <value>Bild · wird eingebrannt</value>
   </data>
   <data name="Player.SubtitleExternal" xml:space="preserve">
     <value>extern</value>
@@ -782,5 +782,14 @@
   </data>
   <data name="Player.SubtitleSdh" xml:space="preserve">
     <value>für Hörgeschädigte</value>
+  </data>
+  <data name="Player.Quality" xml:space="preserve">
+    <value>Qualität</value>
+  </data>
+  <data name="Player.QualityAuto" xml:space="preserve">
+    <value>Automatisch</value>
+  </data>
+  <data name="Player.QualityBitrate" xml:space="preserve">
+    <value>{0} Mbit/s</value>
   </data>
 </root>

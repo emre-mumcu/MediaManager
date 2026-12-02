@@ -23,6 +23,12 @@ public sealed class StreamingOptions
     /// <summary>Sunucudaki en fazla eşzamanlı oturum.</summary>
     public int MaxSessions { get; set; } = 6;
 
+    /// <summary>Sunucudaki en fazla eşzamanlı video dönüştürme (P0 §15: 2).</summary>
+    public int MaxTranscodes { get; set; } = 2;
+
+    /// <summary>Video encoder'ı: <c>auto</c> (NVENC varsa NVENC, yoksa libx264), <c>nvenc</c> veya <c>libx264</c>.</summary>
+    public string Encoder { get; set; } = "auto";
+
     /// <summary>Kullanıcı başına en fazla oturum; aşılırsa en eskisi kapatılır.</summary>
     public int MaxSessionsPerUser { get; set; } = 2;
 
@@ -80,7 +86,8 @@ internal sealed partial class HlsSessionManager(
                 Close(old, "kullanıcı oturum sınırı");
             }
 
-            if (_sessions.Count >= Options.MaxSessions)
+            if (_sessions.Count >= Options.MaxSessions
+                || (request.Video is not null && _sessions.Values.Count(s => s.Transcoding) >= Options.MaxTranscodes))
             {
                 return StreamStartResult.Failed(StreamStartError.Busy);
             }
@@ -93,12 +100,13 @@ internal sealed partial class HlsSessionManager(
             var id = Guid.CreateVersion7();
             var directory = Path.Combine(paths.Transcoding, id.ToString("N"));
             Directory.CreateDirectory(directory);
-            session = new Session(id, request.UserId, directory, timeProvider.GetUtcNow(), new CancellationTokenSource());
+            session = new Session(id, request.UserId, directory, timeProvider.GetUtcNow(), new CancellationTokenSource()) { Transcoding = request.Video is not null };
             _sessions[id] = session;
         }
 
-        session.Process = RunAsync(session, status.Paths!.Ffmpeg, Arguments(request));
-        LogStarted(logger, session.Id, request.UserId, request.Start, request.TranscodeAudio);
+        var encoders = Encoders(status.NvencAvailable, request.Video is not null);
+        session.Process = RunAsync(session, status.Paths!.Ffmpeg, encoders.Select(encoder => Arguments(request, encoder)).ToList());
+        LogStarted(logger, session.Id, request.UserId, request.Start, request.TranscodeAudio, request.Video is null ? "copy" : encoders[0].ToString());
         return StreamStartResult.Started(session.Id);
     }
 
@@ -183,24 +191,74 @@ internal sealed partial class HlsSessionManager(
     /// fMP4 HLS (EVENT listesi, segmentler <c>seg_N.m4s</c>). Çıktı adları görelidir; süreç oturum dizininde çalışır (FFmpeg
     /// <c>init.mp4</c> dosyasını çalışma dizinine yazar).
     /// </summary>
-    internal string[] Arguments(StreamRequest request)
+    /// <summary>Denenecek encoder'lar sırayla: NVENC başlamazsa libx264 (otomatik geri düşme, Roadmap 7.5).</summary>
+    internal IReadOnlyList<VideoEncoder> Encoders(bool nvencAvailable, bool transcode)
+    {
+        if (!transcode)
+        {
+            return [VideoEncoder.Copy];
+        }
+
+        return Options.Encoder.ToUpperInvariant() switch
+        {
+            "LIBX264" => [VideoEncoder.Libx264],
+            "NVENC" => [VideoEncoder.Nvenc, VideoEncoder.Libx264],
+            _ => nvencAvailable ? [VideoEncoder.Nvenc, VideoEncoder.Libx264] : [VideoEncoder.Libx264],
+        };
+    }
+
+    internal string[] Arguments(StreamRequest request, VideoEncoder encoder = VideoEncoder.Copy)
     {
         var arguments = new List<string> { "-hide_banner", "-nostdin", "-loglevel", "error", "-y" };
+        if (encoder == VideoEncoder.Nvenc)
+        {
+            // Çözme de GPU'da; kareler filtreler için sistem belleğine iner. Desteklenmeyen codec'te FFmpeg yazılıma döner.
+            arguments.AddRange(["-hwaccel", "cuda"]);
+        }
+
         if (request.Start > TimeSpan.Zero)
         {
             arguments.AddRange(["-ss", request.Start.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture)]);
         }
 
-        arguments.AddRange(["-i", request.SourcePath, "-map", $"0:{request.VideoStreamIndex.ToString(CultureInfo.InvariantCulture)}"]);
+        arguments.AddRange(["-i", request.SourcePath]);
+        var video = request.VideoStreamIndex.ToString(CultureInfo.InvariantCulture);
+        if (request.Video is { } target && encoder != VideoEncoder.Copy)
+        {
+            var scale = target.MaxHeight is { } height
+                ? $"scale=-2:'min({height.ToString(CultureInfo.InvariantCulture)},ih)',"
+                : string.Empty;
+            var chain = $"{scale}format=yuv420p";
+            if (target.BurnInSubtitleIndex is { } subtitle)
+            {
+                arguments.AddRange(["-filter_complex", $"[0:{video}][0:{subtitle.ToString(CultureInfo.InvariantCulture)}]overlay=eof_action=pass,{chain}[v]", "-map", "[v]"]);
+            }
+            else
+            {
+                arguments.AddRange(["-map", $"0:{video}", "-vf", chain]);
+            }
+        }
+        else
+        {
+            arguments.AddRange(["-map", $"0:{video}"]);
+        }
+
         if (request.AudioStreamIndex is { } audio)
         {
             arguments.AddRange(["-map", $"0:{audio.ToString(CultureInfo.InvariantCulture)}"]);
         }
 
-        arguments.AddRange(["-c:v", "copy"]);
-        if (string.Equals(request.VideoCodec, "hevc", StringComparison.Ordinal))
+        if (request.Video is { } goal && encoder != VideoEncoder.Copy)
         {
-            arguments.AddRange(["-tag:v", "hvc1"]);
+            arguments.AddRange(VideoEncoding(encoder, goal.BitrateKbps));
+        }
+        else
+        {
+            arguments.AddRange(["-c:v", "copy"]);
+            if (string.Equals(request.VideoCodec, "hevc", StringComparison.Ordinal))
+            {
+                arguments.AddRange(["-tag:v", "hvc1"]);
+            }
         }
 
         if (request.AudioStreamIndex is not null)
@@ -223,14 +281,41 @@ internal sealed partial class HlsSessionManager(
         return [.. arguments];
     }
 
-    private async Task RunAsync(Session session, string ffmpeg, string[] arguments)
+    /// <summary>
+    /// H.264 8 bit, sabit bit hızı hedefli VBR; segment sınırları için her <see cref="StreamingOptions.SegmentSeconds"/> saniyede anahtar kare.
+    /// </summary>
+    private string[] VideoEncoding(VideoEncoder encoder, int bitrateKbps)
+    {
+        var rate = bitrateKbps.ToString(CultureInfo.InvariantCulture) + "k";
+        var max = (bitrateKbps * 3 / 2).ToString(CultureInfo.InvariantCulture) + "k";
+        var buffer = (bitrateKbps * 2).ToString(CultureInfo.InvariantCulture) + "k";
+        var keyframes = $"expr:gte(t,n_forced*{Options.SegmentSeconds.ToString(CultureInfo.InvariantCulture)})";
+        string[] codec = encoder == VideoEncoder.Nvenc
+            ? ["-c:v", "h264_nvenc", "-preset", "p4", "-rc", "vbr"]
+            : ["-c:v", "libx264", "-preset", "veryfast"];
+        return [.. codec, "-b:v", rate, "-maxrate", max, "-bufsize", buffer, "-profile:v", "high", "-force_key_frames", keyframes];
+    }
+
+    /// <summary>Encoder'ları sırayla dener: bir encoder ilk segmentten önce hatayla biterse sonraki denenir (NVENC → libx264).</summary>
+    private async Task RunAsync(Session session, string ffmpeg, IReadOnlyList<string[]> attempts)
     {
         try
         {
-            var result = await runner.RunAsync(ffmpeg, arguments, MaxProcessLifetime, session.Cancellation.Token, session.Directory);
-            if (!result.Succeeded)
+            for (var i = 0; i < attempts.Count; i++)
             {
+                var result = await runner.RunAsync(ffmpeg, attempts[i], MaxProcessLifetime, session.Cancellation.Token, session.Directory);
+                if (result.Succeeded)
+                {
+                    return;
+                }
+
                 LogFailed(logger, session.Id, result.ExitCode, result.StandardError);
+                if (i == attempts.Count - 1 || File.Exists(Path.Combine(session.Directory, "init.mp4")))
+                {
+                    return;
+                }
+
+                LogFallback(logger, session.Id);
             }
         }
         catch (OperationCanceledException)
@@ -299,8 +384,11 @@ internal sealed partial class HlsSessionManager(
     [GeneratedRegex(@"^(index\.m3u8|init\.mp4|seg_\d{1,6}\.m4s)$", RegexOptions.CultureInvariant)]
     private static partial Regex SessionFileName();
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "HLS oturumu açıldı: {SessionId}, kullanıcı {UserId}, başlangıç {Start}, ses dönüştürme {TranscodeAudio}")]
-    private static partial void LogStarted(ILogger logger, Guid sessionId, Guid userId, TimeSpan start, bool transcodeAudio);
+    [LoggerMessage(Level = LogLevel.Information, Message = "HLS oturumu açıldı: {SessionId}, kullanıcı {UserId}, başlangıç {Start}, ses dönüştürme {TranscodeAudio}, video {Video}")]
+    private static partial void LogStarted(ILogger logger, Guid sessionId, Guid userId, TimeSpan start, bool transcodeAudio, string video);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "HLS oturumu {SessionId}: NVENC başlamadı, libx264 ile yeniden deneniyor")]
+    private static partial void LogFallback(ILogger logger, Guid sessionId);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "HLS oturumu kapandı: {SessionId} ({Reason})")]
     private static partial void LogClosed(ILogger logger, Guid sessionId, string reason);
@@ -324,8 +412,19 @@ internal sealed partial class HlsSessionManager(
 
         public Task? Process { get; set; }
 
+        /// <summary>Video yeniden kodlanıyor mu (dönüştürme sınırı).</summary>
+        public bool Transcoding { get; init; }
+
         public DateTimeOffset LastActivity => new(Interlocked.Read(ref _lastActivityTicks), TimeSpan.Zero);
 
         public void Touch(DateTimeOffset now) => Interlocked.Exchange(ref _lastActivityTicks, now.UtcTicks);
     }
+}
+
+/// <summary>Video encoder'ı: kopyalama (DirectStream), NVENC (ADR-0006) veya libx264.</summary>
+internal enum VideoEncoder
+{
+    Copy,
+    Nvenc,
+    Libx264,
 }

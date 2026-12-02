@@ -190,6 +190,27 @@ public sealed partial class UserManagementTests
     }
 
     [Fact]
+    public async Task Streaming_permission_and_bitrate_limit_are_saved()
+    {
+        using var factory = new MediaManagerWebFactory();
+        var user = await factory.CreateUserAsync("ali", AppRoles.User);
+        using var admin = ClientFor(factory, null);
+        var page = await admin.GetStringAsync($"/admin/users/{user}", Ct);
+        Assert.Contains("name=\"Form.CanTranscode\" value=\"true\" checked", page, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"4000\">4 Mbps</option>", page, StringComparison.Ordinal);
+
+        // Kutu işaretsizse form alanı gönderilmez: dönüştürme kapanır.
+        var fields = EditFields("Ali", AppRoles.User, active: true, []);
+        fields["Form.MaxBitrate"] = "4000";
+        using var saved = await HtmlForms.SubmitAsync(admin, $"/admin/users/{user}", "update-user", fields, Ct);
+
+        Assert.Contains("Değişiklikler kaydedildi.", await saved.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+        await using var scope = factory.Services.CreateAsyncScope();
+        var account = (await scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>().FindByIdAsync(user.ToString()))!;
+        Assert.Equal((false, (int?)4000), (account.CanTranscode, account.MaxStreamingBitrate));
+    }
+
+    [Fact]
     public async Task Deactivating_a_user_ends_their_sessions_and_blocks_sign_in()
     {
         using var factory = new MediaManagerWebFactory().WithRealAuthentication();

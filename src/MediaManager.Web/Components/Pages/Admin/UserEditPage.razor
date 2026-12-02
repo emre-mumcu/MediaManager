@@ -1,6 +1,7 @@
 @page "/admin/users/{Id:guid}"
 @attribute [Authorize(Policy = AuthenticationSetup.ManageUsersPolicy)]
 @using MediaManager.Application.Abstractions
+@using MediaManager.Application.Playback
 @using MediaManager.Application.Users
 @using MediaManager.Web.Security
 @inject UserManagementService Users
@@ -67,6 +68,28 @@
                     </div>
                 </div>
                 <UserAccessFields Options="_editor.Options" Model="Form" IdPrefix="edit" />
+                @* Akış ayarları (İB 7.5): dönüştürme izni ve bit hızı sınırı; yalnızca hesap düzenlemede (yeni hesap varsayılanla açılır). *@
+                <fieldset class="row g-3 mt-2">
+                    <legend class="h6 mb-0">@T["Form.Streaming"]</legend>
+                    <div class="col-md-6">
+                        <div class="form-check">
+                            <input id="edit-transcode" class="form-check-input" type="checkbox" name="Form.CanTranscode" value="true"
+                                   checked="@Form.CanTranscode" aria-describedby="edit-transcode-help" />
+                            <label class="form-check-label" for="edit-transcode">@T["Form.CanTranscode"]</label>
+                            <div id="edit-transcode-help" class="form-text">@T["Form.CanTranscodeHelp"]</div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="edit-bitrate">@T["Form.MaxBitrate"]</label>
+                        <select id="edit-bitrate" class="form-select" name="Form.MaxBitrate">
+                            <option value="" selected="@(Form.MaxBitrate is null)">@T["Form.MaxBitrateNone"]</option>
+                            @foreach (var kbps in BitrateChoices(Form.MaxBitrate))
+                            {
+                                <option value="@kbps" selected="@(kbps == Form.MaxBitrate)">@T["Form.MaxBitrateValue", (kbps / 1000.0).ToString("0.#", CultureInfo.CurrentCulture)]</option>
+                            }
+                        </select>
+                    </div>
+                </fieldset>
                 <button type="submit" class="btn btn-mm rounded-pill px-4 mt-4">@T["Edit.Save"]</button>
             </div>
         </EditForm>
@@ -169,6 +192,8 @@
             ManagedBy = user.ManagedByUserId,
             MaxAge = user.MaxContentRatingAge,
             HideUnrated = user.HideUnratedContent,
+            CanTranscode = user.CanTranscode,
+            MaxBitrate = user.MaxStreamingBitrate,
             Libraries = _editor.LibraryIds.Select(id => new LibraryChoice { Id = id, Selected = true }).ToList(),
         };
     }
@@ -184,7 +209,9 @@
                 Form.SelectedLibraryIds,
                 Form.MaxAge,
                 Form.HideUnrated,
-                Form.ManagedBy),
+                Form.ManagedBy,
+                Form.CanTranscode,
+                Form.MaxBitrate),
             Ip,
             CancellationToken.None);
         _errors = result.Errors;
@@ -237,10 +264,21 @@
 
     private string? Ip => HttpContext?.Connection.RemoteIpAddress?.ToString();
 
+    /// <summary>Bit hızı sınırı seçenekleri (kbps): oynatıcının kalite profilleri ve 20 Mbps; elle ayarlanmış farklı değer de listelenir.</summary>
+    private static IEnumerable<int> BitrateChoices(int? current) =>
+        new[] { 20_000 }.Concat(TranscodeProfiles.Choices.Select(profile => profile.BitrateKbps))
+            .Concat(current is { } value ? [value] : [])
+            .Distinct()
+            .OrderDescending();
+
     private sealed class EditUserForm : UserAccessForm
     {
         public string? DisplayName { get; set; }
 
         public bool IsActive { get; set; }
+
+        public bool CanTranscode { get; set; } = true;
+
+        public int? MaxBitrate { get; set; }
     }
 }
