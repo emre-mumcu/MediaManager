@@ -1627,7 +1627,7 @@ Phase 5 için kullanıcı testleri:
 |---|---|
 | Kurulum denetim listesi (hizmet, güvenlik duvarı, ACL, yeniden başlatma, USB, geri yükleme sonrası yeniden başlama, update geri dönüşü, kaldırma) | Installation.md |
 | ✔ FFmpeg kurulumu ve FFmpeg'li test çalıştırması (2026-12-06): `D:\ffmpeg` (9.0.2, kullanıcı PATH'i). 1408 test: 1405 başarılı, 0 başarısız, 3 atlandı (iki isteğe bağlı ölçek testi, TestVideo). TestVideo testi `MM_RUN_TESTVIDEO=1` ile ayrıca geçti | — |
-| ◐ Elle performans metrikleri: dönüştürme başlatma 0,84 sn, sarma 1,04 sn, 2×4K 3,3×, değişmemiş yeniden tarama 10,6 sn ✔ (2026-12-06). Kalan: Direct Play (tarayıcı) ve bellek hedefinin yorumu (FFmpeg dahil 2×4K ≈ 1,85 GB) | Performance.md |
+| ◐ Elle performans metrikleri: dönüştürme başlatma 1,03 sn, sarma 1,04 sn, 2×4K 3,3×, bellek ~1,45 GB (FFmpeg dahil, `-threads 4` ile), değişmemiş yeniden tarama 10,6 sn ✔ (2026-12-06). Kalan: Direct Play (tarayıcı) | Performance.md |
 | Tarama/oynatma/dönüştürme sırasında dış bağlantı izleme | Security-Audit.md |
 | Erişilebilirlik elle kontrolleri ve Lighthouse | Accessibility.md |
 | Tarayıcı kontrolleri: galeri görüntüleyici, bildirim zili, işler ekranı, yönetim ekranları; telefonla 2FA (Phase 5 kriter 3, 9) | — |

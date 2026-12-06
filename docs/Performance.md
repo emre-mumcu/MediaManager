@@ -54,18 +54,13 @@ dotnet test tests/MediaManager.Web.Tests --filter-class "*RescanPerformanceTests
 
 | Metrik | Hedef | Ölçülen | Not |
 |---|---|---|---|
-| Transcode başlatma (HEVC 10-bit 1080p → H.264, NVENC) | < 5 sn | 0,84 sn (en kötü, 5 deneme) | İstekten ilk 6 sn'lik segmentin hazır olmasına kadar. Tarayıcının ilk kareyi çizmesi buna birkaç yüz ms ekler |
+| Transcode başlatma (HEVC 10-bit 1080p → H.264, NVENC) | < 5 sn | 1,03 sn (en kötü, 5 deneme; ortanca 0,83) | İstekten ilk 6 sn'lik segmentin hazır olmasına kadar. Tarayıcının ilk kareyi çizmesi buna birkaç yüz ms ekler |
 | Transcode içinde sarma | < 4 sn | 1,04 sn (en kötü, 5 konum) | Oynatıcının yaptığı gibi oturum yeni konumla değiştirilir |
 | 2 eşzamanlı 4K→1080p NVENC | ≥ 2× | 3,3× ve 3,3× | 20 sn pencerede üretilen medya süresi / gerçek süre. Tek oturumda 4,8× |
-| Bellek, 2 dönüştürme | < 1,5 GB | Uygulama ~250 MB + FFmpeg 2 × ~800 MB | Aşağıdaki nota bakın |
+| Bellek, 2 dönüştürme | < 1,5 GB | ~1,45 GB: uygulama ~250 MB + FFmpeg 2 süreç toplam 1.193 MB | FFmpeg dahil; aşağıdaki nota bakın |
 | Değişmemiş yeniden tarama (hedef ölçek) | < 3 dk | 10,6 sn | 160.000 dosya: 10.000 film, 50.000 bölüm, 100.000 fotoğraf (dizi ve sezon klasörleriyle ~165.000 öğe); 0 değişiklik algılandı |
 
-**Bellek notu.** Uygulama süreci veritabanı yükü altında 251 MB kullandı. 4K→1080p dönüştüren her FFmpeg süreci ayrıca ~800 MB tuttu; bunun büyük kısmı CUDA bağlamı ve GPU'dan inen 4K karelerdir. Hedef yalnızca uygulama süreci için yorumlanırsa karşılanır. FFmpeg dahil edilirse iki 4K dönüştürmede yaklaşık 1,85 GB olur. Aynı hızda belleği azaltan iki seçenek denendi (tek süreç):
-
-- `-threads 4 -filter_threads 4`: 798 → 602 MB.
-- Ölçeklemenin GPU'da yapılması (`scale_cuda`): 654 MB.
-
-Bu değişiklikler uygulanmadı; karar sürüm sahibindedir.
+**Bellek notu.** 4K→1080p dönüştüren her FFmpeg süreci başta ~800 MB tutuyordu (iki dönüştürmede toplam 1.600 MB). Bunun büyük kısmı CUDA bağlamı ve GPU'dan inen 4K karelerdir. FFmpeg varsayılan olarak her işlemci çekirdeği için tamponlu iş parçacığı açar. Kullanıcı kararıyla (Seçenek 2, 2026-12-06) dönüştürmede çözücü ve filtre iş parçacıkları 4 ile sınırlandı (`-threads 4 -filter_threads 4`, `HlsSessionManager.TranscodeThreads`). Sonuç: iki dönüştürmede FFmpeg toplamı 1.193 MB; başlatma, sarma ve hız değişmedi. Böylece bellek hedefi FFmpeg dahil karşılanır. Ölçeklemeyi GPU'ya taşımak (`scale_cuda`, tek süreçte 654 MB) daha az kazanç ve daha fazla risk getirdiği için uygulanmadı. GPU'suz makinedeki yazılım kodlama yolu (libx264) bu sınırla ölçülmedi; kodlayıcının kendi iş parçacıkları sınırlanmadığı için etkinin küçük olması beklenir.
 
 ## Elle ölçülecek metrik
 

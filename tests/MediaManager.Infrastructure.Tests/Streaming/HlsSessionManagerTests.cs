@@ -70,7 +70,7 @@ public sealed class HlsSessionManagerTests : IDisposable
         var request = Request(@"D:\Filmler\Film.mkv", TimeSpan.Zero) with { VideoCodec = "hevc", Video = new VideoTranscode(720, 4_000) };
 
         var nvenc = string.Join(' ', manager.Arguments(request, VideoEncoder.Nvenc));
-        Assert.StartsWith("-hide_banner -nostdin -loglevel error -y -hwaccel cuda -protocol_whitelist file -i", nvenc, StringComparison.Ordinal);
+        Assert.StartsWith("-hide_banner -nostdin -loglevel error -y -hwaccel cuda -threads 4 -filter_threads 4 -protocol_whitelist file -i", nvenc, StringComparison.Ordinal);
         Assert.Contains("-map 0:0 -vf scale=-2:'min(720,ih)',format=yuv420p", nvenc, StringComparison.Ordinal);
         Assert.Contains("-c:v h264_nvenc -preset p4 -rc vbr -b:v 4000k -maxrate 6000k -bufsize 8000k -profile:v high -force_key_frames expr:gte(t,n_forced*6)", nvenc, StringComparison.Ordinal);
         Assert.DoesNotContain("hvc1", nvenc, StringComparison.Ordinal);

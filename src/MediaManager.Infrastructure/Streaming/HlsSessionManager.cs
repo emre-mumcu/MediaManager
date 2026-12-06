@@ -59,6 +59,12 @@ internal sealed partial class HlsSessionManager(
 
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(200);
 
+    /// <summary>
+    /// Dönüştürmede çözücü ve filtre iş parçacığı sınırı. FFmpeg varsayılan olarak her çekirdek için tamponlu iş parçacığı açar; 4K kaynakta
+    /// süreç başına ~800 MB tutuyordu. 4 ile ~600 MB, hız değişmeden (Performance.md, bellek notu).
+    /// </summary>
+    internal const int TranscodeThreads = 4;
+
     private readonly ConcurrentDictionary<Guid, Session> _sessions = new();
     private readonly Lock _startLock = new();
 
@@ -219,6 +225,12 @@ internal sealed partial class HlsSessionManager(
         if (request.Start > TimeSpan.Zero)
         {
             arguments.AddRange(["-ss", request.Start.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture)]);
+        }
+
+        if (request.Video is not null && encoder != VideoEncoder.Copy)
+        {
+            var threads = TranscodeThreads.ToString(CultureInfo.InvariantCulture);
+            arguments.AddRange(["-threads", threads, "-filter_threads", threads]);
         }
 
         arguments.AddRange([.. FfmpegInput.LocalOnly, "-i", request.SourcePath]);
