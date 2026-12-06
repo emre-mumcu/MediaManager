@@ -30,6 +30,8 @@ Hedef ölçekte (10.000 film, 50.000 bölüm, 100.000 fotoğraf):
 - Sayfa yanıtları p95 ≤ 141 ms.
 - Arama p95 169 ms.
 - Arama dizininin baştan kurulması 57 sn.
+- Değişmemiş 160.000 dosyanın yeniden taranması 10,6 sn.
+- NVENC ile dönüştürme başlatma 0,84 sn, sarma 1,04 sn; iki eşzamanlı 4K→1080p dönüştürme 3,3× hızda.
 
 Ayrıntılar: [Performance.md](Performance.md).
 
@@ -49,7 +51,7 @@ Ayrıntılar: [Performance.md](Performance.md).
 Bu sürümün otomatik testleri FFmpeg 9.0.2 ile geçmiştir: 1.408 test, 0 başarısız; yalnızca isteğe bağlı ölçek ve kişisel test videosu testleri atlandı (kişisel videolarla test ayrıca geçti). Aşağıdakiler gerçek donanım ve FFmpeg ile elle yapılır:
 
 - [Installation.md](Installation.md) → "Kurulum denetim listesi": hizmet, güvenlik duvarı, ACL, yeniden başlatma, geri yükleme sonrası yeniden başlama, update geri dönüşü.
-- [Performance.md](Performance.md) → "Elle ölçülen metrikler": Direct Play, dönüştürme başlatma ve sarma, NVENC hızı, yük altında bellek, yeniden tarama.
+- [Performance.md](Performance.md) → "Elle ölçülecek metrik": Direct Play başlatma (tarayıcıda). Bellek hedefinin FFmpeg dahil yorumlanıp yorumlanmayacağı kararı.
 - [Security-Audit.md](Security-Audit.md) → tarama, oynatma ve dönüştürme sırasında dış bağlantı izleme.
 - [Accessibility.md](Accessibility.md) → klavye, 320 px, NVDA, Lighthouse.
 - Tarayıcı kontrolleri: galeri görüntüleyici, bildirim zili, işler ekranı canlı güncellemesi, yönetim ekranları.

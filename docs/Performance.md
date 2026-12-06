@@ -39,15 +39,38 @@ Test şunları yapar:
 
 İlk ölçümde arama p95 değeri 228 ms idi. Arama, sonuç kartlarını her içerik türü için ayrı bir sorguyla alıyordu. Her kart sorgusu kapak ve çevrimdışı durumu için ilişkili alt sorgular çalıştırıyordu. Şimdi bütün grupların kartları tek sorguyla alınıyor, ve kişi aramasında ad filtresi erişim denetiminden önce çalışıyor. Sonuç: 228 ms → 169 ms.
 
-## Elle ölçülen metrikler
+## FFmpeg ve dosya sistemi ölçümleri (2026-12-06)
 
-Aşağıdaki metrikler gerçek medya dosyası ve FFmpeg gerektirir. Otomatik testlerde ölçülmezler. Sürüm öncesinde FFmpeg kurulu makinede elle ölçülür ve sonuç bu tabloya yazılır.
+Bu ölçümler FFmpeg 9.0.2 (`D:\ffmpeg`) ve RTX 5070 (NVENC) ile, ayrı iki isteğe bağlı testle yapıldı. İkisi de `MM_SCALE_TESTS=1` ister:
+
+- `tests/MediaManager.Infrastructure.Tests/Performance/TranscodePerformanceTests.cs`: Uygulamanın kendi `HlsSessionManager`'ını ve FFmpeg argümanlarını kullanır. Girdiler sentetiktir: 1080p ve 4K HEVC 10-bit, 5.1 AAC. Bir kez üretilir ve `%TEMP%\mm-perf-media` altında saklanır.
+- `tests/MediaManager.Web.Tests/Performance/RescanPerformanceTests.cs`: Diskte hedef ölçekte bir dosya ağacı kurar (`%TEMP%\mm-perf-tree`). İlk taramadan sonra ikinci, değişmemiş taramayı ölçer.
+
+```powershell
+$env:MM_SCALE_TESTS = "1"; $env:PATH = "D:\ffmpeg;$env:PATH"
+dotnet test tests/MediaManager.Infrastructure.Tests --filter-class "*TranscodePerformanceTests" --output Detailed
+dotnet test tests/MediaManager.Web.Tests --filter-class "*RescanPerformanceTests" --output Detailed
+```
+
+| Metrik | Hedef | Ölçülen | Not |
+|---|---|---|---|
+| Transcode başlatma (HEVC 10-bit 1080p → H.264, NVENC) | < 5 sn | 0,84 sn (en kötü, 5 deneme) | İstekten ilk 6 sn'lik segmentin hazır olmasına kadar. Tarayıcının ilk kareyi çizmesi buna birkaç yüz ms ekler |
+| Transcode içinde sarma | < 4 sn | 1,04 sn (en kötü, 5 konum) | Oynatıcının yaptığı gibi oturum yeni konumla değiştirilir |
+| 2 eşzamanlı 4K→1080p NVENC | ≥ 2× | 3,3× ve 3,3× | 20 sn pencerede üretilen medya süresi / gerçek süre. Tek oturumda 4,8× |
+| Bellek, 2 dönüştürme | < 1,5 GB | Uygulama ~250 MB + FFmpeg 2 × ~800 MB | Aşağıdaki nota bakın |
+| Değişmemiş yeniden tarama (hedef ölçek) | < 3 dk | 10,6 sn | 160.000 dosya: 10.000 film, 50.000 bölüm, 100.000 fotoğraf (dizi ve sezon klasörleriyle ~165.000 öğe); 0 değişiklik algılandı |
+
+**Bellek notu.** Uygulama süreci veritabanı yükü altında 251 MB kullandı. 4K→1080p dönüştüren her FFmpeg süreci ayrıca ~800 MB tuttu; bunun büyük kısmı CUDA bağlamı ve GPU'dan inen 4K karelerdir. Hedef yalnızca uygulama süreci için yorumlanırsa karşılanır. FFmpeg dahil edilirse iki 4K dönüştürmede yaklaşık 1,85 GB olur. Aynı hızda belleği azaltan iki seçenek denendi (tek süreç):
+
+- `-threads 4 -filter_threads 4`: 798 → 602 MB.
+- Ölçeklemenin GPU'da yapılması (`scale_cuda`): 654 MB.
+
+Bu değişiklikler uygulanmadı; karar sürüm sahibindedir.
+
+## Elle ölçülecek metrik
 
 | Metrik | Hedef | Nasıl ölçülür | Sonuç |
 |---|---|---|---|
-| Direct Play başlatma | < 2 sn | Tarayıcı geliştirici araçlarında "Oynat"a basıştan ilk karenin görünmesine kadar (H.264/AAC MP4) | Ölçülmedi |
-| Transcode başlatma (NVENC, 1080p) | < 5 sn | HEVC/MKV bir dosyada "Oynat"tan ilk kareye; `/admin/streams` ekranında dönüştürme görünür | Ölçülmedi |
-| Transcode içinde sarma | < 4 sn | Oynatma sırasında zaman çubuğunda ileri bir noktaya tıklayıp görüntünün gelmesine kadar | Ölçülmedi |
-| 2 eşzamanlı 4K→1080p NVENC | ≥ 2× gerçek zaman | İki tarayıcıda 4K dosya oynatılır; log'daki FFmpeg `speed=` değeri | Ölçülmedi |
-| 10 kullanıcı + 2 transcode altında bellek | < 1,5 GB | Yukarıdaki iki yayın sürerken 10 tarayıcı sekmesi farklı kullanıcılarla açık; Görev Yöneticisi'nde süreç belleği | Ölçülmedi (veritabanı yükünde 251 MB) |
-| Değişmemiş kütüphanenin yeniden taranması (165.000 dosya) | < 3 dk | Tam taranmış bir kütüphanede `/admin/jobs` ekranından tarama süresi | Ölçülmedi |
+| Direct Play başlatma | < 2 sn | Tarayıcı geliştirici araçlarında "Oynat"a basıştan ilk karenin görünmesine kadar (H.264/AAC MP4). Sunucu tarafı yalnızca dosyanın aralıklı (Range) gönderimidir; süreyi tarayıcı belirler | Bekliyor |
+
+**İlk tarama notu.** Aynı ağacın ilk taraması (160.000 yeni dosya, kayıt oluşturma) 943 sn (~16 dk) sürdü. İçerik analizi ve kapak üretimi bunun dışındadır; arka plan işleri olarak sonra çalışır. Bu metrik için hedef tanımlanmamıştır. İlk kurulumda büyük kütüphanelerin görünmesi bu kadar sürebilir; kullanıcı rehberinde belirtilmiştir.

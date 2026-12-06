@@ -86,6 +86,7 @@ Yönetici parolası unutulursa sunucu bilgisayarında `MediaManager.Web.exe rese
 
 ## Sık sorulanlar
 
+- **İlk tarama uzun sürüyor:** Çok büyük bir kütüphanenin ilk taraması (ör. 160.000 dosya) 15 dakikayı bulabilir; sonraki taramalar saniyeler sürer. Kapaklar ve içerik bilgileri arka planda tamamlanır.
 - **Bir film görünmüyor:** Dosya adı [Media-Naming.md](Media-Naming.md) kurallarına uymuyor olabilir; `Eşleşmeyenler` sayfasına bakın. Yeni eklenen dosyalar klasör izleme sayesinde birkaç dakika içinde görünür; görünmezse yönetici taramayı başlatabilir.
 - **Kapak yok veya yanlış:** FFmpeg kurulu değilse videodan kapak üretilemez. Yönetici **Görseller** sayfasından başka bir kare seçebilir.
 - **Video başlamıyor:** Dönüştürme gerekiyorsa ve FFmpeg yoksa ya da hesabınızın dönüştürme izni kapalıysa oynatılamaz. Yöneticiye haber verin.
