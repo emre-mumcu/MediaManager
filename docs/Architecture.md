@@ -81,6 +81,7 @@ Tur 2'de kabul edilenler (her biri `docs/adr/` altında ayrı dosya):
 | 0031 | Dile bağımsız hata kodları (`DomainErrorCode`, `LibraryError`) ve iş mesajları (`JobMessage`, `ProgressText` = `Tür;1;2`); metin arayüzde `EnumText` kaynağından | Application/Domain katmanından arayüze Türkçe metin gitmez; şema değişmez |
 | 0032 | Identity çekirdeği: `ApplicationUser` Infrastructure'da, tek `IdentityDbContext`, `TurkishLookupNormalizer` (TextFolding), `LockoutEnd` UTC DateTime (ADR-0010 istisnası), roller migration tohumu | Domain bağımsız kalır; Türkçe kullanıcı adları harf büyüklüğünden bağımsız |
 | 0033 | Yerel metadata birleştirme (NFO → gömülü → dosya adı, kilitli alanlar korunur, her seferinde yeniden hesaplanır); gömülü başlık yalnızca "temiz" ise (P0 istisnası); dil ISO 639-2, ülke ISO 3166-1 kodları | Kaynak sırası iş sırasından bağımsız; bozuk sürüm adları başlığı ezmez |
+| 0034 | Sunucu ayarları `ServerSetting` satırlarından yapılandırmaya eklenir (en son kaynak); tüketiciler `IOptionsMonitor` ile canlı okur | Yeniden başlatmadan geçerli olur; ayarlar yedekte; audit kaydı |
 
 ---
 

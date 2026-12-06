@@ -66,8 +66,8 @@ public sealed class FolderWatcherTests
         Assert.Equal(0, watcher.WatchedFolderCount);
     }
 
-    private static IOptions<ScanningOptions> Options() =>
-        Microsoft.Extensions.Options.Options.Create(new ScanningOptions { WatcherDebounceSeconds = 1 });
+    private static IOptionsMonitor<ScanningOptions> Options() =>
+        TestOptions.Monitor(new ScanningOptions { WatcherDebounceSeconds = 1 });
 
     private static ServiceProvider Services(TestDatabase database, IJobQueue queue)
     {

@@ -5,7 +5,6 @@ using MediaManager.Domain.Media;
 using MediaManager.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 
 namespace MediaManager.Application.Tests.Artworks;
 
@@ -186,7 +185,7 @@ public sealed class ArtworkServiceTests
         await using var context = database.CreateContext();
         var libraryId = (await context.MediaLibraries.FirstAsync(Ct)).Id;
         var service = new ArtworkService(
-            context, files ?? new FakeMediaFileSystem(), frames, renderer, new PassThroughWriteGate(), Options.Create(new ArtworkOptions()),
+            context, files ?? new FakeMediaFileSystem(), frames, renderer, new PassThroughWriteGate(), TestOptions.Monitor(new ArtworkOptions()),
             new FixedTimeProvider(Now), NullLogger<ArtworkService>.Instance);
         return await service.RefreshAsync(libraryId, new RecordingProgress(), Ct);
     }

@@ -25,12 +25,12 @@ public sealed class MissingFileCleanup(
     IMediaDbContext db,
     IDbWriteGate writeGate,
     TimeProvider timeProvider,
-    IOptions<ScanningOptions> options,
+    IOptionsMonitor<ScanningOptions> options,
     ILogger<MissingFileCleanup> logger)
 {
     public async Task<MissingCleanupResult> RunAsync(CancellationToken cancellationToken)
     {
-        var cutoff = timeProvider.GetUtcNow().UtcDateTime - options.Value.MissingRetention;
+        var cutoff = timeProvider.GetUtcNow().UtcDateTime - options.CurrentValue.MissingRetention;
         var expired = await db.MediaFiles
             .Where(file => file.State == MediaFileState.Missing && file.MissingSince <= cutoff)
             .ToListAsync(cancellationToken);

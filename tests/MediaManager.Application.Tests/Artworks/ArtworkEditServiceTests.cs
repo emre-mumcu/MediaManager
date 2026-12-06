@@ -10,7 +10,6 @@ using MediaManager.Domain.Operations;
 using MediaManager.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 
 namespace MediaManager.Application.Tests.Artworks;
 
@@ -39,7 +38,7 @@ public sealed class ArtworkEditServiceTests : IDisposable
         await using (var context = database.CreateContext())
         {
             var automatic = new ArtworkService(context, new FakeMediaFileSystem(), new FakeVideoFrameSource(), renderer, new PassThroughWriteGate(),
-                Options.Create(new ArtworkOptions()), new FixedTimeProvider(Now), NullLogger<ArtworkService>.Instance);
+                TestOptions.Monitor(new ArtworkOptions()), new FixedTimeProvider(Now), NullLogger<ArtworkService>.Instance);
             Assert.Equal(0, await automatic.RefreshAsync(await context.MediaLibraries.Select(l => l.Id).SingleAsync(Ct), new RecordingProgress(), Ct));
         }
 

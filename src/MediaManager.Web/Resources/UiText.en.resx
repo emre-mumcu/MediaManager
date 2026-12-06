@@ -333,4 +333,106 @@
   <data name="Server.FreeDisk" xml:space="preserve">
     <value>Free disk space</value>
   </data>
+  <data name="Settings.Title" xml:space="preserve">
+    <value>Server settings</value>
+  </data>
+  <data name="Settings.Playback" xml:space="preserve">
+    <value>Playback</value>
+  </data>
+  <data name="Settings.ResumeMinimum" xml:space="preserve">
+    <value>Resume threshold (%)</value>
+  </data>
+  <data name="Settings.ResumeMinimumHelp" xml:space="preserve">
+    <value>Content watched below this percentage is not added to Continue Watching.</value>
+  </data>
+  <data name="Settings.Completed" xml:space="preserve">
+    <value>Watched threshold (%)</value>
+  </data>
+  <data name="Settings.CompletedHelp" xml:space="preserve">
+    <value>Content reaching this percentage counts as watched.</value>
+  </data>
+  <data name="Settings.Transcoding" xml:space="preserve">
+    <value>Transcoding</value>
+  </data>
+  <data name="Settings.Encoder" xml:space="preserve">
+    <value>Encoder</value>
+  </data>
+  <data name="Settings.Encoder.Auto" xml:space="preserve">
+    <value>Automatic (NVENC if available)</value>
+  </data>
+  <data name="Settings.Encoder.Nvenc" xml:space="preserve">
+    <value>NVENC (software fallback)</value>
+  </data>
+  <data name="Settings.Encoder.Software" xml:space="preserve">
+    <value>Software only (libx264)</value>
+  </data>
+  <data name="Settings.MaxTranscodes" xml:space="preserve">
+    <value>Maximum concurrent transcodes</value>
+  </data>
+  <data name="Settings.MaxSessions" xml:space="preserve">
+    <value>Maximum concurrent streams</value>
+  </data>
+  <data name="Settings.MaxSessionsPerUser" xml:space="preserve">
+    <value>Maximum streams per user</value>
+  </data>
+  <data name="Settings.FreeDisk" xml:space="preserve">
+    <value>Minimum free disk (GB)</value>
+  </data>
+  <data name="Settings.FreeDiskHelp" xml:space="preserve">
+    <value>Transcoding does not start without this much free space in the temporary folder.</value>
+  </data>
+  <data name="Settings.Artwork" xml:space="preserve">
+    <value>Artwork generation</value>
+  </data>
+  <data name="Settings.FrameSeconds" xml:space="preserve">
+    <value>Cover frame (seconds)</value>
+  </data>
+  <data name="Settings.FrameSecondsHelp" xml:space="preserve">
+    <value>Position of the frame taken from the video; adjusted for short videos.</value>
+  </data>
+  <data name="Settings.Scanning" xml:space="preserve">
+    <value>Scanning</value>
+  </data>
+  <data name="Settings.Retention" xml:space="preserve">
+    <value>Keep missing files for (days)</value>
+  </data>
+  <data name="Settings.RetentionHelp" xml:space="preserve">
+    <value>Records of files missing for less than this are kept, along with watch history.</value>
+  </data>
+  <data name="Settings.BackgroundScan" xml:space="preserve">
+    <value>Background scanning and folder watching</value>
+  </data>
+  <data name="Settings.BackgroundScanHelp" xml:space="preserve">
+    <value>Takes effect after the application restarts.</value>
+  </data>
+  <data name="Settings.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Settings.Saved" xml:space="preserve">
+    <value>Settings saved.</value>
+  </data>
+  <data name="Settings.Error.Thresholds" xml:space="preserve">
+    <value>The resume threshold must be above 0 and below the watched threshold; the watched threshold can be at most 100.</value>
+  </data>
+  <data name="Settings.Error.MaxTranscodes" xml:space="preserve">
+    <value>Concurrent transcodes must be 1–16.</value>
+  </data>
+  <data name="Settings.Error.MaxSessions" xml:space="preserve">
+    <value>Concurrent streams must be 1–64 and not less than concurrent transcodes.</value>
+  </data>
+  <data name="Settings.Error.MaxSessionsPerUser" xml:space="preserve">
+    <value>Streams per user must be between 1 and the total number of streams.</value>
+  </data>
+  <data name="Settings.Error.Encoder" xml:space="preserve">
+    <value>Invalid encoder.</value>
+  </data>
+  <data name="Settings.Error.FreeDisk" xml:space="preserve">
+    <value>Free disk must be 0–1000 GB.</value>
+  </data>
+  <data name="Settings.Error.FrameSeconds" xml:space="preserve">
+    <value>Cover frame must be 0–3600 seconds.</value>
+  </data>
+  <data name="Settings.Error.Retention" xml:space="preserve">
+    <value>Retention must be 1–3650 days.</value>
+  </data>
 </root>

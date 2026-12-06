@@ -6,7 +6,6 @@ using MediaManager.Domain.Libraries;
 using MediaManager.Domain.Media;
 using MediaManager.Domain.Playback;
 using MediaManager.Testing;
-using Microsoft.Extensions.Options;
 
 namespace MediaManager.Application.Tests.Playback;
 
@@ -113,14 +112,14 @@ public sealed class NextUpTests
         var admin = Service(context, userId);
         Assert.Equal(["Yetişkin", "Yeni", "Eski"], (await admin.GetNextUpAsync(Ct)).Select(n => n.Episode.SeriesTitle));
 
-        var child = new PlaybackProgressService(context, new FixedCurrentUser(userId), Options.Create(new PlaybackOptions()), new FixedTimeProvider(Now),
+        var child = new PlaybackProgressService(context, new FixedCurrentUser(userId), TestOptions.Monitor(new PlaybackOptions()), new FixedTimeProvider(Now),
             TestAccess.For(context, userId, new AccessProfile([AppRoles.Child], 13, false)));
         Assert.Equal(["Yeni", "Eski"], (await child.GetNextUpAsync(Ct)).Select(n => n.Episode.SeriesTitle));
         Assert.Null(await child.GetNextEpisodeAsync(adult.SeriesId, Ct));
     }
 
     private static PlaybackProgressService Service(Infrastructure.Persistence.MediaDbContext context, Guid userId) =>
-        new(context, new FixedCurrentUser(userId), Options.Create(new PlaybackOptions()), new FixedTimeProvider(Now), TestAccess.Administrator(context, userId));
+        new(context, new FixedCurrentUser(userId), TestOptions.Monitor(new PlaybackOptions()), new FixedTimeProvider(Now), TestAccess.Administrator(context, userId));
 
     private static async Task WatchAsync(TestDatabase database, Guid userId, Guid episodeId, TimeSpan position, DateTime at)
     {

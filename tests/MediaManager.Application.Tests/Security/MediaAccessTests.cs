@@ -8,7 +8,6 @@ using MediaManager.Domain.Media;
 using MediaManager.Domain.Playback;
 using MediaManager.Testing;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
 namespace MediaManager.Application.Tests.Security;
 
@@ -197,7 +196,7 @@ public sealed class MediaAccessTests
         Assert.Null(await new MediaQueries(context, access).GetItemAsync(seed.Adult, Ct));
         Assert.Null(await new MediaQueries(context, access).GetItemAsync(seed.HomeVideo, Ct));
         Assert.Equal(StreamLookupStatus.NotFound, (await new StreamableFiles(context, fileSystem, access).ResolveAsync(adultFile, Ct)).Status);
-        var progress = new PlaybackProgressService(context, new FixedCurrentUser(child), Options.Create(new PlaybackOptions()), new FixedTimeProvider(Now), access);
+        var progress = new PlaybackProgressService(context, new FixedCurrentUser(child), TestOptions.Monitor(new PlaybackOptions()), new FixedTimeProvider(Now), access);
         Assert.Null(await progress.ReportAsync(adultFile, TimeSpan.FromMinutes(5), Ct));
     }
 
@@ -213,7 +212,7 @@ public sealed class MediaAccessTests
             var file = await context.MediaFiles.SingleAsync(f => f.MediaItemId == seed.Adult, Ct);
             file.RecordProbe("matroska,webm", TimeSpan.FromHours(2), null, [], Now);
             await context.SaveChangesAsync(Ct);
-            var service = new PlaybackProgressService(context, new FixedCurrentUser(user), Options.Create(new PlaybackOptions()), new FixedTimeProvider(Now),
+            var service = new PlaybackProgressService(context, new FixedCurrentUser(user), TestOptions.Monitor(new PlaybackOptions()), new FixedTimeProvider(Now),
                 TestAccess.For(context, user, new AccessProfile([AppRoles.User], null, false)));
             Assert.Equal(ProgressOutcome.InProgress, await service.ReportAsync(file.Id, TimeSpan.FromMinutes(30), Ct));
             Assert.Single(await service.GetContinueWatchingAsync(Ct));
@@ -221,7 +220,7 @@ public sealed class MediaAccessTests
 
         // Ebeveyn sınırı sonradan konuldu: kayıt durur ama şeritte görünmez.
         await using var check = database.CreateContext();
-        var limited = new PlaybackProgressService(check, new FixedCurrentUser(user), Options.Create(new PlaybackOptions()), new FixedTimeProvider(Now),
+        var limited = new PlaybackProgressService(check, new FixedCurrentUser(user), TestOptions.Monitor(new PlaybackOptions()), new FixedTimeProvider(Now),
             TestAccess.For(check, user, new AccessProfile([AppRoles.User], 16, false)));
         Assert.Empty(await limited.GetContinueWatchingAsync(Ct));
     }

@@ -12,13 +12,13 @@ namespace MediaManager.Infrastructure.Jobs;
 /// </summary>
 internal sealed class ScanSchedulerService(
     IServiceScopeFactory scopes,
-    IOptions<ScanningOptions> options,
+    IOptionsMonitor<ScanningOptions> options,
     TimeProvider timeProvider,
     ILogger<ScanSchedulerService> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        if (!options.Value.BackgroundEnabled)
+        if (!options.CurrentValue.BackgroundEnabled)
         {
             logger.LogInformation("Zamanlanmış tarama ve bakım kapalı");
             return;

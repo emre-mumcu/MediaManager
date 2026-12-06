@@ -52,7 +52,7 @@ public sealed record PlaybackState(TimeSpan ResumePosition, bool IsPlayed, int P
 public sealed class PlaybackProgressService(
     IMediaDbContext db,
     ICurrentUser currentUser,
-    IOptions<PlaybackOptions> options,
+    IOptionsMonitor<PlaybackOptions> options,
     TimeProvider timeProvider,
     MediaAccess access,
     PlaybackMonitor? monitor = null)
@@ -87,7 +87,7 @@ public sealed class PlaybackProgressService(
             db.UserItemData.Add(data);
         }
 
-        var outcome = data.ReportProgress(position, TimeSpan.FromTicks(durationTicks), options.Value.ToThresholds(), timeProvider.GetUtcNow().UtcDateTime);
+        var outcome = data.ReportProgress(position, TimeSpan.FromTicks(durationTicks), options.CurrentValue.ToThresholds(), timeProvider.GetUtcNow().UtcDateTime);
         await db.SaveChangesAsync(cancellationToken);
         return outcome;
     }

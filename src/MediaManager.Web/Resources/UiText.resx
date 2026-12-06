@@ -333,4 +333,106 @@
   <data name="Server.FreeDisk" xml:space="preserve">
     <value>Boş disk alanı</value>
   </data>
+  <data name="Settings.Title" xml:space="preserve">
+    <value>Sunucu ayarları</value>
+  </data>
+  <data name="Settings.Playback" xml:space="preserve">
+    <value>Oynatma</value>
+  </data>
+  <data name="Settings.ResumeMinimum" xml:space="preserve">
+    <value>Devam eşiği (%)</value>
+  </data>
+  <data name="Settings.ResumeMinimumHelp" xml:space="preserve">
+    <value>Bu yüzdenin altında izlenen içerik Devam Et'e eklenmez.</value>
+  </data>
+  <data name="Settings.Completed" xml:space="preserve">
+    <value>İzlendi eşiği (%)</value>
+  </data>
+  <data name="Settings.CompletedHelp" xml:space="preserve">
+    <value>Bu yüzdeye ulaşan içerik izlendi sayılır.</value>
+  </data>
+  <data name="Settings.Transcoding" xml:space="preserve">
+    <value>Transcoding</value>
+  </data>
+  <data name="Settings.Encoder" xml:space="preserve">
+    <value>Kodlayıcı</value>
+  </data>
+  <data name="Settings.Encoder.Auto" xml:space="preserve">
+    <value>Otomatik (NVENC varsa NVENC)</value>
+  </data>
+  <data name="Settings.Encoder.Nvenc" xml:space="preserve">
+    <value>NVENC (olmazsa yazılım)</value>
+  </data>
+  <data name="Settings.Encoder.Software" xml:space="preserve">
+    <value>Yalnızca yazılım (libx264)</value>
+  </data>
+  <data name="Settings.MaxTranscodes" xml:space="preserve">
+    <value>En fazla eşzamanlı transcoding</value>
+  </data>
+  <data name="Settings.MaxSessions" xml:space="preserve">
+    <value>En fazla eşzamanlı yayın</value>
+  </data>
+  <data name="Settings.MaxSessionsPerUser" xml:space="preserve">
+    <value>Kullanıcı başına en fazla yayın</value>
+  </data>
+  <data name="Settings.FreeDisk" xml:space="preserve">
+    <value>En az boş disk (GB)</value>
+  </data>
+  <data name="Settings.FreeDiskHelp" xml:space="preserve">
+    <value>Geçici dizinde bu kadar boş alan yoksa transcoding başlamaz.</value>
+  </data>
+  <data name="Settings.Artwork" xml:space="preserve">
+    <value>Görsel üretimi</value>
+  </data>
+  <data name="Settings.FrameSeconds" xml:space="preserve">
+    <value>Kapak karesi (saniye)</value>
+  </data>
+  <data name="Settings.FrameSecondsHelp" xml:space="preserve">
+    <value>Videodan alınacak karenin konumu; kısa videolarda süreye göre ayarlanır.</value>
+  </data>
+  <data name="Settings.Scanning" xml:space="preserve">
+    <value>Tarama</value>
+  </data>
+  <data name="Settings.Retention" xml:space="preserve">
+    <value>Kayıp dosyaların saklanma süresi (gün)</value>
+  </data>
+  <data name="Settings.RetentionHelp" xml:space="preserve">
+    <value>Bu süre boyunca bulunamayan dosyaların kayıtları, izleme geçmişi korunarak silinmez.</value>
+  </data>
+  <data name="Settings.BackgroundScan" xml:space="preserve">
+    <value>Arka plan taraması ve klasör izleme</value>
+  </data>
+  <data name="Settings.BackgroundScanHelp" xml:space="preserve">
+    <value>Değişiklik uygulama yeniden başlayınca geçerli olur.</value>
+  </data>
+  <data name="Settings.Save" xml:space="preserve">
+    <value>Kaydet</value>
+  </data>
+  <data name="Settings.Saved" xml:space="preserve">
+    <value>Ayarlar kaydedildi.</value>
+  </data>
+  <data name="Settings.Error.Thresholds" xml:space="preserve">
+    <value>Devam eşiği 0'dan büyük ve izlendi eşiğinden küçük olmalı; izlendi eşiği en fazla 100 olabilir.</value>
+  </data>
+  <data name="Settings.Error.MaxTranscodes" xml:space="preserve">
+    <value>Eşzamanlı transcoding sayısı 1–16 olmalı.</value>
+  </data>
+  <data name="Settings.Error.MaxSessions" xml:space="preserve">
+    <value>Eşzamanlı yayın sayısı 1–64 olmalı ve transcoding sayısından az olmamalı.</value>
+  </data>
+  <data name="Settings.Error.MaxSessionsPerUser" xml:space="preserve">
+    <value>Kullanıcı başına yayın sayısı 1 ile toplam yayın sayısı arasında olmalı.</value>
+  </data>
+  <data name="Settings.Error.Encoder" xml:space="preserve">
+    <value>Geçersiz kodlayıcı.</value>
+  </data>
+  <data name="Settings.Error.FreeDisk" xml:space="preserve">
+    <value>Boş disk değeri 0–1000 GB olmalı.</value>
+  </data>
+  <data name="Settings.Error.FrameSeconds" xml:space="preserve">
+    <value>Kapak karesi 0–3600 saniye olmalı.</value>
+  </data>
+  <data name="Settings.Error.Retention" xml:space="preserve">
+    <value>Saklama süresi 1–3650 gün olmalı.</value>
+  </data>
 </root>

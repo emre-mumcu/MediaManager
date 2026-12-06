@@ -1,0 +1,172 @@
+@page "/admin/settings"
+@attribute [Authorize(Policy = AuthenticationSetup.AdministratorPolicy)]
+@using MediaManager.Application.Settings
+@using MediaManager.Web.Security
+@inject SettingsService Settings
+@inject IStringLocalizer<UiText> T
+
+@* Sunucu ayarları (İB 10.2): oynatma, transcoding, görsel üretimi ve tarama. Değerler kaydedilince hemen geçerli olur (arka plan
+   tarama açık/kapalı yeniden başlatmada). Güvenlik ayarı (yöneticilere 2FA zorunluluğu) kullanıcılar sayfasındadır. *@
+<PageTitle>@T["Settings.Title"]</PageTitle>
+
+<h1 class="h2 mb-4">@T["Settings.Title"]</h1>
+
+<EditForm Model="Form" FormName="server-settings" OnSubmit="SaveAsync" method="post" Enhance class="col-xl-8">
+    @if (_errors.Count > 0)
+    {
+        <div class="alert alert-danger" role="alert">
+            <ul class="mb-0">
+                @foreach (var error in _errors)
+                {
+                    <li>@T[error]</li>
+                }
+            </ul>
+        </div>
+    }
+
+    <fieldset class="card mb-4">
+        <div class="card-body">
+            <legend class="h5 card-title">@T["Settings.Playback"]</legend>
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <label class="form-label" for="s-resume">@T["Settings.ResumeMinimum"]</label>
+                    <InputNumber id="s-resume" class="form-control" @bind-Value="Form.ResumeMinimumPercent" min="1" max="99" step="0.5" aria-describedby="s-resume-help" />
+                    <div id="s-resume-help" class="form-text">@T["Settings.ResumeMinimumHelp"]</div>
+                </div>
+                <div class="col-sm-6">
+                    <label class="form-label" for="s-completed">@T["Settings.Completed"]</label>
+                    <InputNumber id="s-completed" class="form-control" @bind-Value="Form.CompletedPercent" min="2" max="100" step="0.5" aria-describedby="s-completed-help" />
+                    <div id="s-completed-help" class="form-text">@T["Settings.CompletedHelp"]</div>
+                </div>
+            </div>
+        </div>
+    </fieldset>
+
+    <fieldset class="card mb-4">
+        <div class="card-body">
+            <legend class="h5 card-title">@T["Settings.Transcoding"]</legend>
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <label class="form-label" for="s-encoder">@T["Settings.Encoder"]</label>
+                    <InputSelect id="s-encoder" class="form-select" @bind-Value="Form.Encoder">
+                        @foreach (var choice in Enum.GetValues<EncoderChoice>())
+                        {
+                            <option value="@choice">@T[$"Settings.Encoder.{choice}"]</option>
+                        }
+                    </InputSelect>
+                </div>
+                <div class="col-sm-6">
+                    <label class="form-label" for="s-transcodes">@T["Settings.MaxTranscodes"]</label>
+                    <InputNumber id="s-transcodes" class="form-control" @bind-Value="Form.MaxTranscodes" min="1" max="@EditableSettings.MaxTranscodesLimit" />
+                </div>
+                <div class="col-sm-6">
+                    <label class="form-label" for="s-sessions">@T["Settings.MaxSessions"]</label>
+                    <InputNumber id="s-sessions" class="form-control" @bind-Value="Form.MaxSessions" min="1" max="@EditableSettings.MaxSessionsLimit" />
+                </div>
+                <div class="col-sm-6">
+                    <label class="form-label" for="s-per-user">@T["Settings.MaxSessionsPerUser"]</label>
+                    <InputNumber id="s-per-user" class="form-control" @bind-Value="Form.MaxSessionsPerUser" min="1" max="@EditableSettings.MaxSessionsLimit" />
+                </div>
+                <div class="col-sm-6">
+                    <label class="form-label" for="s-disk">@T["Settings.FreeDisk"]</label>
+                    <InputNumber id="s-disk" class="form-control" @bind-Value="Form.MinimumFreeDiskGigabytes" min="0" max="1000" step="0.5" aria-describedby="s-disk-help" />
+                    <div id="s-disk-help" class="form-text">@T["Settings.FreeDiskHelp"]</div>
+                </div>
+            </div>
+        </div>
+    </fieldset>
+
+    <fieldset class="card mb-4">
+        <div class="card-body">
+            <legend class="h5 card-title">@T["Settings.Artwork"]</legend>
+            <label class="form-label" for="s-frame">@T["Settings.FrameSeconds"]</label>
+            <InputNumber id="s-frame" class="form-control" @bind-Value="Form.ArtworkFrameSeconds" min="0" max="@EditableSettings.MaxFrameSeconds" aria-describedby="s-frame-help" />
+            <div id="s-frame-help" class="form-text">@T["Settings.FrameSecondsHelp"]</div>
+        </div>
+    </fieldset>
+
+    <fieldset class="card mb-4">
+        <div class="card-body">
+            <legend class="h5 card-title">@T["Settings.Scanning"]</legend>
+            <div class="mb-3">
+                <label class="form-label" for="s-retention">@T["Settings.Retention"]</label>
+                <InputNumber id="s-retention" class="form-control" @bind-Value="Form.MissingRetentionDays" min="1" max="@EditableSettings.MaxRetentionDays" aria-describedby="s-retention-help" />
+                <div id="s-retention-help" class="form-text">@T["Settings.RetentionHelp"]</div>
+            </div>
+            <div class="form-check">
+                <input id="s-background" class="form-check-input" type="checkbox" name="Form.BackgroundScanEnabled" value="true"
+                       checked="@Form.BackgroundScanEnabled" aria-describedby="s-background-help" />
+                <label class="form-check-label" for="s-background">@T["Settings.BackgroundScan"]</label>
+                <div id="s-background-help" class="form-text">@T["Settings.BackgroundScanHelp"]</div>
+            </div>
+        </div>
+    </fieldset>
+
+    <button type="submit" class="btn btn-mm rounded-pill px-4">@T["Settings.Save"]</button>
+</EditForm>
+
+@if (_saved)
+{
+    <Toast Message="@T["Settings.Saved"]" Variant="ToastVariant.Success" />
+}
+
+@code {
+    private IReadOnlyList<string> _errors = [];
+    private bool _saved;
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromForm(FormName = "server-settings")]
+    private SettingsForm Form { get; set; } = null!;
+
+    protected override void OnInitialized() => Form ??= SettingsForm.From(Settings.Current());
+
+    private async Task SaveAsync()
+    {
+        var result = await Settings.SaveAsync(Form.ToSettings(), HttpContext?.Connection.RemoteIpAddress?.ToString(), CancellationToken.None);
+        _errors = result.Errors;
+        _saved = result.Succeeded;
+    }
+
+    private sealed class SettingsForm
+    {
+        public double ResumeMinimumPercent { get; set; }
+
+        public double CompletedPercent { get; set; }
+
+        public int MaxTranscodes { get; set; }
+
+        public int MaxSessions { get; set; }
+
+        public int MaxSessionsPerUser { get; set; }
+
+        public EncoderChoice Encoder { get; set; }
+
+        public double MinimumFreeDiskGigabytes { get; set; }
+
+        public int ArtworkFrameSeconds { get; set; }
+
+        public int MissingRetentionDays { get; set; }
+
+        public bool BackgroundScanEnabled { get; set; }
+
+        public static SettingsForm From(EditableSettings s) => new()
+        {
+            ResumeMinimumPercent = s.ResumeMinimumPercent,
+            CompletedPercent = s.CompletedPercent,
+            MaxTranscodes = s.MaxTranscodes,
+            MaxSessions = s.MaxSessions,
+            MaxSessionsPerUser = s.MaxSessionsPerUser,
+            Encoder = s.Encoder,
+            MinimumFreeDiskGigabytes = s.MinimumFreeDiskGigabytes,
+            ArtworkFrameSeconds = s.ArtworkFrameSeconds,
+            MissingRetentionDays = s.MissingRetentionDays,
+            BackgroundScanEnabled = s.BackgroundScanEnabled,
+        };
+
+        public EditableSettings ToSettings() => new(
+            ResumeMinimumPercent, CompletedPercent, MaxTranscodes, MaxSessions, MaxSessionsPerUser, Encoder, MinimumFreeDiskGigabytes,
+            ArtworkFrameSeconds, MissingRetentionDays, BackgroundScanEnabled);
+    }
+}

@@ -173,7 +173,7 @@ public sealed class HlsSessionManagerTests : IDisposable
             Options.Create(new FfmpegOptions { Directory = FfmpegTestEnvironment.Directory }), runner, NullLogger<FfmpegEnvironment>.Instance);
         var root = _directory.Path;
         var paths = new AppPaths(root, root, _directory.Combine("Cache"), root, _directory.Combine("Transcoding"), root, root);
-        return new HlsSessionManager(environment, runner, paths, Options.Create(options ?? new StreamingOptions { MinimumFreeDiskGigabytes = 0 }),
+        return new HlsSessionManager(environment, runner, paths, TestOptions.Monitor(options ?? new StreamingOptions { MinimumFreeDiskGigabytes = 0 }),
             time ?? TimeProvider.System, NullLogger<HlsSessionManager>.Instance);
     }
 

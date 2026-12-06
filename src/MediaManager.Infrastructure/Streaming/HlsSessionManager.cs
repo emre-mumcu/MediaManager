@@ -48,7 +48,7 @@ internal sealed partial class HlsSessionManager(
     FfmpegEnvironment environment,
     ProcessRunner runner,
     AppPaths paths,
-    IOptions<StreamingOptions> options,
+    IOptionsMonitor<StreamingOptions> options,
     TimeProvider timeProvider,
     ILogger<HlsSessionManager> logger) : IStreamingSessions, IDisposable
 {
@@ -62,7 +62,7 @@ internal sealed partial class HlsSessionManager(
     private readonly ConcurrentDictionary<Guid, Session> _sessions = new();
     private readonly Lock _startLock = new();
 
-    private StreamingOptions Options => options.Value;
+    private StreamingOptions Options => options.CurrentValue;
 
     public async Task<StreamStartResult> StartAsync(StreamRequest request, CancellationToken cancellationToken)
     {

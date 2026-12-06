@@ -333,4 +333,106 @@
   <data name="Server.FreeDisk" xml:space="preserve">
     <value>Freier Speicher</value>
   </data>
+  <data name="Settings.Title" xml:space="preserve">
+    <value>Servereinstellungen</value>
+  </data>
+  <data name="Settings.Playback" xml:space="preserve">
+    <value>Wiedergabe</value>
+  </data>
+  <data name="Settings.ResumeMinimum" xml:space="preserve">
+    <value>Fortsetzungsschwelle (%)</value>
+  </data>
+  <data name="Settings.ResumeMinimumHelp" xml:space="preserve">
+    <value>Unterhalb dieses Anteils gesehene Inhalte erscheinen nicht unter „Weiterschauen“.</value>
+  </data>
+  <data name="Settings.Completed" xml:space="preserve">
+    <value>Gesehen-Schwelle (%)</value>
+  </data>
+  <data name="Settings.CompletedHelp" xml:space="preserve">
+    <value>Ab diesem Anteil gilt ein Inhalt als gesehen.</value>
+  </data>
+  <data name="Settings.Transcoding" xml:space="preserve">
+    <value>Transcoding</value>
+  </data>
+  <data name="Settings.Encoder" xml:space="preserve">
+    <value>Encoder</value>
+  </data>
+  <data name="Settings.Encoder.Auto" xml:space="preserve">
+    <value>Automatisch (NVENC, falls verfügbar)</value>
+  </data>
+  <data name="Settings.Encoder.Nvenc" xml:space="preserve">
+    <value>NVENC (sonst Software)</value>
+  </data>
+  <data name="Settings.Encoder.Software" xml:space="preserve">
+    <value>Nur Software (libx264)</value>
+  </data>
+  <data name="Settings.MaxTranscodes" xml:space="preserve">
+    <value>Maximale gleichzeitige Transcodes</value>
+  </data>
+  <data name="Settings.MaxSessions" xml:space="preserve">
+    <value>Maximale gleichzeitige Streams</value>
+  </data>
+  <data name="Settings.MaxSessionsPerUser" xml:space="preserve">
+    <value>Maximale Streams pro Benutzer</value>
+  </data>
+  <data name="Settings.FreeDisk" xml:space="preserve">
+    <value>Minimaler freier Speicher (GB)</value>
+  </data>
+  <data name="Settings.FreeDiskHelp" xml:space="preserve">
+    <value>Ohne so viel freien Speicher im temporären Ordner startet kein Transcoding.</value>
+  </data>
+  <data name="Settings.Artwork" xml:space="preserve">
+    <value>Bilderzeugung</value>
+  </data>
+  <data name="Settings.FrameSeconds" xml:space="preserve">
+    <value>Titelbild (Sekunden)</value>
+  </data>
+  <data name="Settings.FrameSecondsHelp" xml:space="preserve">
+    <value>Position des Einzelbilds aus dem Video; bei kurzen Videos angepasst.</value>
+  </data>
+  <data name="Settings.Scanning" xml:space="preserve">
+    <value>Scannen</value>
+  </data>
+  <data name="Settings.Retention" xml:space="preserve">
+    <value>Fehlende Dateien behalten (Tage)</value>
+  </data>
+  <data name="Settings.RetentionHelp" xml:space="preserve">
+    <value>Einträge fehlender Dateien bleiben so lange samt Wiedergabeverlauf erhalten.</value>
+  </data>
+  <data name="Settings.BackgroundScan" xml:space="preserve">
+    <value>Hintergrundscan und Ordnerüberwachung</value>
+  </data>
+  <data name="Settings.BackgroundScanHelp" xml:space="preserve">
+    <value>Wird nach einem Neustart der Anwendung wirksam.</value>
+  </data>
+  <data name="Settings.Save" xml:space="preserve">
+    <value>Speichern</value>
+  </data>
+  <data name="Settings.Saved" xml:space="preserve">
+    <value>Einstellungen gespeichert.</value>
+  </data>
+  <data name="Settings.Error.Thresholds" xml:space="preserve">
+    <value>Die Fortsetzungsschwelle muss über 0 und unter der Gesehen-Schwelle liegen; diese darf höchstens 100 sein.</value>
+  </data>
+  <data name="Settings.Error.MaxTranscodes" xml:space="preserve">
+    <value>Gleichzeitige Transcodes müssen 1–16 sein.</value>
+  </data>
+  <data name="Settings.Error.MaxSessions" xml:space="preserve">
+    <value>Gleichzeitige Streams müssen 1–64 und nicht weniger als die Transcodes sein.</value>
+  </data>
+  <data name="Settings.Error.MaxSessionsPerUser" xml:space="preserve">
+    <value>Streams pro Benutzer müssen zwischen 1 und der Gesamtzahl liegen.</value>
+  </data>
+  <data name="Settings.Error.Encoder" xml:space="preserve">
+    <value>Ungültiger Encoder.</value>
+  </data>
+  <data name="Settings.Error.FreeDisk" xml:space="preserve">
+    <value>Freier Speicher muss 0–1000 GB sein.</value>
+  </data>
+  <data name="Settings.Error.FrameSeconds" xml:space="preserve">
+    <value>Das Titelbild muss bei 0–3600 Sekunden liegen.</value>
+  </data>
+  <data name="Settings.Error.Retention" xml:space="preserve">
+    <value>Die Aufbewahrung muss 1–3650 Tage betragen.</value>
+  </data>
 </root>

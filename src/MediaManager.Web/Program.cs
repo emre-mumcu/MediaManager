@@ -2,6 +2,7 @@ using MediaManager.Application;
 using MediaManager.Application.Setup;
 using MediaManager.Infrastructure;
 using MediaManager.Infrastructure.Persistence;
+using MediaManager.Infrastructure.Settings;
 using MediaManager.Web.Components;
 using MediaManager.Web.Endpoints;
 using MediaManager.Web.Health;
@@ -29,6 +30,8 @@ try
     var builder = WebApplication.CreateBuilder(args);
 
     var paths = builder.AddMediaManagerPaths();
+    // Yönetim ekranında kaydedilen sunucu ayarları (İB 10.2) appsettings değerlerinin üstüne biner.
+    builder.Configuration.AddMediaManagerDatabaseSettings(builder.Services, paths);
     builder.AddMediaManagerLogging(paths);
     var portSelection = builder.ConfigureMediaManagerKestrel();
 

@@ -7,7 +7,6 @@ using MediaManager.Domain.Playback;
 using MediaManager.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 
 namespace MediaManager.Application.Tests.Scanning;
 
@@ -95,7 +94,7 @@ public sealed class MissingFileCleanupTests
     }
 
     private static MissingFileCleanup Cleanup(Infrastructure.Persistence.MediaDbContext context, DateTime now) =>
-        new(context, new PassThroughWriteGate(), new FixedTimeProvider(now), Options.Create(new ScanningOptions()), NullLogger<MissingFileCleanup>.Instance);
+        new(context, new PassThroughWriteGate(), new FixedTimeProvider(now), TestOptions.Monitor(new ScanningOptions()), NullLogger<MissingFileCleanup>.Instance);
 
     /// <summary>
     /// "Gitti": tek dosyası 31 gündür kayıp, fragmanı ve izleme verisi var. "İki sürüm": bir sürümü 31 gündür kayıp, diğeri mevcut.

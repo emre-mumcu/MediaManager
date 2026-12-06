@@ -33,7 +33,7 @@ public sealed class ArtworkService(
     IVideoFrameSource frameSource,
     IArtworkRenderer renderer,
     IDbWriteGate writeGate,
-    IOptions<ArtworkOptions> options,
+    IOptionsMonitor<ArtworkOptions> options,
     TimeProvider timeProvider,
     ILogger<ArtworkService> logger)
 {
@@ -313,7 +313,7 @@ public sealed class ArtworkService(
 
 
         IVideoFrame? fallback = null;
-        foreach (var time in FrameSelectionPolicy.Candidates(TimeSpan.FromTicks(ticks), options.Value.FrameSeconds))
+        foreach (var time in FrameSelectionPolicy.Candidates(TimeSpan.FromTicks(ticks), options.CurrentValue.FrameSeconds))
         {
             var frame = await frameSource.CaptureAsync(videoPath, stream.StreamIndex, time, stream.HdrFormat, cancellationToken);
             if (frame is null)

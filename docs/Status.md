@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-12-06
 **Güncel faz:** Phase 10 — Administration
-**Güncel adım:** İB 10.1 (yönetim paneli, sunucu bilgisi) kodlandı; commit onayı bekliyor
+**Güncel adım:** İB 10.2 (sunucu ayarları) kodlandı; commit onayı bekliyor
 
 ---
 
@@ -22,7 +22,7 @@
 | Phase 7 — Playback | ✔ Tamamlandı (2026-12-02); kabul kriterleri 1 ve 3 kısmen (aşağıda) |
 | Phase 8 — Photo Gallery | ✔ Kodlandı (2026-12-06); kabul 3 (100.000 kayıt p95) Phase 11 ölçümüne kaldı, tarayıcı kontrolü bekliyor |
 | Phase 9 — Advanced Features | ✔ Kodlandı (2026-12-06); kabul 2 (arama p95) Phase 11 ölçümüne kaldı, canlı ekranlar tarayıcı kontrolü bekliyor |
-| Phase 10 — Administration | Devam ediyor (10.1 ✔) |
+| Phase 10 — Administration | Devam ediyor (10.1, 10.2 ✔) |
 | Phase 11 — Quality & Release | Başlamadı |
 
 ---
@@ -1450,7 +1450,7 @@ Yok.
 | İB | İçerik | Durum |
 |---|---|---|
 | 10.1 | Yönetim paneli (`/admin`) ve sunucu bilgisi (`/admin/server`) | ✔ (tarayıcıda denenmedi) |
-| 10.2 | Sunucu ayarları ekranları | Bekliyor |
+| 10.2 | Sunucu ayarları (`/admin/settings`, ADR-0034) | ✔ (tarayıcıda denenmedi) |
 | 10.3 | Activity/Audit log görüntüleyici, log indirme | Bekliyor |
 | 10.4 | Backup (taşınabilir anahtar, T1) | Bekliyor |
 | 10.5 | Restore (bakım modu) | Bekliyor |
@@ -1472,9 +1472,22 @@ Yok.
   - Veri dizini, veritabanı boyutu (WAL dahil) ve boş disk alanı.
 - İki sayfa da Static SSR'dir ve yalnızca SuperAdmin/Admin açabilir. Kullanıcı menüsünde "Yönetim paneli" bağlantısı vardır.
 - Test sonucu: 1343 test; 1317 başarılı, 26 atlandı (FFmpeg yok); 0 uyarı.
+
+### İB 10.2 notları
+
+- `/admin/settings` (SuperAdmin ve Admin) şu ayarları içerir:
+  - **Oynatma:** devam ve izlendi eşikleri.
+  - **Transcoding:** kodlayıcı (otomatik, NVENC, yazılım), eşzamanlı transcoding ve yayın sayısı, kullanıcı başına yayın sayısı, en az boş disk.
+  - **Görsel üretimi:** kapak karesinin konumu.
+  - **Tarama:** kayıp dosyaların saklanma süresi, arka plan taraması.
+- Yöneticilere 2FA zorunluluğu (güvenlik ayarı) kullanıcılar sayfasında kalır.
+- Kayıt ve yeniden yükleme düzeni ADR-0034'tedir: `DatabaseSettingsSource` ve `IOptionsMonitor` tüketicileri. Arka plan taraması ayarı yeniden başlatmada uygulanır. Her kayıt audit kaydı üretir.
+- Panelde "Sunucu ayarları" bağlantısı vardır.
+- Atlanan: kullanıcı bazlı transcoding izni ve en yüksek bit hızı zaten kullanıcı düzenleme sayfasında. Kalite profilleri kodda sabit kaldı (ADR-0019); ekrandan düzenlenmez.
+- Test sonucu: 1355 test; 1329 başarılı, 26 atlandı (FFmpeg yok); 0 uyarı.
 ## Sıradaki adım
 
-İB 10.2 (sunucu ayarları). Phase 9 kullanıcı kontrolü: `/admin/jobs` canlı güncelleme ve iptal (tarama sırasında). İB 9.3 kullanıcı kontrolü: bildirim zilinin canlı güncellenmesi (iki sekme veya yeni cihazdan giriş). Phase 8 kullanıcı kontrolü: galeri görüntüleyicisi tarayıcıda; FFmpeg yeniden kurulmalı (`C:\FFmpeg\bin`). Phase 7 açık kullanıcı kontrolleri: Chrome ve mobil tarayıcıda oynatma; ASS/PGS altyazılı gerçek dosya.
+İB 10.3 (audit log görüntüleyici). Phase 9 kullanıcı kontrolü: `/admin/jobs` canlı güncelleme ve iptal (tarama sırasında). İB 9.3 kullanıcı kontrolü: bildirim zilinin canlı güncellenmesi (iki sekme veya yeni cihazdan giriş). Phase 8 kullanıcı kontrolü: galeri görüntüleyicisi tarayıcıda; FFmpeg yeniden kurulmalı (`C:\FFmpeg\bin`). Phase 7 açık kullanıcı kontrolleri: Chrome ve mobil tarayıcıda oynatma; ASS/PGS altyazılı gerçek dosya.
 
 Phase 5 için kullanıcı testleri:
 - Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.

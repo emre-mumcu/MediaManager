@@ -26,7 +26,7 @@ namespace MediaManager.Infrastructure.FileSystem;
 /// </summary>
 internal sealed class FolderWatcher(
     IServiceScopeFactory scopes,
-    IOptions<ScanningOptions> options,
+    IOptionsMonitor<ScanningOptions> options,
     TimeProvider timeProvider,
     ILogger<FolderWatcher> logger) : BackgroundService
 {
@@ -70,7 +70,7 @@ internal sealed class FolderWatcher(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        var settings = options.Value;
+        var settings = options.CurrentValue;
         if (!settings.BackgroundEnabled)
         {
             logger.LogInformation("Klasör izleme kapalı");
