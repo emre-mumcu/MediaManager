@@ -15,7 +15,7 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206121901_P9_1_Search";
+    public override string LastMigrationId => "20261206123805_P9_2_UserLists";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1202,6 +1202,15 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("MediaItemId")
                     .HasColumnType("TEXT");
 
+                b.Property<DateTime?>("FavoriteAddedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("InWatchlist")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("IsFavorite")
+                    .HasColumnType("INTEGER");
+
                 b.Property<bool>("IsPlayed")
                     .HasColumnType("INTEGER");
 
@@ -1214,14 +1223,26 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                 b.Property<long>("PositionTicks")
                     .HasColumnType("INTEGER");
 
+                b.Property<DateTime?>("WatchlistAddedAt")
+                    .HasColumnType("TEXT");
+
                 b.HasKey("UserId", "MediaItemId");
 
                 b.HasIndex("MediaItemId");
 
-                b.HasIndex("UserId", "LastPlayedAt")
+                b.HasIndex(new[] { "UserId", "LastPlayedAt" }, "IX_UserItemData_ContinueWatching")
                     .IsDescending(false, true)
-                    .HasDatabaseName("IX_UserItemData_ContinueWatching")
                     .HasFilter("\"PositionTicks\" > 0 AND \"IsPlayed\" = 0");
+
+                b.HasIndex(new[] { "UserId", "FavoriteAddedAt" }, "IX_UserItemData_Favorites")
+                    .HasFilter("\"IsFavorite\" = 1");
+
+                b.HasIndex(new[] { "UserId", "LastPlayedAt" }, "IX_UserItemData_History")
+                    .IsDescending(false, true)
+                    .HasFilter("\"LastPlayedAt\" IS NOT NULL");
+
+                b.HasIndex(new[] { "UserId", "WatchlistAddedAt" }, "IX_UserItemData_Watchlist")
+                    .HasFilter("\"InWatchlist\" = 1");
 
                 b.ToTable("UserItemData");
             });

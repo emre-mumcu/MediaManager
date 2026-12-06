@@ -43,7 +43,7 @@ public enum NextEpisodeKind
 public sealed record NextEpisode(Guid EpisodeId, string Title, EpisodeRef Episode, int? ThumbVersion, bool IsOffline, NextEpisodeKind Kind);
 
 /// <summary>Bir öğenin kullanıcıya özel oynatma durumu.</summary>
-public sealed record PlaybackState(TimeSpan ResumePosition, bool IsPlayed, int PlayCount);
+public sealed record PlaybackState(TimeSpan ResumePosition, bool IsPlayed, int PlayCount, bool IsFavorite = false, bool InWatchlist = false);
 
 /// <summary>
 /// İzleme ilerlemesi (P0 §7, ADR-0012). Süre her zaman analiz sonucundan (veritabanı) alınır; istemcinin bildirdiği
@@ -99,7 +99,7 @@ public sealed class PlaybackProgressService(
             .SingleOrDefaultAsync(d => d.UserId == userId && d.MediaItemId == itemId, cancellationToken);
         return data is null
             ? new PlaybackState(TimeSpan.Zero, false, 0)
-            : new PlaybackState(TimeSpan.FromTicks(data.PositionTicks), data.IsPlayed, data.PlayCount);
+            : new PlaybackState(TimeSpan.FromTicks(data.PositionTicks), data.IsPlayed, data.PlayCount, data.IsFavorite, data.InWatchlist);
     }
 
     /// <summary>Yarıda bırakılan öğeler, en son izlenen önce (IX_UserItemData_ContinueWatching).</summary>

@@ -129,4 +129,13 @@
   <data name="Search.Placeholder" xml:space="preserve">
     <value>Search movies, shows, people, photos</value>
   </data>
+  <data name="Nav.Favorites" xml:space="preserve">
+    <value>Favorites</value>
+  </data>
+  <data name="Nav.Watchlist" xml:space="preserve">
+    <value>Watchlist</value>
+  </data>
+  <data name="Nav.History" xml:space="preserve">
+    <value>History</value>
+  </data>
 </root>

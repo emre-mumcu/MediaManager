@@ -59,7 +59,7 @@
 
 @foreach (var group in _results.Groups)
 {
-    var shape = Shape(group.Kind);
+    var shape = CardShapes.For(group.Kind);
     var heading = $"results-{group.Kind}";
     <section aria-labelledby="@heading">
         <div class="mm-shelf-head">
@@ -128,11 +128,4 @@
 
     private string Link(MediaItemKind? kind) =>
         $"search?q={Uri.EscapeDataString(Q ?? string.Empty)}" + (kind is { } value ? $"&kind={value}" : string.Empty);
-
-    private static CardShape Shape(MediaItemKind kind) => kind switch
-    {
-        MediaItemKind.Episode or MediaItemKind.Video => CardShape.Thumb,
-        MediaItemKind.Photo => CardShape.Square,
-        _ => CardShape.Poster,
-    };
 }

@@ -1,0 +1,65 @@
+@using MediaManager.Application.Playback
+@inject UserListService Lists
+@inject IStringLocalizer<MediaText> T
+
+@* Favori ve izleme listesi düğmeleri (İB 9.2): JavaScript'siz form gönderimi; durum sunucuda değişir ve düğme yeniden çizilir. *@
+<form method="post" @formname="@($"user-list-{ItemId:N}")" @onsubmit="ToggleAsync" data-enhance class="d-inline-flex gap-1 mb-3 me-1">
+    <AntiforgeryToken />
+    <button type="submit" name="ListAction" value="@(_favorite ? "favorite-off" : "favorite-on")" aria-pressed="@(_favorite ? "true" : "false")"
+            class="btn btn-glass btn-sm rounded-pill px-3 d-inline-flex align-items-center gap-2">
+        <i class="bi @(_favorite ? "bi-heart-fill text-danger" : "bi-heart")" aria-hidden="true"></i>@T["Lists.Favorite"]
+    </button>
+    <button type="submit" name="ListAction" value="@(_watchlist ? "watchlist-off" : "watchlist-on")" aria-pressed="@(_watchlist ? "true" : "false")"
+            class="btn btn-glass btn-sm rounded-pill px-3 d-inline-flex align-items-center gap-2">
+        <i class="bi @(_watchlist ? "bi-bookmark-check-fill" : "bi-bookmark-plus")" aria-hidden="true"></i>@T["Lists.WatchlistButton"]
+    </button>
+</form>
+
+@code {
+    private bool _favorite;
+    private bool _watchlist;
+
+    [Parameter, EditorRequired]
+    public Guid ItemId { get; set; }
+
+    [Parameter]
+    public bool IsFavorite { get; set; }
+
+    [Parameter]
+    public bool InWatchlist { get; set; }
+
+    [SupplyParameterFromForm]
+    private string? ListAction { get; set; }
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    protected override void OnInitialized()
+    {
+        _favorite = IsFavorite;
+        _watchlist = InWatchlist;
+    }
+
+    private async Task ToggleAsync()
+    {
+        var (list, value) = ListAction switch
+        {
+            "favorite-on" => (UserListKind.Favorites, true),
+            "favorite-off" => (UserListKind.Favorites, false),
+            "watchlist-on" => (UserListKind.Watchlist, true),
+            "watchlist-off" => (UserListKind.Watchlist, false),
+            _ => (default(UserListKind?), false),
+        };
+        if (list is { } kind && await Lists.SetAsync(ItemId, kind, value, HttpContext?.RequestAborted ?? CancellationToken.None))
+        {
+            if (kind == UserListKind.Favorites)
+            {
+                _favorite = value;
+            }
+            else
+            {
+                _watchlist = value;
+            }
+        }
+    }
+}

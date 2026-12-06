@@ -8,7 +8,7 @@ namespace MediaManager.Domain.Playback;
 /// <item>Tamamlanma eşiğine ulaşınca öğe izlendi olur, konum sıfırlanır ve "Devam Et"ten çıkar.
 /// Oynatma sayısı yalnızca bu geçişte bir kez artar.</item>
 /// </list>
-/// Favori ve izleme listesi Phase 9'da eklenir.
+/// Favori ve izleme listesi kullanıcının kendi listeleridir (İB 9.2); oynatma durumundan bağımsızdır.
 /// </summary>
 public sealed class UserItemData
 {
@@ -34,6 +34,40 @@ public sealed class UserItemData
     public int PlayCount { get; private set; }
 
     public DateTime? LastPlayedAt { get; private set; }
+
+    public bool IsFavorite { get; private set; }
+
+    /// <summary>Favoriye eklenme zamanı (liste sırası); favori değilse <c>null</c>.</summary>
+    public DateTime? FavoriteAddedAt { get; private set; }
+
+    public bool InWatchlist { get; private set; }
+
+    /// <summary>İzleme listesine eklenme zamanı; listede değilse <c>null</c>.</summary>
+    public DateTime? WatchlistAddedAt { get; private set; }
+
+    /// <summary>Favori durumunu ayarlar; zaten aynıysa eklenme zamanı değişmez.</summary>
+    public void SetFavorite(bool value, DateTime nowUtc)
+    {
+        if (IsFavorite == value)
+        {
+            return;
+        }
+
+        IsFavorite = value;
+        FavoriteAddedAt = value ? nowUtc : null;
+    }
+
+    /// <summary>İzleme listesi durumunu ayarlar; zaten aynıysa eklenme zamanı değişmez.</summary>
+    public void SetWatchlist(bool value, DateTime nowUtc)
+    {
+        if (InWatchlist == value)
+        {
+            return;
+        }
+
+        InWatchlist = value;
+        WatchlistAddedAt = value ? nowUtc : null;
+    }
 
     /// <summary>Oynatıcının bildirdiği konumu eşiklere göre işler.</summary>
     /// <param name="position">Oynatma konumu.</param>

@@ -1017,4 +1017,37 @@
   <data name="Search.Submit" xml:space="preserve">
     <value>Search</value>
   </data>
+  <data name="Lists.Favorites" xml:space="preserve">
+    <value>Favorites</value>
+  </data>
+  <data name="Lists.Watchlist" xml:space="preserve">
+    <value>Watchlist</value>
+  </data>
+  <data name="Lists.History" xml:space="preserve">
+    <value>Watch history</value>
+  </data>
+  <data name="Lists.Favorite" xml:space="preserve">
+    <value>Favorite</value>
+  </data>
+  <data name="Lists.WatchlistButton" xml:space="preserve">
+    <value>Watchlist</value>
+  </data>
+  <data name="Lists.Empty.Title" xml:space="preserve">
+    <value>Nothing here yet</value>
+  </data>
+  <data name="Lists.Empty.Favorites" xml:space="preserve">
+    <value>Add titles to your favorites with the heart button on their page.</value>
+  </data>
+  <data name="Lists.Empty.Watchlist" xml:space="preserve">
+    <value>Add what you want to watch later from its page.</value>
+  </data>
+  <data name="Lists.Empty.History" xml:space="preserve">
+    <value>Titles you start watching appear here.</value>
+  </data>
+  <data name="Lists.WatchedOn" xml:space="preserve">
+    <value>Watched: {0}</value>
+  </data>
+  <data name="Lists.StartedOn" xml:space="preserve">
+    <value>Last watched: {0}</value>
+  </data>
 </root>

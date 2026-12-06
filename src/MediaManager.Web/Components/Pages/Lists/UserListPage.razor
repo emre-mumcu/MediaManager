@@ -1,0 +1,52 @@
+@page "/favorites"
+@page "/watchlist"
+@using MediaManager.Application.Media
+@using MediaManager.Application.Playback
+@inject UserListService Lists
+@inject NavigationManager Navigation
+@inject IStringLocalizer<MediaText> T
+@inject IStringLocalizer<EnumText> E
+
+@* Favoriler ve izleme listesi (İB 9.2): en son eklenen önce; poster ve yatay kartlar ayrı ızgaralarda. *@
+<PageTitle>@Title</PageTitle>
+
+<h1 class="h2 mb-4">@Title</h1>
+
+@if (_cards.Count == 0)
+{
+    <EmptyState Icon="@(_list == UserListKind.Favorites ? "bi-heart" : "bi-bookmark")" Title="@T["Lists.Empty.Title"]"
+                Description="@T[_list == UserListKind.Favorites ? "Lists.Empty.Favorites" : "Lists.Empty.Watchlist"]" />
+}
+else
+{
+    @foreach (var group in _cards.GroupBy(card => CardShapes.For(card.Kind)).OrderBy(group => group.Key))
+    {
+        <div class="mb-4">
+            <CardGrid Shape="group.Key">
+                @foreach (var item in group)
+                {
+                    <MediaTile Href="@MediaImages.Link(item)" Title="@item.Title" Shape="group.Key" ImageUrl="@MediaImages.ForCard(item, group.Key)"
+                               Meta="@(item.Year?.ToString(CultureInfo.InvariantCulture) ?? E.Display(item.Kind))" IsOffline="item.IsOffline" />
+                }
+            </CardGrid>
+        </div>
+    }
+}
+
+@code {
+    private UserListKind _list;
+    private IReadOnlyList<MediaCard> _cards = [];
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    private string Title => T[_list == UserListKind.Favorites ? "Lists.Favorites" : "Lists.Watchlist"];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _list = Navigation.ToBaseRelativePath(Navigation.Uri).StartsWith("watchlist", StringComparison.OrdinalIgnoreCase)
+            ? UserListKind.Watchlist
+            : UserListKind.Favorites;
+        _cards = await Lists.GetAsync(_list, HttpContext?.RequestAborted ?? CancellationToken.None);
+    }
+}

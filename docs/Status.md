@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-12-06
 **Güncel faz:** Phase 9 — Advanced Features
-**Güncel adım:** İB 9.1 (arama) kodlandı; commit onayı bekliyor
+**Güncel adım:** İB 9.2 (favoriler, izleme listesi, geçmiş) kodlandı; commit onayı bekliyor
 
 ---
 
@@ -21,7 +21,7 @@
 | Phase 6 — Media Management | ✔ Tamamlandı (2026-12-01); kişi fotoğrafları ertelendi |
 | Phase 7 — Playback | ✔ Tamamlandı (2026-12-02); kabul kriterleri 1 ve 3 kısmen (aşağıda) |
 | Phase 8 — Photo Gallery | ✔ Kodlandı (2026-12-06); kabul 3 (100.000 kayıt p95) Phase 11 ölçümüne kaldı, tarayıcı kontrolü bekliyor |
-| Phase 9 — Advanced Features | Devam ediyor (9.1 ✔) |
+| Phase 9 — Advanced Features | Devam ediyor (9.1, 9.2 ✔) |
 | Phase 10 — Administration | Başlamadı |
 | Phase 11 — Quality & Release | Başlamadı |
 
@@ -1375,7 +1375,7 @@ Yok.
 | İB | İçerik | Durum |
 |---|---|---|
 | 9.1 | FTS5 `search_index` (migration `P9_1_Search`), artımlı güncelleme, `/search` sayfası, üst çubukta arama | ✔ |
-| 9.2 | Favoriler, izleme listesi, izleme geçmişi | Bekliyor |
+| 9.2 | Favoriler, izleme listesi, izleme geçmişi (migration `P9_2_UserLists`) | ✔ |
 | 9.3 | Bildirimler | Bekliyor |
 | 9.4 | Yerel öneriler | Bekliyor |
 | 9.5 | Arka plan işleri ekranı | Bekliyor |
@@ -1388,9 +1388,23 @@ Yok.
 - Atlanan: 170.000 öğede p95 ölçümü (kabul 2) Phase 11'e kaldı. Arama sayfası tarayıcıda denenmedi.
 - Test sonucu: 1326 test; 1300 başarılı, 26 atlandı (FFmpeg yok); 0 uyarı.
 
+### İB 9.2 notları
+
+- `UserItemData` artık şu alanları da tutar: `IsFavorite`/`FavoriteAddedAt`, `InWatchlist`/`WatchlistAddedAt`. Migration `P9_2_UserLists` üç kısmi indeks ekler: favoriler, izleme listesi, geçmiş. Aynı sütunları kullanan "Devam Et" indeksi korunsun diye indeksler adlandırılmış olarak tanımlandı.
+- `UserListService`:
+  - Ekleme ve çıkarma yalnızca kullanıcının görebildiği filme, diziye, bölüme ve videoya yapılabilir.
+  - Listeler en son eklenen önce sıralanır, en fazla 500 öğe gösterilir.
+  - Geçmiş `LastPlayedAt` alanına göre, sayfa başına 60 öğe gösterilir.
+  - Erişimi sonradan kalkan öğe listede kalır ama gösterilmez.
+- Arayüz:
+  - İçerik ve dizi sayfalarında `ListButtons` var: JavaScript kullanmayan form, `aria-pressed` ile.
+  - Yeni sayfalar: `/favorites`, `/watchlist`, `/history`; kenar menüsünde bağlantıları var.
+- Mobilde liste bağlantıları "Kütüphaneler" panelinin altında. Atlanan: tarayıcı kontrolü.
+- Test sonucu: 1330 test; 1304 başarılı, 26 atlandı (FFmpeg yok); 0 uyarı.
+
 ## Sıradaki adım
 
-İB 9.2 (favoriler, izleme listesi, geçmiş). Phase 8 kullanıcı kontrolü: galeri görüntüleyicisi tarayıcıda; FFmpeg yeniden kurulmalı (`C:\FFmpeg\bin`). Phase 7 açık kullanıcı kontrolleri: Chrome ve mobil tarayıcıda oynatma; ASS/PGS altyazılı gerçek dosya.
+İB 9.3 (bildirimler). Phase 8 kullanıcı kontrolü: galeri görüntüleyicisi tarayıcıda; FFmpeg yeniden kurulmalı (`C:\FFmpeg\bin`). Phase 7 açık kullanıcı kontrolleri: Chrome ve mobil tarayıcıda oynatma; ASS/PGS altyazılı gerçek dosya.
 
 Phase 5 için kullanıcı testleri:
 - Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.

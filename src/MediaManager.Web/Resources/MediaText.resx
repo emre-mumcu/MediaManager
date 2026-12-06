@@ -1017,4 +1017,37 @@
   <data name="Search.Submit" xml:space="preserve">
     <value>Ara</value>
   </data>
+  <data name="Lists.Favorites" xml:space="preserve">
+    <value>Favoriler</value>
+  </data>
+  <data name="Lists.Watchlist" xml:space="preserve">
+    <value>İzleme listesi</value>
+  </data>
+  <data name="Lists.History" xml:space="preserve">
+    <value>İzleme geçmişi</value>
+  </data>
+  <data name="Lists.Favorite" xml:space="preserve">
+    <value>Favori</value>
+  </data>
+  <data name="Lists.WatchlistButton" xml:space="preserve">
+    <value>İzleme listesi</value>
+  </data>
+  <data name="Lists.Empty.Title" xml:space="preserve">
+    <value>Burada henüz bir şey yok</value>
+  </data>
+  <data name="Lists.Empty.Favorites" xml:space="preserve">
+    <value>Bir içeriğin sayfasında kalp düğmesiyle favorilere ekleyin.</value>
+  </data>
+  <data name="Lists.Empty.Watchlist" xml:space="preserve">
+    <value>Sonra izlemek istediklerinizi içerik sayfasından listeye ekleyin.</value>
+  </data>
+  <data name="Lists.Empty.History" xml:space="preserve">
+    <value>İzlemeye başladığınız içerikler burada görünür.</value>
+  </data>
+  <data name="Lists.WatchedOn" xml:space="preserve">
+    <value>İzlendi: {0}</value>
+  </data>
+  <data name="Lists.StartedOn" xml:space="preserve">
+    <value>Son izleme: {0}</value>
+  </data>
 </root>

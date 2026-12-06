@@ -387,6 +387,7 @@ Hiçbir öğeye bağlı olmayan Person, Genre ve Tag kayıtları bakım işi tar
 | PlayCount | int | |
 | LastPlayedAt | DateTime? | |
 | IsFavorite | bool | |
+| FavoriteAddedAt | DateTime? | Favori listesi sırası (İB 9.2) |
 | InWatchlist | bool | |
 | WatchlistAddedAt | DateTime? | |
 | LastMediaFileId | Guid? | Son oynatılan sürüm (FK SetNull) |
@@ -395,8 +396,9 @@ Hiçbir öğeye bağlı olmayan Person, Genre ve Tag kayıtları bakım işi tar
 Index'ler:
 
 - IX (UserId, LastPlayedAt DESC) WHERE PositionTicks > 0 AND IsPlayed = 0 — **Devam Et**
-- IX (UserId, IsFavorite) WHERE IsFavorite = 1
-- IX (UserId, WatchlistAddedAt) WHERE InWatchlist = 1
+- IX (UserId, FavoriteAddedAt) WHERE IsFavorite = 1 — Favoriler (İB 9.2)
+- IX (UserId, WatchlistAddedAt) WHERE InWatchlist = 1 — İzleme listesi
+- IX (UserId, LastPlayedAt DESC) WHERE LastPlayedAt IS NOT NULL — İzleme geçmişi (İB 9.2)
 
 **PlaybackSession** — izleme geçmişi ve aktif yayınlar
 

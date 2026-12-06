@@ -1,0 +1,39 @@
+@page "/history"
+@using MediaManager.Application.Playback
+@inject UserListService Lists
+@inject IStringLocalizer<MediaText> T
+
+@* İzleme geçmişi (İB 9.2): en son izlenen önce, sayfalı. *@
+<PageTitle>@T["Lists.History"]</PageTitle>
+
+<h1 class="h2 mb-4">@T["Lists.History"]</h1>
+
+@if (_page.Entries.Count == 0)
+{
+    <EmptyState Icon="bi-clock-history" Title="@T["Lists.Empty.Title"]" Description="@T["Lists.Empty.History"]" />
+}
+else
+{
+    <CardGrid Shape="CardShape.Thumb">
+        @foreach (var entry in _page.Entries)
+        {
+            <MediaTile Href="@MediaImages.Link(entry.Card)" Title="@entry.Card.Title" Shape="CardShape.Thumb"
+                       ImageUrl="@MediaImages.ForCard(entry.Card, CardShape.Thumb)" IsOffline="entry.Card.IsOffline"
+                       Meta="@T[entry.IsPlayed ? "Lists.WatchedOn" : "Lists.StartedOn", DisplayFormat.Date(entry.LastPlayedAt)]" />
+        }
+    </CardGrid>
+    <Pager CurrentPage="_page.Page" PageCount="_page.PageCount" Link="@(page => $"history?page={page}")" />
+}
+
+@code {
+    private HistoryPage _page = new([], 1, 1);
+
+    [SupplyParameterFromQuery(Name = "page")]
+    public int? PageNumber { get; set; }
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    protected override async Task OnParametersSetAsync() =>
+        _page = await Lists.GetHistoryAsync(PageNumber ?? 1, HttpContext?.RequestAborted ?? CancellationToken.None);
+}

@@ -129,4 +129,13 @@
   <data name="Search.Placeholder" xml:space="preserve">
     <value>Film, dizi, kişi, fotoğraf ara</value>
   </data>
+  <data name="Nav.Favorites" xml:space="preserve">
+    <value>Favoriler</value>
+  </data>
+  <data name="Nav.Watchlist" xml:space="preserve">
+    <value>İzleme listesi</value>
+  </data>
+  <data name="Nav.History" xml:space="preserve">
+    <value>Geçmiş</value>
+  </data>
 </root>

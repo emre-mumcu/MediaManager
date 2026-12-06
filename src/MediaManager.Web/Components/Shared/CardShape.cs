@@ -1,4 +1,5 @@
 using MediaManager.Domain.Libraries;
+using MediaManager.Domain.Media;
 
 namespace MediaManager.Web.Components.Shared;
 
@@ -34,6 +35,14 @@ internal static class CardShapes
     {
         LibraryKind.Videos => CardShape.Thumb,
         LibraryKind.Photos => CardShape.Square,
+        _ => CardShape.Poster,
+    };
+
+    /// <summary>Öğe türüne göre kart biçimi: bölüm ve video yatay, fotoğraf kare, diğerleri poster.</summary>
+    public static CardShape For(MediaItemKind kind) => kind switch
+    {
+        MediaItemKind.Episode or MediaItemKind.Video => CardShape.Thumb,
+        MediaItemKind.Photo => CardShape.Square,
         _ => CardShape.Poster,
     };
 }

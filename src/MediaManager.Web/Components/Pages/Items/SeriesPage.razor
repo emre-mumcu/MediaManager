@@ -61,6 +61,10 @@
                     <p class="col-lg-9 mb-3 text-break">@overview</p>
                 }
             }
+            @if (_state is { } listState)
+            {
+                <ListButtons ItemId="Id" IsFavorite="listState.IsFavorite" InWatchlist="listState.InWatchlist" />
+            }
             @if (_canEdit)
             {
                 <a class="btn btn-glass btn-sm rounded-pill px-3 mb-3 d-inline-flex align-items-center gap-2" href="@($"items/{Id}/edit")">
@@ -182,6 +186,8 @@
     public Guid Id { get; set; }
 
     /// <summary>Seçilen sezon numarası (0 = özel bölümler); yoksa ilk normal sezon.</summary>
+    private PlaybackState? _state;
+
     private bool _canEdit;
 
     /// <summary>Düzenleme sayfasından dönüşte "kaydedildi" bildirimi.</summary>
@@ -205,6 +211,7 @@
         }
 
         _next = await Progress.GetNextEpisodeAsync(Id, cancellationToken);
+        _state = await Progress.GetStateAsync(Id, cancellationToken);
         _canEdit = await Editor.CanEditAsync(cancellationToken);
     }
 }

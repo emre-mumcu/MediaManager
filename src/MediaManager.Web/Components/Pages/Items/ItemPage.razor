@@ -102,6 +102,10 @@
                     <p class="col-lg-9 mb-3 text-break">@overview</p>
                 }
             }
+            @if (_item.ExtraType is null)
+            {
+                <ListButtons ItemId="Id" IsFavorite="_state.IsFavorite" InWatchlist="_state.InWatchlist" />
+            }
             @if (_canEdit)
             {
                 <a class="btn btn-glass btn-sm rounded-pill px-3 mb-3 d-inline-flex align-items-center gap-2" href="@($"items/{Id}/edit")">

@@ -256,10 +256,18 @@ internal sealed class UserItemDataConfiguration : IEntityTypeConfiguration<UserI
         builder.HasKey(data => new { data.UserId, data.MediaItemId });
 
         // "Devam Et" listesi (Database-Design §3.6).
-        builder.HasIndex(data => new { data.UserId, data.LastPlayedAt })
+        builder.HasIndex(data => new { data.UserId, data.LastPlayedAt }, "IX_UserItemData_ContinueWatching")
             .IsDescending(false, true)
-            .HasFilter("\"PositionTicks\" > 0 AND \"IsPlayed\" = 0")
-            .HasDatabaseName("IX_UserItemData_ContinueWatching");
+            .HasFilter("\"PositionTicks\" > 0 AND \"IsPlayed\" = 0");
+
+        // Favoriler, izleme listesi ve izleme geçmişi (İB 9.2, Database-Design §3.6).
+        builder.HasIndex(data => new { data.UserId, data.FavoriteAddedAt }, "IX_UserItemData_Favorites")
+            .HasFilter("\"IsFavorite\" = 1");
+        builder.HasIndex(data => new { data.UserId, data.WatchlistAddedAt }, "IX_UserItemData_Watchlist")
+            .HasFilter("\"InWatchlist\" = 1");
+        builder.HasIndex(data => new { data.UserId, data.LastPlayedAt }, "IX_UserItemData_History")
+            .IsDescending(false, true)
+            .HasFilter("\"LastPlayedAt\" IS NOT NULL");
 
         // Kullanıcı silinince izleme verisi de silinir (İB 5.3, ADR-0032).
         builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(data => data.UserId).OnDelete(DeleteBehavior.Cascade);
