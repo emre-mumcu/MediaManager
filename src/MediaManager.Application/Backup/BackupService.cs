@@ -153,6 +153,9 @@ public sealed class BackupService(
         await db.SaveChangesAsync(cancellationToken);
     }
 
+    /// <summary>Yedeklerin yazıldığı ve geri yüklenebilir yedeklerin listelendiği dizin.</summary>
+    public string Directory => TargetDirectory();
+
     private string TargetDirectory() =>
         string.IsNullOrWhiteSpace(options.CurrentValue.Directory) ? archiver.DefaultDirectory : options.CurrentValue.Directory;
 

@@ -669,4 +669,61 @@
   <data name="UserMenu.Backup" xml:space="preserve">
     <value>Yedekleme</value>
   </data>
+  <data name="Maintenance.Title" xml:space="preserve">
+    <value>Bakım çalışması</value>
+  </data>
+  <data name="Maintenance.Message" xml:space="preserve">
+    <value>Yedek geri yükleniyor ve uygulama yeniden başlatılıyor. Sayfa birkaç saniyede bir kendini yeniler; açılmazsa biraz bekleyip yenileyin.</value>
+  </data>
+  <data name="Restore.Title" xml:space="preserve">
+    <value>Geri yükle</value>
+  </data>
+  <data name="Restore.Help" xml:space="preserve">
+    <value>Seçilen yedek bütün verinin yerine geçer: kullanıcılar, izleme geçmişi, kütüphaneler ve ayarlar yedeğin alındığı ana döner. Önce mevcut durumun yedeği otomatik alınır. Uygulama bakım moduna geçer ve yeniden başlatılır. Medya dosyalarına dokunulmaz.</value>
+  </data>
+  <data name="Restore.NoBackups" xml:space="preserve">
+    <value>Yedek dizininde geri yüklenebilir yedek yok. Başka bilgisayardan getirdiğiniz yedeği yedek dizinine kopyalayın.</value>
+  </data>
+  <data name="Restore.Backup" xml:space="preserve">
+    <value>Yedek</value>
+  </data>
+  <data name="Restore.Password" xml:space="preserve">
+    <value>Yedek parolası</value>
+  </data>
+  <data name="Restore.PasswordHelp" xml:space="preserve">
+    <value>Yedek başka bir bilgisayarda alındıysa gerekir; aynı bilgisayarda boş bırakılabilir.</value>
+  </data>
+  <data name="Restore.ConfirmReset" xml:space="preserve">
+    <value>Anahtarlar geri getirilemezse bütün kullanıcıların 2FA ayarının sıfırlanmasını kabul ediyorum.</value>
+  </data>
+  <data name="Restore.Start" xml:space="preserve">
+    <value>Geri yüklemeyi başlat</value>
+  </data>
+  <data name="Restore.Started" xml:space="preserve">
+    <value>Geri yükleme başladı. Uygulama birazdan yeniden başlayacak; ardından yeniden giriş yapmanız gerekebilir.</value>
+  </data>
+  <data name="Restore.LastFailed" xml:space="preserve">
+    <value>Son geri yükleme denemesi başarısız oldu: {0}</value>
+  </data>
+  <data name="Restore.Error.Forbidden" xml:space="preserve">
+    <value>Geri yüklemeyi yalnızca SuperAdmin başlatabilir.</value>
+  </data>
+  <data name="Restore.Error.NotFound" xml:space="preserve">
+    <value>Yedek bulunamadı.</value>
+  </data>
+  <data name="Restore.Error.Corrupt" xml:space="preserve">
+    <value>Yedek doğrulanamadı; dosya bozuk veya eksik.</value>
+  </data>
+  <data name="Restore.Error.NewerVersion" xml:space="preserve">
+    <value>Yedek bu sürümden daha yeni bir sürümle alınmış.</value>
+  </data>
+  <data name="Restore.Error.WrongPassword" xml:space="preserve">
+    <value>Yedek parolası yanlış.</value>
+  </data>
+  <data name="Restore.Error.ConfirmationRequired" xml:space="preserve">
+    <value>Bu yedeğin anahtarları bu bilgisayarda açılamıyor. Yedek parolasını girin ya da bütün kullanıcıların 2FA ayarının sıfırlanmasını onaylayın.</value>
+  </data>
+  <data name="Restore.Error.Busy" xml:space="preserve">
+    <value>Bir geri yükleme zaten sürüyor.</value>
+  </data>
 </root>

@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-12-06
 **Güncel faz:** Phase 10 — Administration
-**Güncel adım:** İB 10.4 (yedekleme, ADR-0035) kodlandı; commit onayı bekliyor
+**Güncel adım:** İB 10.5 (geri yükleme, ADR-0036) kodlandı; commit onayı bekliyor
 
 ---
 
@@ -22,7 +22,7 @@
 | Phase 7 — Playback | ✔ Tamamlandı (2026-12-02); kabul kriterleri 1 ve 3 kısmen (aşağıda) |
 | Phase 8 — Photo Gallery | ✔ Kodlandı (2026-12-06); kabul 3 (100.000 kayıt p95) Phase 11 ölçümüne kaldı, tarayıcı kontrolü bekliyor |
 | Phase 9 — Advanced Features | ✔ Kodlandı (2026-12-06); kabul 2 (arama p95) Phase 11 ölçümüne kaldı, canlı ekranlar tarayıcı kontrolü bekliyor |
-| Phase 10 — Administration | Devam ediyor (10.1–10.4 ✔) |
+| Phase 10 — Administration | Devam ediyor (10.1–10.5 ✔) |
 | Phase 11 — Quality & Release | Başlamadı |
 
 ---
@@ -1453,7 +1453,7 @@ Yok.
 | 10.2 | Sunucu ayarları (`/admin/settings`, ADR-0034) | ✔ (tarayıcıda denenmedi) |
 | 10.3 | Activity/Audit log görüntüleyici, log indirme | ✔ (tarayıcıda denenmedi) |
 | 10.4 | Backup (taşınabilir anahtar, T1; ADR-0035) | ✔ (tarayıcıda denenmedi) |
-| 10.5 | Restore (bakım modu) | Bekliyor |
+| 10.5 | Restore (bakım modu; ADR-0036) | ✔ (gerçek yeniden başlatma elle denenmedi) |
 | 10.6 | Depolama yönetimi, dokümanlar | Bekliyor |
 
 ### İB 10.1 notları
@@ -1521,9 +1521,34 @@ Yok.
   - Elle "yeniden doğrula" düğmesi yok; doğrulama her yedekte otomatik yapılır, restore öncesinde de yapılacak.
 - Test sonucu: 1366 test; 1340 başarılı, 26 atlandı (FFmpeg yok); 0 uyarı.
 
+### İB 10.5 notları
+
+- `/admin/backup` sayfasında "Geri yükle" bölümü vardır; yalnızca SuperAdmin görür ve kural servis katmanında da uygulanır.
+  - Yedek dizinindeki yedekler listelenir. Başka bilgisayardan getirilen yedek bu dizine kopyalanır.
+  - Yedek parolası alanı ve 2FA sıfırlama onayı vardır.
+- Akış ADR-0036'dadır:
+  1. Doğrulama: bütünlük, şema sürümü, parola, anahtarların bu makinede açılıp açılmadığı.
+  2. Bakım modu (503 ve kendini yenileyen sayfa) ve geri yükleme öncesi yedek.
+  3. `Data\restore\` klasörüne hazırlık.
+  4. Yeniden başlatma.
+  5. Açılışta dosyaların yerine konması (veritabanı açılmadan; anahtarlar birleştirilir).
+  6. Migration'lardan sonra sonlandırma: `PreRestore` kaydı, `backup.restored` audit kaydı ve gerekirse herkesin 2FA'sının sıfırlanması.
+- Yeniden başlatma:
+  - Konsolda aynı komutla yeni pencere açılır; yeni süreç eskisinin kapanmasını bekler.
+  - Hizmet modunda süreç 75 çıkış koduyla kapanır. Kurtarma ayarı Phase 11'de install.ps1 ile yapılacak.
+- Testler:
+  - Aynı makinede geri yükleme: veri, yüklemeler ve 2FA verisi korunur.
+  - Başka makine (yedekteki DPAPI blokları bozularak taklit edilir): parolayla anahtarlar yerel olarak yeniden korunur ve eski 2FA sırrı çözülür; parolasız senaryoda herkesin 2FA'sı sıfırlanır.
+  - Yarım kalmış hazırlık atılır; kalıp dışı adlar çözülmez.
+  - Servis kuralları; hazırlık hatasında bakım modu kapanır.
+  - Bakım sayfası 503 döner; bölüm yalnızca SuperAdmin'e görünür.
+- Düzeltme (İB 10.4 açığı): anahtar XML'indeki `encryptedSecret` öğesi Data Protection ad alanındadır. Denetim ve yeniden koruma bu ad alanıyla yapılır.
+- Açık: konsolda gerçek yeniden başlatma ve hizmet modu elle denenmedi. Roadmap'teki "bakım sayfası ve kendini toparlama" kriteri bu yüzden açık kaldı.
+- Test sonucu: 1371 test; tam çalıştırmadan sonra düzeltilen tek test (bakım sayfası metni) yeniden çalıştırıldı ve geçti; 26 atlandı (FFmpeg yok); 0 uyarı.
+
 ## Sıradaki adım
 
-İB 10.5 (restore). Phase 9 kullanıcı kontrolü: `/admin/jobs` canlı güncelleme ve iptal (tarama sırasında). İB 9.3 kullanıcı kontrolü: bildirim zilinin canlı güncellenmesi (iki sekme veya yeni cihazdan giriş). Phase 8 kullanıcı kontrolü: galeri görüntüleyicisi tarayıcıda; FFmpeg yeniden kurulmalı (`C:\FFmpeg\bin`). Phase 7 açık kullanıcı kontrolleri: Chrome ve mobil tarayıcıda oynatma; ASS/PGS altyazılı gerçek dosya.
+İB 10.6 (depolama yönetimi, Backup-Restore.md, Configuration.md). İB 10.5 kullanıcı kontrolü: konsolda gerçek geri yükleme (yeni pencerede yeniden başlama). Phase 9 kullanıcı kontrolü: `/admin/jobs` canlı güncelleme ve iptal (tarama sırasında). İB 9.3 kullanıcı kontrolü: bildirim zilinin canlı güncellenmesi (iki sekme veya yeni cihazdan giriş). Phase 8 kullanıcı kontrolü: galeri görüntüleyicisi tarayıcıda; FFmpeg yeniden kurulmalı (`C:\FFmpeg\bin`). Phase 7 açık kullanıcı kontrolleri: Chrome ve mobil tarayıcıda oynatma; ASS/PGS altyazılı gerçek dosya.
 
 Phase 5 için kullanıcı testleri:
 - Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.

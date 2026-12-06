@@ -60,6 +60,8 @@ public static class DependencyInjection
         services.AddSingleton<Backup.BackupPasswordStore>();
         services.AddSingleton<Application.Backup.IBackupPassword>(provider => provider.GetRequiredService<Backup.BackupPasswordStore>());
         services.AddScoped<Application.Backup.IBackupArchiver, Backup.BackupArchiver>();
+        services.AddScoped<Application.Backup.IRestoreStager, Backup.RestoreStager>();
+        services.AddScoped<Backup.RestoreFinalizer>();
         services.AddHostedService<JobWorker>();
 
         services.Configure<FfmpegOptions>(configuration.GetSection(FfmpegOptions.SectionName));

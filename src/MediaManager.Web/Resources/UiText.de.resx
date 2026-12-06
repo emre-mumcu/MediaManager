@@ -669,4 +669,61 @@
   <data name="UserMenu.Backup" xml:space="preserve">
     <value>Sicherung</value>
   </data>
+  <data name="Maintenance.Title" xml:space="preserve">
+    <value>Wartung läuft</value>
+  </data>
+  <data name="Maintenance.Message" xml:space="preserve">
+    <value>Eine Sicherung wird wiederhergestellt und die Anwendung neu gestartet. Diese Seite aktualisiert sich alle paar Sekunden; falls sie nicht lädt, kurz warten und neu laden.</value>
+  </data>
+  <data name="Restore.Title" xml:space="preserve">
+    <value>Wiederherstellen</value>
+  </data>
+  <data name="Restore.Help" xml:space="preserve">
+    <value>Die gewählte Sicherung ersetzt alle Daten: Benutzer, Wiedergabeverlauf, Bibliotheken und Einstellungen kehren zum Stand der Sicherung zurück. Der aktuelle Stand wird vorher automatisch gesichert. Die Anwendung wechselt in den Wartungsmodus und startet neu. Mediendateien bleiben unverändert.</value>
+  </data>
+  <data name="Restore.NoBackups" xml:space="preserve">
+    <value>Im Sicherungsordner gibt es keine wiederherstellbaren Sicherungen. Kopieren Sie eine Sicherung von einem anderen Computer in den Sicherungsordner.</value>
+  </data>
+  <data name="Restore.Backup" xml:space="preserve">
+    <value>Sicherung</value>
+  </data>
+  <data name="Restore.Password" xml:space="preserve">
+    <value>Sicherungspasswort</value>
+  </data>
+  <data name="Restore.PasswordHelp" xml:space="preserve">
+    <value>Erforderlich, wenn die Sicherung auf einem anderen Computer erstellt wurde; auf demselben Computer kann es leer bleiben.</value>
+  </data>
+  <data name="Restore.ConfirmReset" xml:space="preserve">
+    <value>Falls die Schlüssel nicht wiederhergestellt werden können, akzeptiere ich, dass die Zwei-Faktor-Authentifizierung aller Benutzer zurückgesetzt wird.</value>
+  </data>
+  <data name="Restore.Start" xml:space="preserve">
+    <value>Wiederherstellung starten</value>
+  </data>
+  <data name="Restore.Started" xml:space="preserve">
+    <value>Die Wiederherstellung hat begonnen. Die Anwendung startet gleich neu; eventuell müssen Sie sich erneut anmelden.</value>
+  </data>
+  <data name="Restore.LastFailed" xml:space="preserve">
+    <value>Der letzte Wiederherstellungsversuch ist fehlgeschlagen: {0}</value>
+  </data>
+  <data name="Restore.Error.Forbidden" xml:space="preserve">
+    <value>Nur ein SuperAdmin kann eine Wiederherstellung starten.</value>
+  </data>
+  <data name="Restore.Error.NotFound" xml:space="preserve">
+    <value>Die Sicherung wurde nicht gefunden.</value>
+  </data>
+  <data name="Restore.Error.Corrupt" xml:space="preserve">
+    <value>Die Sicherung konnte nicht überprüft werden; die Datei ist beschädigt oder unvollständig.</value>
+  </data>
+  <data name="Restore.Error.NewerVersion" xml:space="preserve">
+    <value>Die Sicherung wurde mit einer neueren Version erstellt.</value>
+  </data>
+  <data name="Restore.Error.WrongPassword" xml:space="preserve">
+    <value>Das Sicherungspasswort ist falsch.</value>
+  </data>
+  <data name="Restore.Error.ConfirmationRequired" xml:space="preserve">
+    <value>Die Schlüssel dieser Sicherung lassen sich auf diesem Computer nicht öffnen. Geben Sie das Sicherungspasswort ein oder bestätigen Sie das Zurücksetzen der Zwei-Faktor-Authentifizierung für alle Benutzer.</value>
+  </data>
+  <data name="Restore.Error.Busy" xml:space="preserve">
+    <value>Eine Wiederherstellung läuft bereits.</value>
+  </data>
 </root>

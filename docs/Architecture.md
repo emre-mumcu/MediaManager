@@ -83,6 +83,7 @@ Tur 2'de kabul edilenler (her biri `docs/adr/` altında ayrı dosya):
 | 0033 | Yerel metadata birleştirme (NFO → gömülü → dosya adı, kilitli alanlar korunur, her seferinde yeniden hesaplanır); gömülü başlık yalnızca "temiz" ise (P0 istisnası); dil ISO 639-2, ülke ISO 3166-1 kodları | Kaynak sırası iş sırasından bağımsız; bozuk sürüm adları başlığı ezmez |
 | 0034 | Sunucu ayarları `ServerSetting` satırlarından yapılandırmaya eklenir (en son kaynak); tüketiciler `IOptionsMonitor` ile canlı okur | Yeniden başlatmadan geçerli olur; ayarlar yedekte; audit kaydı |
 | 0035 | Yedek tek zip: `VACUUM INTO` anlık görüntüsü, ayarlar, anahtarlar, yüklemeler; yedek parolasıyla (PBKDF2 + AES-GCM) taşınabilir anahtar | Başka makinede restore (S8, T1); zamanlanmış yedek de taşınabilir anahtar üretir |
+| 0036 | Geri yükleme arka planda hazırlanır (bakım modu, öncesinde yedek), dosyalar yeniden başlarken veritabanı açılmadan uygulanır; anahtarlar birleştirilir | Canlı dosya değiştirme riski yok; başka makinede taşınabilir anahtar veya onaylı 2FA sıfırlama |
 
 ---
 
@@ -580,7 +581,14 @@ Ayrıca:
 - Ardından tek bir zip oluşturulur (`mm-backup-{yyyyMMdd-HHmmss}.zip`). İçeriği: `manifest.json`, veritabanı, `appsettings.Local.json`, `keys\` dizini, `Uploads\` ve parola belirlenmişse taşınabilir anahtar.
 - Bitmiş zip yeniden açılır ve içindeki veritabanı doğrulanır.
 - Biçim, taşınabilir anahtar ve saklama ADR-0035'tedir. Manuel ve zamanlanmış yedek `JobKind.Backup` işidir; saklama politikası son N yedektir; yedek dizini ayarlanabilir (kütüphane klasörü olamaz).
-- **Restore:** Uygulama bakım moduna geçer → yeni istekler bakım sayfasına yönlendirilir → işler durdurulur → bağlantı havuzu temizlenir (`SqliteConnection.ClearAllPools`) → mevcut veritabanı yedeklenir → dosyalar değiştirilir → uygulama kendini yeniden başlatır (servis modunda recovery ayarı, konsol modunda kullanıcıya bilgi verilir).
+- **Restore (İB 10.5, ADR-0036):** Yalnızca SuperAdmin başlatabilir. Akış:
+  1. Yedek doğrulanır.
+  2. Bakım modu açılır; yeni istekler 503 ve bakım sayfası alır.
+  3. Mevcut durumun yedeği alınır (`PreRestore`).
+  4. Yedek `Data\restore\` klasörüne hazırlanır. Başka makinede anahtarlar taşınabilir anahtardan yerel DPAPI ile yeniden korunur.
+  5. Uygulama kendini yeniden başlatır: konsolda yeni süreç başlar; hizmet modunda süreç 75 çıkış koduyla kapanır ve kurtarma ayarı devreye girer.
+  6. Açılışta dosyalar, veritabanı açılmadan yerine konur.
+  7. Migration'lardan sonra geri yükleme sonlandırılır: audit kaydı yazılır ve gerekirse bütün kullanıcıların 2FA'sı sıfırlanır.
 
 ---
 

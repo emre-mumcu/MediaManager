@@ -1,4 +1,5 @@
 using MediaManager.Application.Abstractions;
+using MediaManager.Infrastructure.Backup;
 using MediaManager.Infrastructure.Configuration;
 
 namespace MediaManager.Web.Hosting;
@@ -18,6 +19,8 @@ internal static class HostingSetup
         var isDevelopment = builder.Environment.IsDevelopment();
 
         var preliminary = AppPathsResolver.Resolve(new StorageOptions { DataRoot = dataRoot }, isDevelopment, programData);
+        // Hazırlanan geri yükleme (İB 10.5, ADR-0036) veritabanı ve yerel ayarlar okunmadan önce uygulanır.
+        RestoreFiles.ApplyDataFiles(preliminary.Data);
         LocalSettings.Insert(builder.Configuration, Path.Combine(preliminary.Data, LocalSettingsFile.FileName));
 
         var options = builder.Configuration.GetSection(StorageOptions.SectionName).Get<StorageOptions>() ?? new StorageOptions();
@@ -29,6 +32,7 @@ internal static class HostingSetup
             Directory.CreateDirectory(directory);
         }
 
+        RestoreFiles.ApplyUploads(preliminary.Data, paths.Uploads);
         builder.Services.AddSingleton(paths);
         return paths;
     }

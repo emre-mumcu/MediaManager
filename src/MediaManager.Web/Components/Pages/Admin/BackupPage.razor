@@ -5,10 +5,12 @@
 @using MediaManager.Domain.Operations
 @using MediaManager.Web.Security
 @inject BackupService Backups
+@inject RestoreService Restore
+@inject RestoreCoordinator Coordinator
 @inject ICurrentUser CurrentUser
 @inject IStringLocalizer<UiText> T
 
-@* Yedekleme (İB 10.4): manuel yedek (arka plan işi), zamanlama ve saklama ayarları, yedek parolası (taşınabilir anahtar, T1) ve geçmiş.
+@* Yedekleme (İB 10.4) ve geri yükleme (İB 10.5, yalnızca SuperAdmin): manuel yedek (arka plan işi), zamanlama ve saklama ayarları, yedek parolası (taşınabilir anahtar, T1) ve geçmiş.
    Yedekler hassas veri (Data Protection anahtarları) içerir; sayfa bunu açıkça uyarır. *@
 <PageTitle>@T["Backup.Title"]</PageTitle>
 
@@ -113,6 +115,56 @@
         </EditForm>
     </section>
 
+    @if (_canRestore)
+    {
+        <section class="col-12" aria-labelledby="backup-restore">
+            <EditForm Model="RestoreForm" FormName="backup-restore" OnSubmit="RestoreAsync" method="post" Enhance class="card border-danger-subtle">
+                <div class="card-body">
+                    <h2 id="backup-restore" class="h5 card-title">@T["Restore.Title"]</h2>
+                    <p class="small text-body-secondary">@T["Restore.Help"]</p>
+                    @if (_restoreStarted)
+                    {
+                        <div class="alert alert-info" role="status">@T["Restore.Started"]</div>
+                    }
+                    else if (Coordinator.LastError is { } lastError)
+                    {
+                        <div class="alert alert-danger" role="alert">@T["Restore.LastFailed", lastError]</div>
+                    }
+                    @if (_restorable.Count == 0)
+                    {
+                        <p class="text-body-secondary mb-0">@T["Restore.NoBackups"]</p>
+                    }
+                    else
+                    {
+                        <div class="row g-3">
+                            <div class="col-lg-6">
+                                <label class="form-label" for="r-file">@T["Restore.Backup"]</label>
+                                <InputSelect id="r-file" class="form-select" @bind-Value="RestoreForm.FileName">
+                                    @foreach (var backup in _restorable)
+                                    {
+                                        <option value="@backup.FileName">@backup.FileName · @DisplayFormat.Size(backup.SizeBytes)</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                            <div class="col-lg-6">
+                                <label class="form-label" for="r-password">@T["Restore.Password"]</label>
+                                <InputText id="r-password" type="password" class="form-control" @bind-Value="RestoreForm.Password" autocomplete="off" aria-describedby="r-password-help" />
+                                <div id="r-password-help" class="form-text">@T["Restore.PasswordHelp"]</div>
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <InputCheckbox id="r-confirm" class="form-check-input" @bind-Value="RestoreForm.ConfirmTwoFactorReset" />
+                                    <label class="form-check-label" for="r-confirm">@T["Restore.ConfirmReset"]</label>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-danger mt-3"><i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>@T["Restore.Start"]</button>
+                    }
+                </div>
+            </EditForm>
+        </section>
+    }
+
     <section class="col-12" aria-labelledby="backup-history">
         <h2 id="backup-history" class="h5">@T["Backup.History"]</h2>
         @if (_overview.Backups.Count == 0)
@@ -178,6 +230,13 @@
     [SupplyParameterFromForm(FormName = "backup-settings")]
     private SettingsModel SettingsForm { get; set; } = null!;
 
+    [SupplyParameterFromForm(FormName = "backup-restore")]
+    private RestoreModel RestoreForm { get; set; } = null!;
+
+    private bool _canRestore;
+    private bool _restoreStarted;
+    private IReadOnlyList<RestorableBackup> _restorable = [];
+
     [SupplyParameterFromForm(FormName = "backup-password")]
     private PasswordModel PasswordForm { get; set; } = null!;
 
@@ -195,6 +254,12 @@
             IntervalHours = _overview.IntervalHours,
         };
         PasswordForm ??= new PasswordModel();
+        RestoreForm ??= new RestoreModel();
+        _canRestore = await Restore.CanRestoreAsync(Aborted);
+        if (_canRestore)
+        {
+            _restorable = Restore.List();
+        }
     }
 
     private async Task RequestAsync()
@@ -245,6 +310,24 @@
         public int KeepCount { get; set; }
 
         public int IntervalHours { get; set; }
+    }
+
+    private async Task RestoreAsync()
+    {
+        var error = await Restore.StartAsync(
+            RestoreForm.FileName ?? string.Empty, RestoreForm.Password, RestoreForm.ConfirmTwoFactorReset, CancellationToken.None);
+        RestoreForm.Password = null;
+        _restoreStarted = error is null;
+        _errors = error is { } value ? ["Restore.Error." + value] : [];
+    }
+
+    private sealed class RestoreModel
+    {
+        public string? FileName { get; set; }
+
+        public string? Password { get; set; }
+
+        public bool ConfirmTwoFactorReset { get; set; }
     }
 
     private sealed class PasswordModel

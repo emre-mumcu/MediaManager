@@ -669,4 +669,61 @@
   <data name="UserMenu.Backup" xml:space="preserve">
     <value>Backup</value>
   </data>
+  <data name="Maintenance.Title" xml:space="preserve">
+    <value>Maintenance in progress</value>
+  </data>
+  <data name="Maintenance.Message" xml:space="preserve">
+    <value>A backup is being restored and the application is restarting. This page refreshes itself every few seconds; if it does not load, wait a moment and reload.</value>
+  </data>
+  <data name="Restore.Title" xml:space="preserve">
+    <value>Restore</value>
+  </data>
+  <data name="Restore.Help" xml:space="preserve">
+    <value>The selected backup replaces all data: users, watch history, libraries and settings return to the time of the backup. The current state is backed up automatically first. The application enters maintenance mode and restarts. Media files are not touched.</value>
+  </data>
+  <data name="Restore.NoBackups" xml:space="preserve">
+    <value>There are no backups to restore in the backup folder. Copy a backup from another computer into the backup folder.</value>
+  </data>
+  <data name="Restore.Backup" xml:space="preserve">
+    <value>Backup</value>
+  </data>
+  <data name="Restore.Password" xml:space="preserve">
+    <value>Backup password</value>
+  </data>
+  <data name="Restore.PasswordHelp" xml:space="preserve">
+    <value>Required if the backup was made on another computer; can be left empty on the same computer.</value>
+  </data>
+  <data name="Restore.ConfirmReset" xml:space="preserve">
+    <value>If the keys cannot be recovered, I accept that two-factor authentication is reset for all users.</value>
+  </data>
+  <data name="Restore.Start" xml:space="preserve">
+    <value>Start restore</value>
+  </data>
+  <data name="Restore.Started" xml:space="preserve">
+    <value>The restore has started. The application will restart shortly; you may need to sign in again.</value>
+  </data>
+  <data name="Restore.LastFailed" xml:space="preserve">
+    <value>The last restore attempt failed: {0}</value>
+  </data>
+  <data name="Restore.Error.Forbidden" xml:space="preserve">
+    <value>Only a SuperAdmin can start a restore.</value>
+  </data>
+  <data name="Restore.Error.NotFound" xml:space="preserve">
+    <value>The backup was not found.</value>
+  </data>
+  <data name="Restore.Error.Corrupt" xml:space="preserve">
+    <value>The backup could not be verified; the file is damaged or incomplete.</value>
+  </data>
+  <data name="Restore.Error.NewerVersion" xml:space="preserve">
+    <value>The backup was made with a newer version than this one.</value>
+  </data>
+  <data name="Restore.Error.WrongPassword" xml:space="preserve">
+    <value>The backup password is wrong.</value>
+  </data>
+  <data name="Restore.Error.ConfirmationRequired" xml:space="preserve">
+    <value>The keys in this backup cannot be opened on this computer. Enter the backup password or confirm that two-factor authentication is reset for all users.</value>
+  </data>
+  <data name="Restore.Error.Busy" xml:space="preserve">
+    <value>A restore is already running.</value>
+  </data>
 </root>

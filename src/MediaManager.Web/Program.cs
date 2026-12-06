@@ -23,6 +23,9 @@ if (args is [AdminRecoveryCommand.Name, .. var commandArgs])
     return await AdminRecoveryCommand.RunAsync(commandArgs, AdminRecoveryCommand.IsWindowsAdministrator, Console.Out);
 }
 
+// Geri yüklemeden sonra yeniden başlatılan süreç önceki sürecin kapanmasını bekler (İB 10.5).
+args = ProcessRestarter.WaitForPreviousProcess(args);
+
 Log.Logger = LoggingSetup.CreateBootstrapLogger();
 
 try
@@ -40,6 +43,8 @@ try
     builder.Services.AddMediaManagerApplication();
     builder.Services.AddMediaManagerInfrastructure(paths, builder.Configuration);
     builder.Services.AddMediaManagerLocalization();
+    builder.Services.AddSingleton<MediaManager.Application.Backup.IMaintenanceMode, MaintenanceMode>();
+    builder.Services.AddSingleton<MediaManager.Application.Backup.IApplicationRestarter, ProcessRestarter>();
     // Interactive Server yalnızca küçük adalar içindir (bildirim zili; ADR-0023); varsayılan Static SSR.
     builder.Services.AddRazorComponents().AddInteractiveServerComponents();
     builder.Services.AddCascadingAuthenticationState();
@@ -52,6 +57,7 @@ try
     await using (var scope = app.Services.CreateAsyncScope())
     {
         await scope.ServiceProvider.GetRequiredService<DatabaseMigrator>().MigrateAsync(app.Lifetime.ApplicationStopping);
+        await scope.ServiceProvider.GetRequiredService<MediaManager.Infrastructure.Backup.RestoreFinalizer>().FinalizeAsync(app.Lifetime.ApplicationStopping);
         await scope.ServiceProvider.GetRequiredService<SetupService>().AdoptLegacyDevelopmentDataAsync(app.Lifetime.ApplicationStopping);
         await scope.ServiceProvider.GetRequiredService<MediaManager.Application.Search.ISearchIndex>().RebuildIfEmptyAsync(app.Lifetime.ApplicationStopping);
     }
@@ -65,6 +71,7 @@ try
     app.UseMiddleware<LocalNetworkOnlyMiddleware>();
     app.UseRateLimiter();
     app.UseRequestLocalization();
+    app.UseMiddleware<MaintenanceMiddleware>();
     app.UseMediaManagerStatusCodePages();
     app.UseMiddleware<SetupGateMiddleware>();
 
