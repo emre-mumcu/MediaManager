@@ -41,7 +41,7 @@ public sealed class LibraryServiceTests
     }
 
     [Theory]
-    [InlineData("Filmler", LibraryKind.Photos, @"D:\x", LibraryError.UnsupportedKind)]
+    [InlineData("Filmler", (LibraryKind)99, @"D:\x", LibraryError.UnsupportedKind)]
     [InlineData("  ", LibraryKind.Movies, @"D:\x", LibraryError.NameInvalid)]
     [InlineData("Göreli", LibraryKind.Movies, @"Filmler", LibraryError.FolderPathNotAbsolute)]
     [InlineData("Boş", LibraryKind.Movies, "", LibraryError.FolderPathNotAbsolute)]

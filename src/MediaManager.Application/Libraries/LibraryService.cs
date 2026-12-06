@@ -99,7 +99,7 @@ public sealed record LibraryLink(Guid Id, string Name, LibraryKind Kind);
 /// </summary>
 public sealed class LibraryService(IMediaDbContext db, IMediaFileSystem fileSystem, IJobQueue jobQueue, TimeProvider timeProvider, MediaAccess access)
 {
-    public static readonly IReadOnlyList<LibraryKind> SupportedKinds = [LibraryKind.Movies, LibraryKind.TvShows, LibraryKind.Videos];
+    public static readonly IReadOnlyList<LibraryKind> SupportedKinds = [LibraryKind.Movies, LibraryKind.TvShows, LibraryKind.Videos, LibraryKind.Photos];
 
     /// <summary>Kütüphane sayfasında listelenen en fazla tarama sorunu.</summary>
     public const int MaxListedIssues = 200;

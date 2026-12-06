@@ -1,0 +1,46 @@
+@using MediaManager.Application.Photos
+@using MediaManager.Domain.Media
+@inject IStringLocalizer<MediaText> T
+
+@* Galeri ızgarası (İB 8.3): kare küçük resimler. Fotoğraf bağlantısı ekran görseline gider; gallery.js tıklamayı yakalayıp
+   görüntüleyiciyi açar (JavaScript yoksa görsel doğrudan açılır). Videolar oynatıcıya gider. *@
+<div class="mm-photo-grid">
+    @foreach (var item in Items)
+    {
+        var thumb = MediaImages.Thumb(item.Id, item.ThumbVersion);
+        if (item.Kind == MediaItemKind.Video)
+        {
+            <a class="mm-photo-tile" href="@($"play/{item.Id}")" aria-label="@($"{T["Gallery.Video"]}: {item.Title}")">
+                <div class="mm-art">@Image(thumb, "bi-camera-video")</div>
+                <span class="mm-video-dot" aria-hidden="true"><i class="bi bi-play-fill"></i></span>
+            </a>
+        }
+        else if (!item.IsSupported)
+        {
+            <div class="mm-photo-tile" title="@item.Title">
+                <div class="mm-art">
+                    <div class="mm-art-fallback flex-column gap-1 small text-center px-2">
+                        <i class="bi bi-file-earmark-image" aria-hidden="true"></i>
+                        <span class="text-truncate mw-100">@item.Title</span>
+                        <span class="badge text-bg-secondary">@T["Gallery.Unsupported"]</span>
+                    </div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <a class="mm-photo-tile" href="@($"api/photos/{item.Id}/view")" data-mm-photo="@item.Id" aria-label="@item.Title">
+                <div class="mm-art">@Image(thumb, "bi-image")</div>
+            </a>
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<GalleryItem> Items { get; set; } = [];
+
+    private RenderFragment Image(string? url, string icon) => url is not null
+        ? @<img src="@url" alt="" loading="lazy" decoding="async" />
+        : @<div class="mm-art-fallback" aria-hidden="true" title="@T["Gallery.Pending"]"><i class="bi @icon"></i></div>;
+}

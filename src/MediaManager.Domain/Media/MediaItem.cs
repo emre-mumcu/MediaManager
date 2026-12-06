@@ -16,7 +16,7 @@ public enum MediaItemKind
 
 /// <summary>
 /// Bütün medya öğelerinin ortak tabanı (ADR-0011: tek TPH tablosu): <see cref="Movie"/>, <see cref="Series"/>, <see cref="Season"/>,
-/// <see cref="Episode"/>, <see cref="Video"/>. Fotoğraf Phase 8'de eklenir.
+/// <see cref="Episode"/>, <see cref="Video"/>, <see cref="Photo"/>.
 /// </summary>
 public abstract class MediaItem
 {
@@ -239,6 +239,15 @@ public abstract class MediaItem
         MetadataRefreshedAt = nowUtc;
     }
 
+    /// <summary>Zaman çizelgesi anahtarı (fotoğraf ve galeri videosu; yerel saat, ADR-0010).</summary>
+    public DateTime? DateTaken { get; private set; }
+
+    /// <summary>Çekim zamanını (yerel saat) belirler.</summary>
+    public void SetDateTaken(DateTime? localTime)
+    {
+        DateTaken = localTime is { } value ? DateTime.SpecifyKind(value, DateTimeKind.Unspecified) : null;
+    }
+
     /// <summary>Öğenin yaş sınırını belirler; <see langword="null"/> kütüphane varsayılanına döner.</summary>
     public void SetContentRating(Guid? contentRatingId, DateTime nowUtc)
     {
@@ -437,5 +446,18 @@ public sealed class Episode : MediaItem
         }
 
         PlaceInSeries(seriesId, seasonId, episodeNumber, episodeNumberEnd, airDate);
+    }
+}
+
+/// <summary>Fotoğraf (Photos kütüphanesi). Tek dosyası ve 1:1 <c>PhotoMetadata</c> kaydı olur (P0 §6A).</summary>
+public sealed class Photo : MediaItem
+{
+    private Photo()
+    {
+    }
+
+    public Photo(Guid libraryId, string title, DateTime nowUtc)
+        : base(MediaItemKind.Photo, libraryId, title, year: null, nowUtc)
+    {
     }
 }

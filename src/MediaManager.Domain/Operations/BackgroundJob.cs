@@ -10,7 +10,6 @@ public enum JobKind
     ProbeBatch = 3,
     ArtworkBatch = 4,
     PhotoExifBatch = 5,
-    PhotoThumbnailBatch = 6,
     Maintenance = 7,
     Backup = 8,
 }

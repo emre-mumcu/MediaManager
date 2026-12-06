@@ -24,6 +24,8 @@ public static class DependencyInjection
         services.AddScoped<MetadataEditService>();
         services.AddScoped<MediaProbeService>();
         services.AddScoped<ArtworkService>();
+        services.AddScoped<Photos.PhotoProcessingService>();
+        services.AddScoped<Photos.PhotoQueries>();
         services.AddScoped<ArtworkEditService>();
         services.AddScoped<ArtworkQueries>();
         services.AddScoped<LibraryService>();
@@ -56,6 +58,7 @@ public static class DependencyInjection
         services.AddScoped<IBackgroundJobHandler, LibraryScanJobHandler>();
         services.AddScoped<IBackgroundJobHandler, ProbeBatchJobHandler>();
         services.AddScoped<IBackgroundJobHandler, ArtworkBatchJobHandler>();
+        services.AddScoped<IBackgroundJobHandler, PhotoBatchJobHandler>();
         services.AddScoped<IBackgroundJobHandler, MaintenanceJobHandler>();
         return services;
     }

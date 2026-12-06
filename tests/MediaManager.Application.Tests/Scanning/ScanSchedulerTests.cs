@@ -27,12 +27,11 @@ public sealed class ScanSchedulerTests
     }
 
     [Fact]
-    public async Task Disabled_offline_and_unsupported_libraries_are_skipped()
+    public async Task Disabled_and_offline_libraries_are_skipped()
     {
         using var database = await TestDatabase.CreateAsync();
         await AddLibraryAsync(database, "Kapalı", lastScan: null, interval: 0);
         await AddLibraryAsync(database, "Çevrimdışı", lastScan: null, status: SourceStatus.Offline);
-        await AddLibraryAsync(database, "Fotoğraflar", lastScan: null, kind: LibraryKind.Photos);
 
         var (result, _) = await RunAsync(database);
 

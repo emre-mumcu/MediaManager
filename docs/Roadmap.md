@@ -197,11 +197,11 @@ Phase 1 ✔ ─► 2 Foundation ─► 3 Walking Skeleton ─► 4 UI Foundation
 
 **Kabul kriterleri**
 
-- [ ] EXIF yönü 1–8 olan test görselleri doğru gösterilir.
-- [ ] 100 MP sentetik görsel işlenirken bellek artışı < 500 MB (P8).
+- [x] EXIF yönü 1–8 olan test görselleri doğru gösterilir.
+- [x] 100 MP sentetik görsel işlenirken bellek artışı < 500 MB (P8).
 - [ ] 100.000 kayıtlık sentetik zaman çizelgesinde sayfa yükleme p95 < 300 ms ve akıcı kaydırma.
-- [ ] HEIC ve RAW dosyaları "desteklenmeyen format" olarak listelenir, hata üretmez.
-- [ ] Galeri erişim ve ebeveyn kuralları videolarla aynıdır (endpoint tarama testine dahil).
+- [x] HEIC ve RAW dosyaları "desteklenmeyen format" olarak listelenir, hata üretmez.
+- [x] Galeri erişim ve ebeveyn kuralları videolarla aynıdır (endpoint tarama testine dahil).
 
 ### Phase 9 — Advanced Features
 

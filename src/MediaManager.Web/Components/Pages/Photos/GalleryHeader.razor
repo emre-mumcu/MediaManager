@@ -1,0 +1,39 @@
+@using MediaManager.Application.Security
+@inject IStringLocalizer<MediaText> T
+@inject MediaAccess Access
+
+@* Galeri başlığı: kütüphane adı, görünüm sekmeleri (zaman çizelgesi / albümler) ve yöneticiler için ayarlar bağlantısı. *@
+<div class="d-flex flex-wrap align-items-end gap-3 mb-4">
+    <div class="me-auto">
+        <h1 class="h2 mb-2"><i class="bi bi-images me-2" aria-hidden="true"></i>@LibraryName</h1>
+        <nav class="nav nav-pills gap-1" aria-label="@LibraryName">
+            <a class="nav-link rounded-pill @(Albums ? null : "active")" href="@($"photos/{LibraryId}")" aria-current="@(Albums ? null : "page")">@T["Gallery.Timeline"]</a>
+            <a class="nav-link rounded-pill @(Albums ? "active" : null)" href="@($"photos/{LibraryId}/albums")" aria-current="@(Albums ? "page" : null)">@T["Gallery.Albums"]</a>
+        </nav>
+    </div>
+    @if (_canManage)
+    {
+        <a class="btn btn-glass rounded-pill px-3 d-inline-flex align-items-center gap-2" href="@($"libraries/{LibraryId}")">
+            <i class="bi bi-sliders" aria-hidden="true"></i>@T["Gallery.Settings"]
+        </a>
+    }
+</div>
+
+@code {
+    private bool _canManage;
+
+    [Parameter, EditorRequired]
+    public Guid LibraryId { get; set; }
+
+    [Parameter, EditorRequired]
+    public string LibraryName { get; set; } = string.Empty;
+
+    [Parameter]
+    public bool Albums { get; set; }
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    protected override async Task OnInitializedAsync() =>
+        _canManage = (await Access.GetContextAsync(HttpContext?.RequestAborted ?? CancellationToken.None)).CanManageLibraries;
+}

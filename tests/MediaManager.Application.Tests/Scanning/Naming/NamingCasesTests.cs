@@ -59,6 +59,10 @@ public sealed partial class NamingCasesTests
             case "ignored":
                 Assert.Equal(MediaPathKind.Ignored, parsed.Kind);
                 break;
+            case "photo":
+                Assert.Equal(MediaPathKind.Photo, parsed.Kind);
+                Assert.Equal(values["title"], parsed.Title);
+                break;
             case "video":
             case "unmatched":
                 Assert.Equal(kind == "video" ? MediaPathKind.Video : MediaPathKind.Unmatched, parsed.Kind);

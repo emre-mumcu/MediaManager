@@ -4,6 +4,7 @@ using MediaManager.Domain.Libraries;
 using MediaManager.Domain.Media;
 using MediaManager.Domain.Metadata;
 using MediaManager.Domain.Operations;
+using MediaManager.Domain.Photos;
 using MediaManager.Domain.Playback;
 using Microsoft.EntityFrameworkCore;
 
@@ -48,6 +49,8 @@ public interface IMediaDbContext
     DbSet<ExternalSubtitle> ExternalSubtitles { get; }
 
     DbSet<MediaSegment> MediaSegments { get; }
+
+    DbSet<PhotoMetadata> PhotoMetadata { get; }
 
     DbSet<ScanIssue> ScanIssues { get; }
 

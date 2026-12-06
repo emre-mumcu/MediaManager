@@ -5,6 +5,7 @@ using MediaManager.Domain.Libraries;
 using MediaManager.Domain.Media;
 using MediaManager.Domain.Metadata;
 using MediaManager.Domain.Operations;
+using MediaManager.Domain.Photos;
 using MediaManager.Domain.Playback;
 using MediaManager.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
@@ -50,6 +51,8 @@ public sealed class MediaDbContext(DbContextOptions<MediaDbContext> options)
     public DbSet<ExternalSubtitle> ExternalSubtitles => Set<ExternalSubtitle>();
 
     public DbSet<MediaSegment> MediaSegments => Set<MediaSegment>();
+
+    public DbSet<PhotoMetadata> PhotoMetadata => Set<PhotoMetadata>();
 
     public DbSet<ScanIssue> ScanIssues => Set<ScanIssue>();
 

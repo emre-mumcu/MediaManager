@@ -1,0 +1,75 @@
+@page "/photos/{Id:guid}"
+@using MediaManager.Application.Photos
+@inject PhotoQueries Photos
+@inject NavigationManager Navigation
+@inject IStringLocalizer<MediaText> T
+
+@* Zaman çizelgesi (İB 8.3): ay başlıkları yapışkan; sayfalar "Daha eski" bağlantısıyla (keyset, ?before=) ilerler.
+   İlk sayfada "Bu gün geçmişte" şeridi (İB 8.5). *@
+@if (_page is null)
+{
+    return;
+}
+
+<PageTitle>@_page.LibraryName</PageTitle>
+<GalleryHeader LibraryId="Id" LibraryName="@_page.LibraryName" />
+
+@if (_page.OnThisDay.Count > 0)
+{
+    <section class="mb-2" aria-labelledby="on-this-day">
+        <h2 id="on-this-day" class="h5 mb-3"><i class="bi bi-calendar-heart me-2 text-primary" aria-hidden="true"></i>@T["Gallery.OnThisDay"]</h2>
+        <div class="mm-photo-strip">
+            <PhotoGrid Items="_page.OnThisDay" />
+        </div>
+    </section>
+}
+
+@if (_page.Items.Count == 0)
+{
+    <EmptyState Icon="bi-images" Title="@T["Gallery.Empty.Title"]" Description="@T["Gallery.Empty.Text"]" />
+}
+else
+{
+    @foreach (var month in _page.Items.GroupBy(item => new DateTime(item.DateTaken!.Value.Year, item.DateTaken.Value.Month, 1)))
+    {
+        var heading = $"month-{month.Key:yyyy-MM}";
+        <section aria-labelledby="@heading">
+            <h2 id="@heading" class="mm-photo-month h6 mb-0">@month.Key.ToString("MMMM yyyy", CultureInfo.CurrentCulture)</h2>
+            <PhotoGrid Items="month.ToList()" />
+        </section>
+    }
+    <nav class="d-flex gap-2 justify-content-center mb-4" aria-label="@T["Gallery.Timeline"]">
+        @if (Before is not null)
+        {
+            <a class="btn btn-glass rounded-pill px-3" href="@($"photos/{Id}")">@T["Gallery.Newest"]</a>
+        }
+        @if (_page.NextCursor is { } next)
+        {
+            <a class="btn btn-mm rounded-pill px-4" href="@($"photos/{Id}?before={next.ToString(CultureInfo.InvariantCulture)}")">@T["Gallery.Older"]</a>
+        }
+    </nav>
+}
+<PhotoViewer />
+
+@code {
+    private Application.Photos.TimelinePage? _page;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    [SupplyParameterFromQuery]
+    public long? Before { get; set; }
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var before = Before is > 0 and < 3155378975999999999 ? Before : null;
+        _page = await Photos.GetTimelineAsync(Id, before, HttpContext?.RequestAborted ?? CancellationToken.None);
+        if (_page is null)
+        {
+            Navigation.NotFound();
+        }
+    }
+}

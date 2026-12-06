@@ -63,9 +63,6 @@
   <data name="JobKind.PhotoExifBatch" xml:space="preserve">
     <value>Fotodaten</value>
   </data>
-  <data name="JobKind.PhotoThumbnailBatch" xml:space="preserve">
-    <value>Foto-Miniaturen</value>
-  </data>
   <data name="JobKind.ProbeBatch" xml:space="preserve">
     <value>Analyse</value>
   </data>

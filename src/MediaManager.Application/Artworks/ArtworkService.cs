@@ -47,7 +47,7 @@ public sealed class ArtworkService(
     {
         var items = await db.MediaItems
             .Include(item => item.Files).ThenInclude(file => file.Streams)
-            .Where(item => item.LibraryId == libraryId)
+            .Where(item => item.LibraryId == libraryId && item.Kind != MediaItemKind.Photo) // fotoğraf görselleri: PhotoProcessingService
             .ToListAsync(cancellationToken);
         var folders = await db.LibraryFolders.AsNoTracking().Where(f => f.LibraryId == libraryId).ToDictionaryAsync(f => f.Id, cancellationToken);
         var itemIds = items.Select(i => i.Id).ToList();

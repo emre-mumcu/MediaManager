@@ -264,7 +264,13 @@ videos | sample.mp4 | ignored
 videos | .thumbnails\a.mp4 | ignored
 videos | a.jpg | ignored
 videos | Tatil\Gopro\GH010123.MP4 | video title="GH010123"
-photos | Telefon\VID_0001.mp4 | ignored
+photos | Telefon\VID_0001.mp4 | video title="VID_0001"
+photos | 2024\Tatil\IMG_0001.JPG | photo title="IMG_0001"
+photos | 2024\IMG 2.heic | photo title="IMG 2"
+photos | 2024\DSC_1.NEF | photo title="DSC_1"
+photos | notlar.txt | ignored
+photos | @eaDir\IMG_1.jpg | ignored
+photos | 2024\.thumbs\IMG_1.jpg | ignored
 
 # --- Altyazılar
 sub | Film.srt | subtitle base="Film" format=srt

@@ -37,6 +37,12 @@ public sealed class StreamableFiles(IMediaDbContext db, IMediaFileSystem fileSys
         [".m2ts"] = "video/mp2t",
         [".avi"] = "video/x-msvideo",
         [".ogv"] = "video/ogg",
+        [".jpg"] = "image/jpeg",
+        [".jpeg"] = "image/jpeg",
+        [".jpe"] = "image/jpeg",
+        [".png"] = "image/png",
+        [".webp"] = "image/webp",
+        [".gif"] = "image/gif",
     };
 
     public async Task<(StreamLookupStatus Status, StreamableFile? File)> ResolveAsync(Guid fileId, CancellationToken cancellationToken)

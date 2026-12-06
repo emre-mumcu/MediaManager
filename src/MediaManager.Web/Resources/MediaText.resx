@@ -894,4 +894,97 @@
   <data name="Streams.Video.Software" xml:space="preserve">
     <value>Dönüştürülüyor · libx264 (CPU)</value>
   </data>
+  <data name="Gallery.Timeline" xml:space="preserve">
+    <value>Zaman çizelgesi</value>
+  </data>
+  <data name="Gallery.Albums" xml:space="preserve">
+    <value>Albümler</value>
+  </data>
+  <data name="Gallery.OnThisDay" xml:space="preserve">
+    <value>Bu gün geçmişte</value>
+  </data>
+  <data name="Gallery.Older" xml:space="preserve">
+    <value>Daha eski</value>
+  </data>
+  <data name="Gallery.Newest" xml:space="preserve">
+    <value>En yeniler</value>
+  </data>
+  <data name="Gallery.Empty.Title" xml:space="preserve">
+    <value>Henüz fotoğraf yok</value>
+  </data>
+  <data name="Gallery.Empty.Text" xml:space="preserve">
+    <value>Tarama ve işleme bitince fotoğraflar burada görünür.</value>
+  </data>
+  <data name="Gallery.Unsupported" xml:space="preserve">
+    <value>Desteklenmeyen biçim</value>
+  </data>
+  <data name="Gallery.ItemCount" xml:space="preserve">
+    <value>{0} öğe</value>
+  </data>
+  <data name="Gallery.Settings" xml:space="preserve">
+    <value>Kütüphane ayarları</value>
+  </data>
+  <data name="Gallery.Pending" xml:space="preserve">
+    <value>Önizleme hazırlanıyor</value>
+  </data>
+  <data name="Gallery.Video" xml:space="preserve">
+    <value>Video</value>
+  </data>
+  <data name="Gallery.Open" xml:space="preserve">
+    <value>Galeriyi aç</value>
+  </data>
+  <data name="Viewer.Label" xml:space="preserve">
+    <value>Fotoğraf görüntüleyici</value>
+  </data>
+  <data name="Viewer.Close" xml:space="preserve">
+    <value>Kapat (Esc)</value>
+  </data>
+  <data name="Viewer.Previous" xml:space="preserve">
+    <value>Önceki (←)</value>
+  </data>
+  <data name="Viewer.Next" xml:space="preserve">
+    <value>Sonraki (→)</value>
+  </data>
+  <data name="Viewer.Info" xml:space="preserve">
+    <value>Bilgiler (I)</value>
+  </data>
+  <data name="Viewer.Slideshow" xml:space="preserve">
+    <value>Slayt gösterisi (S)</value>
+  </data>
+  <data name="Viewer.Zoom" xml:space="preserve">
+    <value>Yakınlaştır (Z)</value>
+  </data>
+  <data name="Viewer.Download" xml:space="preserve">
+    <value>Orijinali indir</value>
+  </data>
+  <data name="Viewer.Error" xml:space="preserve">
+    <value>Görsel yüklenemedi.</value>
+  </data>
+  <data name="Viewer.Taken" xml:space="preserve">
+    <value>Çekim tarihi</value>
+  </data>
+  <data name="Viewer.TakenFromFile" xml:space="preserve">
+    <value>dosya tarihi</value>
+  </data>
+  <data name="Viewer.Camera" xml:space="preserve">
+    <value>Kamera</value>
+  </data>
+  <data name="Viewer.Lens" xml:space="preserve">
+    <value>Objektif</value>
+  </data>
+  <data name="Viewer.Exposure" xml:space="preserve">
+    <value>Pozlama</value>
+  </data>
+  <data name="Viewer.Size" xml:space="preserve">
+    <value>Çözünürlük</value>
+  </data>
+  <data name="Viewer.Format" xml:space="preserve">
+    <value>Biçim</value>
+  </data>
+  <data name="Viewer.File" xml:space="preserve">
+    <value>Dosya boyutu</value>
+  </data>
+  <data name="Viewer.Album" xml:space="preserve">
+    <value>Albüm</value>
+  </data>
 </root>

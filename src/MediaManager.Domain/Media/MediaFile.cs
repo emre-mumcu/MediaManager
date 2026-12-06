@@ -181,6 +181,13 @@ public sealed class MediaFile
         ProbeError = null;
     }
 
+    /// <summary>Fotoğraf işlendi (EXIF okundu, küçük görsel üretildi; İB 8.1). Video analiziyle aynı alan kullanılır.</summary>
+    public void MarkImageProcessed(DateTime nowUtc)
+    {
+        ProbedAt = nowUtc;
+        ProbeError = null;
+    }
+
     /// <summary>Analiz başarısız oldu (bozuk dosya vb.). Yeniden denenmemesi için zaman damgası yazılır.</summary>
     public void RecordProbeFailure(string error, DateTime nowUtc)
     {

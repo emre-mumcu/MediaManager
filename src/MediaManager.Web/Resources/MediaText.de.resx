@@ -894,4 +894,97 @@
   <data name="Streams.Video.Software" xml:space="preserve">
     <value>Umwandlung · libx264 (CPU)</value>
   </data>
+  <data name="Gallery.Timeline" xml:space="preserve">
+    <value>Zeitleiste</value>
+  </data>
+  <data name="Gallery.Albums" xml:space="preserve">
+    <value>Alben</value>
+  </data>
+  <data name="Gallery.OnThisDay" xml:space="preserve">
+    <value>An diesem Tag</value>
+  </data>
+  <data name="Gallery.Older" xml:space="preserve">
+    <value>Ältere</value>
+  </data>
+  <data name="Gallery.Newest" xml:space="preserve">
+    <value>Neueste</value>
+  </data>
+  <data name="Gallery.Empty.Title" xml:space="preserve">
+    <value>Noch keine Fotos</value>
+  </data>
+  <data name="Gallery.Empty.Text" xml:space="preserve">
+    <value>Fotos erscheinen hier, sobald Scan und Verarbeitung abgeschlossen sind.</value>
+  </data>
+  <data name="Gallery.Unsupported" xml:space="preserve">
+    <value>Nicht unterstütztes Format</value>
+  </data>
+  <data name="Gallery.ItemCount" xml:space="preserve">
+    <value>{0} Elemente</value>
+  </data>
+  <data name="Gallery.Settings" xml:space="preserve">
+    <value>Bibliothekseinstellungen</value>
+  </data>
+  <data name="Gallery.Pending" xml:space="preserve">
+    <value>Vorschau wird erstellt</value>
+  </data>
+  <data name="Gallery.Video" xml:space="preserve">
+    <value>Video</value>
+  </data>
+  <data name="Gallery.Open" xml:space="preserve">
+    <value>Galerie öffnen</value>
+  </data>
+  <data name="Viewer.Label" xml:space="preserve">
+    <value>Fotobetrachter</value>
+  </data>
+  <data name="Viewer.Close" xml:space="preserve">
+    <value>Schließen (Esc)</value>
+  </data>
+  <data name="Viewer.Previous" xml:space="preserve">
+    <value>Zurück (←)</value>
+  </data>
+  <data name="Viewer.Next" xml:space="preserve">
+    <value>Weiter (→)</value>
+  </data>
+  <data name="Viewer.Info" xml:space="preserve">
+    <value>Informationen (I)</value>
+  </data>
+  <data name="Viewer.Slideshow" xml:space="preserve">
+    <value>Diashow (S)</value>
+  </data>
+  <data name="Viewer.Zoom" xml:space="preserve">
+    <value>Zoomen (Z)</value>
+  </data>
+  <data name="Viewer.Download" xml:space="preserve">
+    <value>Original herunterladen</value>
+  </data>
+  <data name="Viewer.Error" xml:space="preserve">
+    <value>Das Bild konnte nicht geladen werden.</value>
+  </data>
+  <data name="Viewer.Taken" xml:space="preserve">
+    <value>Aufgenommen</value>
+  </data>
+  <data name="Viewer.TakenFromFile" xml:space="preserve">
+    <value>Dateidatum</value>
+  </data>
+  <data name="Viewer.Camera" xml:space="preserve">
+    <value>Kamera</value>
+  </data>
+  <data name="Viewer.Lens" xml:space="preserve">
+    <value>Objektiv</value>
+  </data>
+  <data name="Viewer.Exposure" xml:space="preserve">
+    <value>Belichtung</value>
+  </data>
+  <data name="Viewer.Size" xml:space="preserve">
+    <value>Auflösung</value>
+  </data>
+  <data name="Viewer.Format" xml:space="preserve">
+    <value>Format</value>
+  </data>
+  <data name="Viewer.File" xml:space="preserve">
+    <value>Dateigröße</value>
+  </data>
+  <data name="Viewer.Album" xml:space="preserve">
+    <value>Album</value>
+  </data>
 </root>

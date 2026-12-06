@@ -3,6 +3,7 @@ using MediaManager.Domain.Artworks;
 using MediaManager.Domain.Libraries;
 using MediaManager.Domain.Media;
 using MediaManager.Domain.Metadata;
+using MediaManager.Domain.Photos;
 using MediaManager.Domain.Playback;
 using MediaManager.Infrastructure.Persistence.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -75,7 +76,8 @@ internal sealed class MediaItemConfiguration : IEntityTypeConfiguration<MediaIte
             .HasValue<Series>(MediaItemKind.Series)
             .HasValue<Season>(MediaItemKind.Season)
             .HasValue<Episode>(MediaItemKind.Episode)
-            .HasValue<Video>(MediaItemKind.Video);
+            .HasValue<Video>(MediaItemKind.Video)
+            .HasValue<Photo>(MediaItemKind.Photo);
 
         builder.Property(item => item.Title).HasMaxLength(MediaItem.MaxTitleLength);
         builder.Property(item => item.SortTitle).HasMaxLength(MediaItem.MaxTitleLength).UseCollation(TurkishCollation.Name);
@@ -85,6 +87,8 @@ internal sealed class MediaItemConfiguration : IEntityTypeConfiguration<MediaIte
         builder.HasIndex(item => new { item.LibraryId, item.Kind, item.DateAdded }).IsDescending(false, false, true);
         builder.HasIndex(item => new { item.ParentId, item.IndexNumber });
         builder.HasIndex(item => item.SeriesId);
+        builder.Property(item => item.DateTaken).HasConversion<LocalDateTimeConverter>();
+        builder.HasIndex(item => new { item.LibraryId, item.DateTaken });
         builder.HasIndex(item => item.IsUnmatched).HasFilter("\"IsUnmatched\" = 1").HasDatabaseName("IX_MediaItem_Unmatched");
 
         // Sezon → dizi, bölüm → sezon, ekstra → film/dizi (Database-Design §3.3). Üst öğe silinince alt öğeler de silinir.
@@ -274,5 +278,22 @@ internal sealed class ExternalSubtitleConfiguration : IEntityTypeConfiguration<E
         builder.Property(subtitle => subtitle.Format).HasMaxLength(ExternalSubtitle.MaxFormatLength);
         builder.Property(subtitle => subtitle.Language).HasMaxLength(ExternalSubtitle.LanguageLength);
         builder.HasIndex(subtitle => new { subtitle.MediaFileId, subtitle.RelativePath }).IsUnique();
+    }
+}
+
+internal sealed class PhotoMetadataConfiguration : IEntityTypeConfiguration<PhotoMetadata>
+{
+    public void Configure(EntityTypeBuilder<PhotoMetadata> builder)
+    {
+        builder.ToTable("PhotoMetadata");
+        builder.HasKey(photo => photo.MediaItemId);
+        builder.HasOne<MediaItem>().WithOne().HasForeignKey<PhotoMetadata>(photo => photo.MediaItemId).OnDelete(DeleteBehavior.Cascade);
+        builder.Property(photo => photo.CameraMake).HasMaxLength(PhotoMetadata.MaxTextLength);
+        builder.Property(photo => photo.CameraModel).HasMaxLength(PhotoMetadata.MaxTextLength);
+        builder.Property(photo => photo.LensModel).HasMaxLength(PhotoMetadata.MaxTextLength);
+        builder.Property(photo => photo.ExposureTime).HasMaxLength(PhotoMetadata.MaxTextLength);
+        builder.Property(photo => photo.Format).HasMaxLength(PhotoMetadata.MaxFormatLength);
+        builder.Property(photo => photo.TakenAtLocal).HasConversion<LocalDateTimeConverter>();
+        builder.HasIndex(photo => photo.CameraModel);
     }
 }

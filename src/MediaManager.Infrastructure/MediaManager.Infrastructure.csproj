@@ -15,6 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="MetadataExtractor" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
     <!-- Identity EF Core store (ADR-0013); ProtectedUserStore bunun üzerine kurulur. -->
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />

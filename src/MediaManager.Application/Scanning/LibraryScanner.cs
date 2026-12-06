@@ -58,6 +58,8 @@ public sealed class LibraryScanner(
 
     private LocalMetadataService Metadata => metadata;
 
+    private TimeZoneInfo LocalTimeZone => timeProvider.LocalTimeZone;
+
     /// <summary>Videonun yanındaki altyazı klasörleri (docs/Media-Naming.md): içindeki altyazılar üst klasördeki videolara aittir.</summary>
     private static readonly FrozenSet<string> SubtitleFolders =
         new[] { "Subs", "Subtitles", "Altyazı", "Altyazılar" }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
@@ -219,7 +221,7 @@ public sealed class LibraryScanner(
                 .OrderBy(entry => entry.File!.RelativePath, StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
-            foreach (var item in _items)
+            foreach (var item in _items.Where(item => item.Kind != MediaItemKind.Photo))
             {
                 var file = item.Kind switch
                 {
@@ -437,6 +439,19 @@ public sealed class LibraryScanner(
                 else if (newFile.Parsed is { Kind: MediaPathKind.Episode, Episode: { } episode })
                 {
                     AddEpisodeFile(newFile, episode, series);
+                }
+                else if (library.Kind == LibraryKind.Photos)
+                {
+                    // Galeri öğesi (İB 8.1): zaman çizelgesi için dosya tarihi; fotoğrafta EXIF okununca düzeltilir.
+                    var taken = TimeZoneInfo.ConvertTimeFromUtc(newFile.Entry.ModifiedAtUtc, scanner.LocalTimeZone);
+                    Func<MediaItem> create = newFile.Parsed.Kind == MediaPathKind.Photo
+                        ? () => new Photo(library.Id, newFile.Parsed.Title, now)
+                        : () => new Video(library.Id, newFile.Parsed.Title, now);
+                    if (TryCreate(newFile, create) is { } item)
+                    {
+                        item.SetDateTaken(taken);
+                        AttachFile(item, newFile);
+                    }
                 }
                 else
                 {

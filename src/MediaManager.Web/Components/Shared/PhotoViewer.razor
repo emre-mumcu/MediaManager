@@ -1,0 +1,41 @@
+@inject IStringLocalizer<MediaText> T
+
+@* Tam ekran görüntüleyici (İB 8.4): sunucu yalnızca işaretlemeyi çizer; gallery.js sayfadaki [data-mm-photo] bağlantılarını sırayla
+   gezer. Etiketler buradan okunur (metin koda gömülmez); değerler /api/photos/{id}/info yanıtından textContent ile yazılır. *@
+<div id="mm-viewer" class="mm-viewer" role="dialog" aria-modal="true" aria-label="@T["Viewer.Label"]" hidden
+     data-l-taken="@T["Viewer.Taken"]" data-l-taken-file="@T["Viewer.TakenFromFile"]" data-l-camera="@T["Viewer.Camera"]"
+     data-l-lens="@T["Viewer.Lens"]" data-l-exposure="@T["Viewer.Exposure"]" data-l-size="@T["Viewer.Size"]"
+     data-l-format="@T["Viewer.Format"]" data-l-file="@T["Viewer.File"]" data-l-album="@T["Viewer.Album"]">
+    <div class="mm-viewer-stage" data-mm-stage>
+        <img class="mm-viewer-image" alt="" data-mm-image />
+        <div class="mm-viewer-error" role="alert" hidden data-mm-error>@T["Viewer.Error"]</div>
+    </div>
+    <div class="mm-viewer-bar mm-viewer-top">
+        <span class="mm-viewer-title text-truncate" data-mm-title></span>
+        <span class="mm-viewer-count small" data-mm-count></span>
+        <button type="button" class="mm-icon-btn" data-mm-action="zoom" title="@T["Viewer.Zoom"]" aria-label="@T["Viewer.Zoom"]" aria-pressed="false">
+            <i class="bi bi-zoom-in" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="mm-icon-btn" data-mm-action="slideshow" title="@T["Viewer.Slideshow"]" aria-label="@T["Viewer.Slideshow"]" aria-pressed="false">
+            <i class="bi bi-play-fill" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="mm-icon-btn" data-mm-action="info" title="@T["Viewer.Info"]" aria-label="@T["Viewer.Info"]" aria-pressed="false">
+            <i class="bi bi-info-circle" aria-hidden="true"></i>
+        </button>
+        <a class="mm-icon-btn" data-mm-download download title="@T["Viewer.Download"]" aria-label="@T["Viewer.Download"]">
+            <i class="bi bi-download" aria-hidden="true"></i>
+        </a>
+        <button type="button" class="mm-icon-btn" data-mm-action="close" title="@T["Viewer.Close"]" aria-label="@T["Viewer.Close"]">
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+    </div>
+    <button type="button" class="mm-icon-btn mm-viewer-nav mm-viewer-prev" data-mm-action="prev" title="@T["Viewer.Previous"]" aria-label="@T["Viewer.Previous"]">
+        <i class="bi bi-chevron-left" aria-hidden="true"></i>
+    </button>
+    <button type="button" class="mm-icon-btn mm-viewer-nav mm-viewer-next" data-mm-action="next" title="@T["Viewer.Next"]" aria-label="@T["Viewer.Next"]">
+        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+    </button>
+    <aside class="mm-viewer-info" hidden data-mm-info aria-label="@T["Viewer.Info"]">
+        <dl class="mb-0" data-mm-info-list></dl>
+    </aside>
+</div>

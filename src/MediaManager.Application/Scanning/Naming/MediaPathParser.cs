@@ -10,8 +10,11 @@ public enum MediaPathKind
     Movie,
     Episode,
 
-    /// <summary>Kişisel video (Videos kütüphanesi).</summary>
+    /// <summary>Kişisel video (Videos kütüphanesi) veya galeri videosu (Photos kütüphanesi).</summary>
     Video,
+
+    /// <summary>Fotoğraf (Photos kütüphanesi).</summary>
+    Photo,
 
     /// <summary>Bir film veya diziye ait ekstra/fragman.</summary>
     Extra,
@@ -51,7 +54,16 @@ public static partial class MediaPathParser
 
     public static ParsedMediaPath Parse(string relativePath, LibraryKind libraryKind)
     {
-        if (!VideoFileExtensions.IsVideo(relativePath) || IsIgnored(relativePath) || libraryKind == LibraryKind.Photos)
+        if (libraryKind == LibraryKind.Photos)
+        {
+            // Galeri (P0 §6A): fotoğraflar ve kısa videolar; albüm = klasör.
+            return IsIgnored(relativePath) ? new ParsedMediaPath(MediaPathKind.Ignored, string.Empty)
+                : PhotoFileExtensions.IsPhoto(relativePath) ? new ParsedMediaPath(MediaPathKind.Photo, PhotoTitle(relativePath))
+                : VideoFileExtensions.IsVideo(relativePath) ? new ParsedMediaPath(MediaPathKind.Video, PhotoTitle(relativePath))
+                : new ParsedMediaPath(MediaPathKind.Ignored, string.Empty);
+        }
+
+        if (!VideoFileExtensions.IsVideo(relativePath) || IsIgnored(relativePath))
         {
             return new ParsedMediaPath(MediaPathKind.Ignored, string.Empty);
         }
@@ -96,6 +108,9 @@ public static partial class MediaPathParser
         var fileName = Path.GetFileNameWithoutExtension(segments[^1]);
         return fileName.StartsWith('.', StringComparison.Ordinal) || SampleFile().IsMatch(fileName);
     }
+
+    /// <summary>Galeri öğesi başlığı: uzantısız dosya adı (kameranın verdiği ad korunur).</summary>
+    private static string PhotoTitle(string relativePath) => Path.GetFileNameWithoutExtension(relativePath) is { Length: > 0 } name ? name : relativePath;
 
     /// <summary>Kişisel video ve eşleşmemiş içerik başlığı: dosya adı, ayraçları ve sürüm etiketleri temizlenmiş.</summary>
     private static string VideoTitle(string relativePath)

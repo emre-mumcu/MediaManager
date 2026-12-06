@@ -22,6 +22,7 @@ Uygulama tamamen çevrimdışı çalışır (ADR-0003). Uygulama projelerinin (`
 | Microsoft.AspNetCore.Identity.EntityFrameworkCore | 11.0.0 | MIT | Infrastructure | 5.1 | Identity EF Core store (ADR-0013, ADR-0032); dolaylı: Microsoft.Extensions.Identity.Stores ve Microsoft.Extensions.Identity.Core 11.0.0 (MIT). Ağ erişimi yok |
 
 | SkiaSharp | 4.158.0 | MIT | Infrastructure | 3.3 | Görsel boyutlandırma, kırpma, WebP kodlama, parlaklık ölçümü (ADR-0020); dolaylı: SkiaSharp.NativeAssets.Win32 ve .macOS 4.158.0 (MIT; Skia: BSD-3-Clause). Yayında yalnızca win-x64 native kütüphanesi kullanılır |
+| MetadataExtractor | 2.9.3 | Apache-2.0 | Infrastructure | 8.1 | Fotoğraf EXIF okuma (ADR-0020); dolaylı: XmpCore 6.1.10.1 (BSD-3-Clause). Ağ erişimi yok |
 | QRCoder | 1.9.0 | MIT | Infrastructure | 5.6 | 2FA kurulumunda `otpauth://` QR kodu, sunucuda SVG olarak (Architecture §5.3). Ağ erişimi yok. Dolaylı: System.Drawing.Common 6.0.0 (MIT; SVG üretiminde kullanılmaz) |
 | System.IO.Hashing | 11.0.0 | MIT | Infrastructure | 6.3 | Taşınan dosya tespiti için XxHash64 parmak izi (ADR-0018). Bağımlılığı yok |
 

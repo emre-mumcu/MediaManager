@@ -68,6 +68,7 @@ public static class DependencyInjection
         services.AddSingleton<IStreamingSessions>(provider => provider.GetRequiredService<HlsSessionManager>());
         services.AddHostedService<HlsSessionJanitor>();
         services.AddSingleton<IArtworkRenderer, SkiaArtworkRenderer>();
+        services.AddSingleton<IPhotoImaging, SkiaPhotoImaging>();
         services.Configure<ArtworkOptions>(configuration.GetSection(ArtworkOptions.SectionName));
         services.AddOptions<PlaybackOptions>()
             .Bind(configuration.GetSection(PlaybackOptions.SectionName))

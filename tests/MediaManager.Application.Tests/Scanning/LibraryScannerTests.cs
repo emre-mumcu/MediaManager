@@ -460,15 +460,28 @@ public sealed class LibraryScannerTests
         Assert.Single(progress.Reports);
     }
 
-    [Theory]
-    [InlineData(LibraryKind.Photos)]
-    public async Task Unsupported_library_kinds_fail_clearly(LibraryKind kind)
+    [Fact]
+    public async Task Photo_library_adds_photos_and_gallery_videos_with_a_timeline_date()
     {
         using var database = await TestDatabase.CreateAsync();
-        var libraryId = await CreateLibraryAsync(database, kind, @"E:\x");
+        var libraryId = await CreateLibraryAsync(database, LibraryKind.Photos, @"E:\Foto");
+        var modified = new DateTime(2024, 7, 14, 9, 30, 0, DateTimeKind.Utc);
+        var fileSystem = new FakeMediaFileSystem()
+            .AddFile(@"E:\Foto", @"2024\Tatil\IMG_0001.jpg", modified: modified)
+            .AddFile(@"E:\Foto", @"2024\Tatil\IMG_0002.HEIC", modified: modified)
+            .AddFile(@"E:\Foto", @"2024\Tatil\VID_0003.mp4", modified: modified)
+            .AddFile(@"E:\Foto", @"2024\Tatil\notlar.txt", modified: modified);
 
-        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => ScanAsync(database, new FakeMediaFileSystem(), libraryId));
-        Assert.Contains("desteklenmiyor", exception.Message, StringComparison.Ordinal);
+        var summary = await ScanAsync(database, fileSystem, libraryId);
+
+        Assert.Equal(3, summary.Added);
+        await using var context = database.CreateContext();
+        var items = await context.MediaItems.OrderBy(i => i.Title).ToListAsync(Ct);
+        Assert.Equal([MediaItemKind.Photo, MediaItemKind.Photo, MediaItemKind.Video], items.Select(i => i.Kind));
+        Assert.Equal(["IMG_0001", "IMG_0002", "VID_0003"], items.Select(i => i.Title));
+        var local = TimeZoneInfo.ConvertTimeFromUtc(modified, TimeZoneInfo.Local);
+        Assert.All(items, item => Assert.Equal(local, item.DateTaken));
+        Assert.All(items, item => Assert.Equal(DateTimeKind.Unspecified, item.DateTaken!.Value.Kind));
     }
 
     private static ScanSummary Summary(int seen, int added) => new(seen, added, 0, 0, 0, 0, 0, 0, 0);

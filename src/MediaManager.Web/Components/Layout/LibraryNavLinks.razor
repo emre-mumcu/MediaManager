@@ -8,7 +8,7 @@
 }
 @foreach (var library in Libraries)
 {
-    <NavLink class="mm-nav-link" href="@($"libraries/{library.Id}")" title="@library.Name"
+    <NavLink class="mm-nav-link" href="@LibraryLinks.Browse(library.Id, library.Kind)" title="@library.Name"
              data-enhance-nav="@(FullPageNavigation ? "false" : null)">
         <i class="bi @NavIcons.For(library.Kind)" aria-hidden="true"></i>
         <span class="mm-nav-label">@library.Name</span>

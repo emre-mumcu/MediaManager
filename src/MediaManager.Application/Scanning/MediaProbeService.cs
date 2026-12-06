@@ -36,7 +36,8 @@ public sealed class MediaProbeService(
         var pending = await (
                 from file in db.MediaFiles
                 join folder in db.LibraryFolders on file.LibraryFolderId equals folder.Id
-                where folder.LibraryId == libraryId && folder.Status == SourceStatus.Online && file.State == MediaFileState.Present && file.ProbedAt == null
+                join item in db.MediaItems on file.MediaItemId equals item.Id
+                where item.Kind != MediaItemKind.Photo && folder.LibraryId == libraryId && folder.Status == SourceStatus.Online && file.State == MediaFileState.Present && file.ProbedAt == null
                 orderby file.Id
                 select new { File = file, Folder = folder })
             .ToListAsync(cancellationToken);

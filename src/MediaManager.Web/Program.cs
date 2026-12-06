@@ -77,6 +77,7 @@ try
     app.MapHealthChecks("/health", new HealthCheckOptions { ResponseWriter = HealthReportWriter.WriteAsync }).RequireAuthorization(AuthenticationSetup.AdministratorPolicy);
     app.MapImageEndpoints();
     app.MapStreamEndpoints();
+    app.MapPhotoEndpoints();
     app.MapProgressEndpoints();
     app.MapPlaybackEndpoints();
     app.MapSubtitleEndpoints();

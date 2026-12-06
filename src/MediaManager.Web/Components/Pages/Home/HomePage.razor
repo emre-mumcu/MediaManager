@@ -99,7 +99,7 @@ else
     {
         var shape = CardShapes.For(shelf.Library.Kind);
         <Shelf Title="@shelf.Library.Name" HeadingId="@($"shelf-{shelf.Library.Id}")" Shape="shape"
-               MoreHref="@($"libraries/{shelf.Library.Id}")" MoreText="@T["Home.SeeAll"]">
+               MoreHref="@LibraryLinks.Browse(shelf.Library.Id, shelf.Library.Kind)" MoreText="@T["Home.SeeAll"]">
             @foreach (var item in shelf.Items)
             {
                 <MediaTile Href="@MediaImages.Link(item)" Title="@item.Title" Shape="shape" ImageUrl="@MediaImages.ForCard(item, shape)"

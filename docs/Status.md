@@ -3,9 +3,9 @@
 > Bu dosya projenin kalıcı hafızasıdır. Oturum kaybolursa çalışma buradan devam eder.
 > Her iş biriminin, turun ve fazın sonunda güncellenir (bkz. CLAUDE.md §0).
 
-**Son güncelleme:** 2026-11-30
-**Güncel faz:** Phase 6 — Media Management
-**Güncel adım:** Phase 7 tamamlandı; Phase 8 (fotoğraf galerisi) kullanıcı onayı bekliyor
+**Son güncelleme:** 2026-12-06
+**Güncel faz:** Phase 8 — Photo Gallery
+**Güncel adım:** Phase 8 kodlandı (İB 8.1–8.5 tek iş birimi); commit ve tarayıcı kontrolü bekliyor
 
 ---
 
@@ -20,7 +20,7 @@
 | Phase 5 — Identity & Security | ✔ Otomatik kriterler tamamlandı (2026-11-30); kriter 3 ve 9 telefonla kullanıcı testinde |
 | Phase 6 — Media Management | ✔ Tamamlandı (2026-12-01); kişi fotoğrafları ertelendi |
 | Phase 7 — Playback | ✔ Tamamlandı (2026-12-02); kabul kriterleri 1 ve 3 kısmen (aşağıda) |
-| Phase 8 — Photo Gallery | Başlamadı |
+| Phase 8 — Photo Gallery | ✔ Kodlandı (2026-12-06); kabul 3 (100.000 kayıt p95) Phase 11 ölçümüne kaldı, tarayıcı kontrolü bekliyor |
 | Phase 9 — Advanced Features | Başlamadı |
 | Phase 10 — Administration | Başlamadı |
 | Phase 11 — Quality & Release | Başlamadı |
@@ -1335,9 +1335,44 @@ Yok.
 | 7 | Altyazı kaydırma ±10 sn | ✔ | İB 7.3 |
 | 8 | Sıradaki bölüm geri sayımı, iptal | ✔ | İB 7.7 (iptal düğmesi tarayıcıda ayrıca tıklanmadı) |
 | 9 | Oynatıcı klavyeyle kullanılabilir | ✔ | İB 7.1 kısayollar; panel seçenekleri düğme (Tab ile erişilir) |
+## Phase 8 — Photo Gallery
+
+**Kararlar (2026-12-02, kullanıcı; ADR-0020 güncellemesi):** `view` görseli ilk açılışta üretilir, arka planda yalnızca `grid`; sanal albüm yok.
+
+| İB | İçerik | Durum |
+|---|---|---|
+| 8.1 | `Photo` öğesi, `PhotoMetadata`, `MediaItem.DateTaken` (migration `P8_1_Photos`), tarama, EXIF (MetadataExtractor 2.9.3) | ✔ |
+| 8.2 | SkiaSharp: EXIF yönü, küçültülmüş çözme, `grid` (arka plan) ve `view` (ilk açılış) WebP, GIF ilk kare, desteklenmeyen biçim | ✔ |
+| 8.3 | Zaman çizelgesi (keyset, yapışkan ay başlıkları) ve albümler (klasör) | ✔ |
+| 8.4 | Görüntüleyici `gallery.js`: klavye, kaydırma, yakınlaştırma, EXIF paneli, slayt gösterisi, orijinali indirme | ✔ (tarayıcıda denenmedi) |
+| 8.5 | Galeri videoları, "Bu gün geçmişte", `docs/Photos.md` | ✔ |
+
+### Phase 8 notları
+
+- Çalışma düzeni gereği 8.1–8.5 tek iş biriminde yapıldı. Ayrıntı: [Photos.md](Photos.md).
+- Hat: tarama → `PhotoExifBatch` (yalnızca Photos kütüphanesinde) → `ProbeBatch` (galeri videoları). Fotoğraflar FFprobe, NFO/yerel metadata ve video kapak hattından çıkarıldı; işlendi bilgisi `MediaFile.ProbedAt` alanında. Kullanılmayan `JobKind.PhotoThumbnailBatch` kaldırıldı.
+- `DateTaken` ve `TakenAtLocal` saat dilimsiz yerel zamandır (`LocalDateTimeConverter`; ADR-0010).
+- Yeni uçlar: `/photos/{id}`, `/photos/{id}/albums`, `/api/photos/{id}/view`, `/api/photos/{id}/info`; orijinal `/api/stream/{fileId}` (görsel içerik türleri eklendi). Hepsi erişim filtresinden geçer ve rota listesinde.
+- Fotoğraf kütüphanesinin menü bağlantısı galeriye gider; kütüphane sayfası yönetim için kalır ("Galeriyi aç").
+- Galeri videosu ve fotoğraf başlığı dosya adının kendisidir (`VID_0001`).
+- **Ortam (2026-12-06):** `dotnet-ef` yeniden kuruldu (kullanıcı). FFmpeg bu makinede `C:\FFmpeg\bin` altında **bulunamadı**; FFmpeg testleri (24) atlanıyor.
+- **Atlanan / kullanıcı kontrolü:** görüntüleyici tarayıcıda denenmedi (klavye, kaydırma, yakınlaştırma, slayt); 100.000 kayıtlık zaman çizelgesi ölçümü Phase 11 performans işine bırakıldı.
+- **Testler:** adlandırma (+6), tarayıcı (Photos kütüphanesi), işleme servisi (2), EXIF yönü 1–8 + 100 MP bellek + görüntü önbelleği + bozuk dosya (11), galeri erişimi ve yaş sınırı (3), rota listesi (+4).
+- Test sonucu: 1307 test; 1281 başarılı, 26 atlandı (FFmpeg yok); 0 uyarı.
+
+### Phase 8 kabul kriterleri
+
+| # | Kriter | Durum |
+|---|---|---|
+| 1 | EXIF yönü 1–8 doğru | ✔ `SkiaPhotoImagingTests` |
+| 2 | 100 MP işlenirken bellek artışı < 500 MB | ✔ aynı test sınıfı |
+| 3 | 100.000 kayıtta p95 < 300 ms | Açık — Phase 11.1 ölçümü |
+| 4 | HEIC/RAW listelenir, hata üretmez | ✔ işleme testi |
+| 5 | Erişim ve ebeveyn kuralları videolarla aynı | ✔ `GalleryAccessTests` + rota listesi |
+
 ## Sıradaki adım
 
-Phase 8 — Photo Gallery (Roadmap). Phase 7 açık kullanıcı kontrolleri: Chrome ve mobil tarayıcıda oynatma; ASS/PGS altyazılı gerçek dosya.
+Phase 9 — Advanced Features (İB 9.1 arama). Phase 8 kullanıcı kontrolü: galeri görüntüleyicisi tarayıcıda; FFmpeg yeniden kurulmalı (`C:\FFmpeg\bin`). Phase 7 açık kullanıcı kontrolleri: Chrome ve mobil tarayıcıda oynatma; ASS/PGS altyazılı gerçek dosya.
 
 Phase 5 için kullanıcı testleri:
 - Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.

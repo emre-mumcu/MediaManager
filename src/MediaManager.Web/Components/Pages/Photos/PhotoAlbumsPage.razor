@@ -1,0 +1,101 @@
+@page "/photos/{Id:guid}/albums"
+@using MediaManager.Application.Photos
+@inject PhotoQueries Photos
+@inject NavigationManager Navigation
+@inject IStringLocalizer<MediaText> T
+
+@* Albümler (İB 8.3): albüm = klasör (P0 §6A). Yol yalnızca kayıtlı dosya yollarıyla karşılaştırılır (?root=&path=). *@
+@if (_album is null)
+{
+    return;
+}
+
+<PageTitle>@(_album.Trail.LastOrDefault()?.Name ?? _album.LibraryName)</PageTitle>
+<GalleryHeader LibraryId="Id" LibraryName="@_album.LibraryName" Albums="true" />
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+        @if (_album.Trail.Count == 0)
+        {
+            <li class="breadcrumb-item active" aria-current="page">@T["Gallery.Albums"]</li>
+        }
+        else
+        {
+            <li class="breadcrumb-item"><a href="@($"photos/{Id}/albums")">@T["Gallery.Albums"]</a></li>
+            @for (var i = 0; i < _album.Trail.Count; i++)
+            {
+                var step = _album.Trail[i];
+                if (i == _album.Trail.Count - 1)
+                {
+                    <li class="breadcrumb-item active" aria-current="page">@step.Name</li>
+                }
+                else
+                {
+                    <li class="breadcrumb-item"><a href="@AlbumLink(step)">@step.Name</a></li>
+                }
+            }
+        }
+    </ol>
+</nav>
+
+@if (_album.Folders.Count == 0 && _album.Items.Count == 0)
+{
+    <EmptyState Icon="bi-folder2-open" Title="@T["Gallery.Empty.Title"]" Description="@T["Gallery.Empty.Text"]" />
+}
+@if (_album.Folders.Count > 0)
+{
+    <div class="mm-album-grid">
+        @foreach (var folder in _album.Folders)
+        {
+            <a class="mm-photo-tile" href="@AlbumLink(folder)">
+                <div class="mm-art">
+                    @if (folder.Cover is { ThumbVersion: { } version } cover)
+                    {
+                        <img src="@MediaImages.Thumb(cover.Id, version)" alt="" loading="lazy" decoding="async" />
+                    }
+                    else
+                    {
+                        <div class="mm-art-fallback" aria-hidden="true"><i class="bi bi-folder2"></i></div>
+                    }
+                </div>
+                <div class="mm-card-title" title="@folder.Name">@folder.Name</div>
+                <div class="mm-card-meta">@T["Gallery.ItemCount", folder.Count]</div>
+            </a>
+        }
+    </div>
+}
+@if (_album.Items.Count > 0)
+{
+    <PhotoGrid Items="_album.Items" />
+}
+<PhotoViewer />
+
+@code {
+    private Application.Photos.AlbumPage? _album;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    [SupplyParameterFromQuery]
+    public Guid? Root { get; set; }
+
+    [SupplyParameterFromQuery]
+    public string? Path { get; set; }
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _album = await Photos.GetAlbumAsync(Id, Root, Path, HttpContext?.RequestAborted ?? CancellationToken.None);
+        if (_album is null)
+        {
+            Navigation.NotFound();
+        }
+    }
+
+    private string AlbumLink(AlbumFolder folder) =>
+        folder.Path.Length == 0
+            ? $"photos/{Id}/albums?root={folder.RootId}"
+            : $"photos/{Id}/albums?root={folder.RootId}&path={Uri.EscapeDataString(folder.Path)}";
+}

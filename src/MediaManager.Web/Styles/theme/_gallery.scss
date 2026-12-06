@@ -41,3 +41,151 @@
   background: rgba(0, 0, 0, .6);
   border-radius: .3rem;
 }
+
+.mm-photo-tile {
+  position: relative;
+  display: block;
+  color: inherit;
+  text-decoration: none;
+
+  &:is(:hover, :focus-visible) .mm-art {
+    box-shadow: 0 0 0 2px var(--mm-accent);
+  }
+}
+
+// "Bu gün geçmişte" şeridi: kare kartlar yatay kayar.
+.mm-photo-strip {
+  display: grid;
+  grid-auto-columns: 8.5rem;
+  grid-auto-flow: column;
+  gap: .35rem;
+  padding-bottom: .5rem;
+  margin-bottom: 1.5rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+
+  .mm-photo-tile { scroll-snap-align: start; }
+
+  .mm-art {
+    aspect-ratio: 1;
+    border-radius: .35rem;
+  }
+}
+
+// Albüm kartı: kapak + ad + sayı.
+.mm-album-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+
+  .mm-art { aspect-ratio: 4 / 3; }
+}
+
+// Tam ekran görüntüleyici (İB 8.4). Yakınlaştırma ve kaydırma gallery.js tarafından --mm-zoom, --mm-pan-x/y ile verilir.
+.mm-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 1080;
+  color: #fff;
+  background: #000;
+
+  &[hidden] { display: none; }
+}
+
+.mm-viewer-stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+}
+
+.mm-viewer-image {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  cursor: zoom-in;
+  transform: translate(var(--mm-pan-x, 0), var(--mm-pan-y, 0)) scale(var(--mm-zoom, 1));
+  transition: transform .15s ease, opacity .2s ease;
+
+  &.is-zoomed {
+    cursor: grab;
+    transition: none;
+  }
+
+  &.is-loading { opacity: .35; }
+}
+
+.mm-viewer-error {
+  position: absolute;
+  padding: .75rem 1rem;
+  background: rgba(0, 0, 0, .7);
+  border-radius: var(--mm-radius-sm);
+
+  &[hidden] { display: none; }
+}
+
+.mm-viewer-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  gap: .25rem;
+  align-items: center;
+  padding: .5rem .75rem;
+  background: linear-gradient(rgba(0, 0, 0, .7), transparent);
+}
+
+.mm-viewer-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.mm-viewer-count {
+  margin-right: .5rem;
+  opacity: .75;
+}
+
+.mm-viewer-nav {
+  position: absolute;
+  top: 50%;
+  background: rgba(0, 0, 0, .35);
+  transform: translateY(-50%);
+}
+
+.mm-viewer-prev { left: .75rem; }
+.mm-viewer-next { right: .75rem; }
+
+.mm-viewer [aria-pressed="true"] { color: var(--mm-accent); }
+
+.mm-viewer-info {
+  position: absolute;
+  top: 3.5rem;
+  right: .75rem;
+  width: min(20rem, calc(100% - 1.5rem));
+  max-height: calc(100% - 5rem);
+  padding: 1rem;
+  overflow-y: auto;
+  font-size: .875rem;
+  background: rgba(10, 12, 20, .88);
+  border-radius: var(--mm-radius-sm);
+
+  &[hidden] { display: none; }
+
+  dt {
+    font-weight: 400;
+    color: rgba(255, 255, 255, .65);
+  }
+
+  dd {
+    margin-bottom: .6rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mm-viewer-image { transition: none; }
+}

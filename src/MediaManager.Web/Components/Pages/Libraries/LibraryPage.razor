@@ -90,7 +90,14 @@
             }
         </div>
     }
-    @if (_items.Count == 0 && (Genre is not null || Tag is not null))
+    @if (_details.Library.Kind == LibraryKind.Photos)
+    {
+        @* Fotoğraf kütüphanesinin içeriği galeridedir (İB 8.3); bu sayfa yönetim içindir. *@
+        <a class="btn btn-mm rounded-pill px-4 d-inline-flex align-items-center gap-2" href="@($"photos/{Id}")">
+            <i class="bi bi-images" aria-hidden="true"></i>@T["Gallery.Open"]
+        </a>
+    }
+    else if (_items.Count == 0 && (Genre is not null || Tag is not null))
     {
         <p class="text-body-secondary">@T["Library.Filter.Empty"]</p>
     }

@@ -52,7 +52,7 @@ public sealed class LocalMetadataService(
             .Include(item => item.Genres)
             .Include(item => item.Tags)
             .Include(item => item.People)
-            .Where(item => ids.Contains(item.Id))
+            .Where(item => ids.Contains(item.Id) && item.Kind != MediaItemKind.Photo) // fotoğrafın kaynağı EXIF'tir (İB 8.1)
             .ToListAsync(cancellationToken);
         if (items.Count == 0)
         {

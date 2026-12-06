@@ -15,7 +15,7 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261202150042_P7_7_MediaSegments";
+    public override string LastMigrationId => "20261206120117_P8_1_Photos";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -573,6 +573,9 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("DateModified")
                     .HasColumnType("TEXT");
 
+                b.Property<DateTime?>("DateTaken")
+                    .HasColumnType("TEXT");
+
                 b.Property<int?>("ExtraType")
                     .HasColumnType("INTEGER");
 
@@ -651,6 +654,8 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                     .HasFilter("\"IsUnmatched\" = 1");
 
                 b.HasIndex("SeriesId");
+
+                b.HasIndex("LibraryId", "DateTaken");
 
                 b.HasIndex("ParentId", "IndexNumber");
 
@@ -1123,6 +1128,72 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("ServerSetting");
             });
 
+        modelBuilder.Entity("MediaManager.Domain.Photos.PhotoMetadata", b =>
+            {
+                b.Property<Guid>("MediaItemId")
+                    .HasColumnType("TEXT");
+
+                b.Property<double?>("Aperture")
+                    .HasColumnType("REAL");
+
+                b.Property<string>("CameraMake")
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("CameraModel")
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ExposureTime")
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT");
+
+                b.Property<double?>("FocalLengthMm")
+                    .HasColumnType("REAL");
+
+                b.Property<string>("Format")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Height")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("IsSupported")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int?>("Iso")
+                    .HasColumnType("INTEGER");
+
+                b.Property<double?>("Latitude")
+                    .HasColumnType("REAL");
+
+                b.Property<string>("LensModel")
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT");
+
+                b.Property<double?>("Longitude")
+                    .HasColumnType("REAL");
+
+                b.Property<int>("Orientation")
+                    .HasColumnType("INTEGER");
+
+                b.Property<DateTime?>("TakenAtLocal")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("TakenAtSource")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("Width")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("MediaItemId");
+
+                b.HasIndex("CameraModel");
+
+                b.ToTable("PhotoMetadata");
+            });
+
         modelBuilder.Entity("MediaManager.Domain.Playback.UserItemData", b =>
             {
                 b.Property<Guid>("UserId")
@@ -1453,6 +1524,13 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                 b.HasDiscriminator().HasValue(1);
             });
 
+        modelBuilder.Entity("MediaManager.Domain.Media.Photo", b =>
+            {
+                b.HasBaseType("MediaManager.Domain.Media.MediaItem");
+
+                b.HasDiscriminator().HasValue(6);
+            });
+
         modelBuilder.Entity("MediaManager.Domain.Media.Season", b =>
             {
                 b.HasBaseType("MediaManager.Domain.Media.MediaItem");
@@ -1753,6 +1831,15 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("MediaManager.Domain.Libraries.LibraryFolder", null)
                     .WithMany()
                     .HasForeignKey("LibraryFolderId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Photos.PhotoMetadata", b =>
+            {
+                b.HasOne("MediaManager.Domain.Media.MediaItem", null)
+                    .WithOne()
+                    .HasForeignKey("MediaManager.Domain.Photos.PhotoMetadata", "MediaItemId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });

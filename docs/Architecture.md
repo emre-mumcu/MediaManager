@@ -501,6 +501,7 @@ Galerideki videolar → Video MediaItem → normal Probe + Artwork hattı
 
 - Zaman çizelgesi `PhotoMetadata.TakenAtLocal` alanından yıl ve ay gruplamasıyla oluşturulur. Fotoğraf ve videolar tek sorguda gelir (TPH sayesinde).
 - Desteklenmeyen formatlar (HEIC, RAW) taranır, "desteklenmeyen format" olarak listelenir ve thumbnail üretilmez.
+- **Uygulama (Phase 8):** `PhotoProcessingService` (`PhotoExifBatch` işi) + `SkiaPhotoImaging`; `grid` Artwork (Thumb, Source = PhotoFile) olarak kaydedilir, `view` ilk açılışta `/api/photos/{id}/view` ile üretilir (ADR-0020 güncellemesi). Arayüz `/photos/{id}` (zaman çizelgesi, keyset) ve `/photos/{id}/albums`; görüntüleyici `gallery.js`. Ayrıntı: [Photos.md](Photos.md).
 
 ### 6.7 Oynatma kararı ve transcoding (ADR-0019)
 
