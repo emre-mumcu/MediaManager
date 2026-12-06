@@ -4,6 +4,7 @@
 @using MediaManager.Application.Playback
 @inject LibraryService Libraries
 @inject MediaQueries Media
+@inject RecommendationService Recommendations
 @inject PlaybackProgressService Progress
 @inject IStringLocalizer<MediaText> T
 @inject IStringLocalizer<UiText> Ui
@@ -95,6 +96,18 @@ else
         </Shelf>
     }
 
+    @if (_forYou.Count > 0)
+    {
+        @* Yerel öneriler (İB 9.4): izlenen/favori türlere göre başlanmamış film ve diziler. *@
+        <Shelf Title="@T["Home.ForYou"]" HeadingId="shelf-for-you" Shape="CardShape.Poster">
+            @foreach (var item in _forYou)
+            {
+                <MediaTile Href="@MediaImages.Link(item)" Title="@item.Title" Shape="CardShape.Poster" ImageUrl="@MediaImages.ForCard(item, CardShape.Poster)"
+                           Meta="@(item.Year?.ToString(CultureInfo.InvariantCulture) ?? E.Display(item.Kind))" IsOffline="item.IsOffline" />
+            }
+        </Shelf>
+    }
+
     @foreach (var shelf in _shelves)
     {
         var shape = CardShapes.For(shelf.Library.Kind);
@@ -108,7 +121,7 @@ else
         </Shelf>
     }
 
-    @if (_continueWatching.Count == 0 && _nextUp.Count == 0 && _shelves.Count == 0)
+    @if (_continueWatching.Count == 0 && _nextUp.Count == 0 && _forYou.Count == 0 && _shelves.Count == 0)
     {
         <EmptyState Icon="bi-hourglass-split" Title="@T["Home.Empty.Title"]" Description="@T["Home.Empty.Text"]" />
     }
@@ -121,6 +134,7 @@ else
     private ContinueWatchingItem? _hero;
     private IReadOnlyList<ContinueWatchingItem> _continueWatching = [];
     private IReadOnlyList<NextEpisode> _nextUp = [];
+    private IReadOnlyList<MediaCard> _forYou = [];
     private List<LibraryShelf> _shelves = [];
     private int _libraryCount;
     private bool _canManageLibraries;
@@ -137,6 +151,7 @@ else
         _continueWatching = await Progress.GetContinueWatchingAsync(cancellationToken);
         _hero = _continueWatching.FirstOrDefault();
         _nextUp = await Progress.GetNextUpAsync(cancellationToken);
+        _forYou = await Recommendations.GetForYouAsync(ShelfSize, cancellationToken);
 
         foreach (var library in libraries)
         {

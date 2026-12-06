@@ -1050,4 +1050,7 @@
   <data name="Lists.StartedOn" xml:space="preserve">
     <value>Last watched: {0}</value>
   </data>
+  <data name="Home.ForYou" xml:space="preserve">
+    <value>For you</value>
+  </data>
 </root>
