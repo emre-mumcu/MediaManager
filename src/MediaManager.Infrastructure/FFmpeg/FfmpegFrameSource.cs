@@ -77,7 +77,7 @@ internal sealed class FfmpegFrameSource(
         RunAsync(videoPath, TimeSpan.Zero,
         [
             "-hide_banner", "-nostdin", "-loglevel", "error", "-y",
-            "-i", videoPath,
+            .. FfmpegInput.LocalOnly, "-i", videoPath,
             "-map", $"0:{streamIndex.ToString(CultureInfo.InvariantCulture)}",
             "-vf", "scale='min(1920,iw)':-2",
             "-frames:v", "1", "-pix_fmt", "rgb24", "-update", "1",
@@ -88,7 +88,7 @@ internal sealed class FfmpegFrameSource(
         [
             "-hide_banner", "-nostdin", "-loglevel", "error", "-y",
             "-ss", time.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture),
-            "-i", videoPath,
+            .. FfmpegInput.LocalOnly, "-i", videoPath,
             "-map", $"0:{videoStreamIndex.ToString(CultureInfo.InvariantCulture)}",
             "-vf", $"{preFilter}thumbnail={ThumbnailWindowFrames.ToString(CultureInfo.InvariantCulture)},scale='min(1920,iw)':-2",
             "-frames:v", "1", "-pix_fmt", "rgb24", "-update", "1",

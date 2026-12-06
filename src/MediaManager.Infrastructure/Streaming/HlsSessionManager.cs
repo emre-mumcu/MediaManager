@@ -221,7 +221,7 @@ internal sealed partial class HlsSessionManager(
             arguments.AddRange(["-ss", request.Start.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture)]);
         }
 
-        arguments.AddRange(["-i", request.SourcePath]);
+        arguments.AddRange([.. FfmpegInput.LocalOnly, "-i", request.SourcePath]);
         var video = request.VideoStreamIndex.ToString(CultureInfo.InvariantCulture);
         if (request.Video is { } target && encoder != VideoEncoder.Copy)
         {

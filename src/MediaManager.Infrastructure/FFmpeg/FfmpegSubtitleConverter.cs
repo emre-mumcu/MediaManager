@@ -47,7 +47,7 @@ internal sealed class FfmpegSubtitleConverter(
             arguments.AddRange(["-sub_charenc", options.Value.FallbackEncoding]);
         }
 
-        arguments.AddRange(["-i", sourcePath, "-map", streamIndex is { } index ? $"0:{index.ToString(CultureInfo.InvariantCulture)}" : "0:s:0"]);
+        arguments.AddRange([.. FfmpegInput.LocalOnly, "-i", sourcePath, "-map", streamIndex is { } index ? $"0:{index.ToString(CultureInfo.InvariantCulture)}" : "0:s:0"]);
         arguments.AddRange(["-c:s", "webvtt", "-f", "webvtt", outputPath]);
 
         var result = await runner.RunAsync(status.Paths!.Ffmpeg, arguments, streamIndex is null ? ExternalTimeout : EmbeddedTimeout, cancellationToken);

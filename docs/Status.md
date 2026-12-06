@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-12-06
 **Güncel faz:** Phase 11 — Quality & Release
-**Güncel adım:** İB 11.1 (performans ölçümü, arama darboğazı) kodlandı; commit onayı bekliyor. Sıradaki: İB 11.2 güvenlik denetimi
+**Güncel adım:** İB 11.2 (güvenlik denetimi, dış bağlantı denetimi, FFmpeg protokol kısıtı) kodlandı; commit onayı bekliyor. Sıradaki: İB 11.3 erişilebilirlik
 
 ---
 
@@ -23,7 +23,7 @@
 | Phase 8 — Photo Gallery | ✔ Kodlandı (2026-12-06); kabul 3 İB 11.1 ile ölçüldü (p95 10 ms), tarayıcı kontrolü bekliyor |
 | Phase 9 — Advanced Features | ✔ Kodlandı (2026-12-06); kabul 2 İB 11.1 ile ölçüldü (arama p95 169 ms), canlı ekranlar tarayıcı kontrolü bekliyor |
 | Phase 10 — Administration | ✔ Tamamlandı (2026-12-06); restore sonrası yeniden başlatma elle denenmedi |
-| Phase 11 — Quality & Release | Devam ediyor (11.1 ✔) |
+| Phase 11 — Quality & Release | Devam ediyor (11.1–11.2 ✔) |
 
 ---
 
@@ -1578,8 +1578,8 @@ Phase 5 için kullanıcı testleri:
 
 | İB | İçerik | Durum |
 |---|---|---|
-| 11.1 | Performans ölçümü (hedef ölçek), arama darboğazı | ✔ Kodlandı (commit onayı bekliyor) |
-| 11.2 | Güvenlik denetimi, dış bağlantı kontrolü, lisans listesi | Başlamadı |
+| 11.1 | Performans ölçümü (hedef ölçek), arama darboğazı | ✔ Tamamlandı (ee0bb6b) |
+| 11.2 | Güvenlik denetimi, dış bağlantı kontrolü, lisans listesi | ✔ Kodlandı (commit onayı bekliyor) |
 | 11.3 | Erişilebilirlik denetimi | Başlamadı |
 | 11.4 | Publish, install/update/uninstall.ps1, güvenlik duvarı | Başlamadı |
 | 11.5 | Kullanıcı dokümantasyonu, sürüm notları | Başlamadı |
@@ -1590,3 +1590,11 @@ Phase 5 için kullanıcı testleri:
 - Sonuçlar ve elle ölçüm yöntemi: [Performance.md](Performance.md). Bütün veritabanı/HTTP hedefleri karşılandı (Debug derlemesi).
 - Darboğaz: arama, kartları içerik türü başına ayrı sorguyla alıyordu (p95 228 ms). Şimdi tek sorgu kullanılıyor, kişi aramasında ad filtresi erişim denetiminden önce çalışıyor (p95 169 ms).
 - FFmpeg ve gerçek medya gerektiren 6 metrik (Direct Play, transcode başlatma/sarma, NVENC hızı, yük altında bellek, 165.000 dosyalık yeniden tarama) elle ölçülecek; FFmpeg yeniden kurulduktan sonra kullanıcıyla yapılır.
+
+### İB 11.2 notları
+
+- Risks §1'in S1–S19 maddeleri tek tek doğrulandı: [Security-Audit.md](Security-Audit.md). S4 (güvenlik duvarı), S7 (dizin ACL'leri) ve S16 (`update.ps1` geri dönüşü) kurulum parçaları İB 11.4'te kapanır.
+- Bulunan açık: FFmpeg/ffprobe girdileri protokol kısıtı olmadan açılıyordu. Medya klasöründeki bir oynatma listesi HTTP isteği yaptırabilirdi. Bütün girdilere `-protocol_whitelist file` eklendi (`FfmpegInput.LocalOnly`).
+- Yeni testler: `OfflineDependencyTests` (kaynakta dış ağ istemcisi yok; her FFmpeg `-i` girdisi yerel), `AuthenticationTests.Passwords_and_auth_cookies_do_not_reach_the_log_files` (S14).
+- Çalışma zamanı: uygulama 60 sn çalıştırıldı; yalnızca loopback dinledi, dış bağlantı yok. Tarama/oynatma/dönüştürme sırasında ağ izleme FFmpeg kurulunca elle yapılacak (komutlar Security-Audit.md'de).
+- Lisans listesi `Directory.Packages.props` ile karşılaştırıldı: 13 paket ve 5 statik bileşen kayıtlı, eksik yok.

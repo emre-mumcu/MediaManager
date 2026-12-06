@@ -238,6 +238,35 @@ public sealed class AuthenticationTests
         Assert.Equal("/", new Uri(client.BaseAddress!, response.Headers.Location!).AbsolutePath);
     }
 
+    /// <summary>Risks S14 (İB 11.2): başarılı ve başarısız girişten sonra log dosyalarında parola ve kimlik çerezi geçmez.</summary>
+    [Fact]
+    public async Task Passwords_and_auth_cookies_do_not_reach_the_log_files()
+    {
+        const string wrongPassword = "Gizli-Yanlis-Parola-77";
+        using var factory = new MediaManagerWebFactory().WithRealAuthentication();
+        using var client = factory.CreateClient(MediaManagerWebFactory.NoRedirect());
+
+        using var failed = await SignInAsync(client, wrongPassword);
+        using var succeeded = await SignInAsync(client, MediaManagerWebFactory.TestPassword);
+        var cookie = succeeded.Headers.GetValues("Set-Cookie").First(value => value.StartsWith("__Host-mm=", StringComparison.Ordinal));
+        var cookieValue = cookie[(cookie.IndexOf('=', StringComparison.Ordinal) + 1)..cookie.IndexOf(';', StringComparison.Ordinal)];
+
+        var logs = Directory.GetFiles(Path.Combine(factory.DataRoot, "Logs"), "mm-*.log");
+        Assert.NotEmpty(logs);
+        var text = string.Concat(logs.Select(ReadShared));
+        Assert.NotEmpty(text);
+        Assert.DoesNotContain(MediaManagerWebFactory.TestPassword, text, StringComparison.Ordinal);
+        Assert.DoesNotContain(wrongPassword, text, StringComparison.Ordinal);
+        Assert.DoesNotContain(cookieValue, text, StringComparison.Ordinal);
+    }
+
+    private static string ReadShared(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
+
     private static Task<HttpResponseMessage> SignInAsync(
         HttpClient client, string password, bool remember = false, string? returnUrl = null, string userName = MediaManagerWebFactory.TestUserName)
     {

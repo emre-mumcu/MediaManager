@@ -252,8 +252,8 @@ Phase 1 ✔ ─► 2 Foundation ─► 3 Walking Skeleton ─► 4 UI Foundation
 **Kabul kriterleri**
 
 - [ ] Risks.md §2.1'deki bütün performans hedefleri ölçülmüş ve karşılanmıştır (sapmalar raporlanıp onaylanmıştır). — İB 11.1: veritabanı/HTTP hedefleri karşılandı; FFmpeg gerektiren 6 metrik elle ölçülecek (docs/Performance.md)
-- [ ] Risks.md'deki her güvenlik riski için doğrulama yapılmış ve sonuç kaydedilmiştir.
-- [ ] Ağ izleme sırasında (tarama, oynatma, transcoding, yedekleme) uygulamanın **hiçbir dış bağlantı kurmadığı** doğrulanmıştır.
+- [x] Risks.md'deki her güvenlik riski için doğrulama yapılmış ve sonuç kaydedilmiştir. (İB 11.2: docs/Security-Audit.md; S4/S7/S16'nın kurulum parçaları İB 11.4'te)
+- [ ] Ağ izleme sırasında (tarama, oynatma, transcoding, yedekleme) uygulamanın **hiçbir dış bağlantı kurmadığı** doğrulanmıştır. — İB 11.2: statik denetimler + başlangıç/boşta çalışma zamanı kontrolü; tarama/oynatma/dönüştürme sırasında elle (FFmpeg gerekli)
 - [ ] Temiz bir Windows 11 kullanıcı oturumunda `install.ps1` → servis çalışır → telefondan erişilir. `update.ps1` başarısız güncellemede geri döner. `uninstall.ps1` veriyi korur.
 - [ ] Bilgisayar yeniden başlatıldığında servis otomatik açılır; USB disk geç takılsa da sorun çıkmaz.
 
