@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-12-06
 **Güncel faz:** Phase 11 — Quality & Release
-**Güncel adım:** İB 11.3 (erişilebilirlik denetimi) kodlandı; commit onayı bekliyor. Sıradaki: İB 11.4 publish ve kurulum betikleri
+**Güncel adım:** İB 11.4 (Windows hizmeti, yayın paketi, kurulum/güncelleme/kaldırma betikleri) kodlandı; commit onayı bekliyor. Sıradaki: İB 11.5 kullanıcı dokümantasyonu ve sürüm notları
 
 ---
 
@@ -23,7 +23,7 @@
 | Phase 8 — Photo Gallery | ✔ Kodlandı (2026-12-06); kabul 3 İB 11.1 ile ölçüldü (p95 10 ms), tarayıcı kontrolü bekliyor |
 | Phase 9 — Advanced Features | ✔ Kodlandı (2026-12-06); kabul 2 İB 11.1 ile ölçüldü (arama p95 169 ms), canlı ekranlar tarayıcı kontrolü bekliyor |
 | Phase 10 — Administration | ✔ Tamamlandı (2026-12-06); restore sonrası yeniden başlatma elle denenmedi |
-| Phase 11 — Quality & Release | Devam ediyor (11.1–11.3 ✔) |
+| Phase 11 — Quality & Release | Devam ediyor (11.1–11.4 ✔) |
 
 ---
 
@@ -1580,8 +1580,8 @@ Phase 5 için kullanıcı testleri:
 |---|---|---|
 | 11.1 | Performans ölçümü (hedef ölçek), arama darboğazı | ✔ Tamamlandı (ee0bb6b) |
 | 11.2 | Güvenlik denetimi, dış bağlantı kontrolü, lisans listesi | ✔ Tamamlandı (9e846ec) |
-| 11.3 | Erişilebilirlik denetimi | ✔ Kodlandı (commit onayı bekliyor) |
-| 11.4 | Publish, install/update/uninstall.ps1, güvenlik duvarı | Başlamadı |
+| 11.3 | Erişilebilirlik denetimi | ✔ Tamamlandı (80f31ef) |
+| 11.4 | Publish, install/update/uninstall.ps1, güvenlik duvarı | ✔ Kodlandı (commit onayı bekliyor) |
 | 11.5 | Kullanıcı dokümantasyonu, sürüm notları | Başlamadı |
 
 ### İB 11.1 notları
@@ -1605,3 +1605,11 @@ Phase 5 için kullanıcı testleri:
 - Bulunan ve düzeltilen: oynatıcıdaki "Girişi atla" düğmesi gizliyken adsızdı; artık sunucuda varsayılan metinle çizilir.
 - Atlama bağlantısı kuralı yalnızca gezinme menüsü olan sayfalara uygulanır (oynatıcı ve giriş sayfasında tekrarlanan blok yok; WCAG 2.4.1).
 - Elle yapılacak kontroller (klavye akışı, 320 px, metin aralığı, NVDA, Lighthouse): [Accessibility.md](Accessibility.md).
+
+### İB 11.4 notları
+
+- **Eksik bulunan:** Windows hizmeti barındırma hiç bağlanmamıştı. `Microsoft.Extensions.Hosting.WindowsServices` eklendi (MIT). `ExitCodeServiceLifetime` çıkış kodunu SCM'ye iletir; aksi halde geri yükleme sonrası (kod 75) hizmet yeniden başlamazdı. Ayrıntılar ADR-0024 uygulama notlarında.
+- Sürüm 1.0.0 (`Directory.Build.props`). `RuntimeIdentifiers=win-x64` ile kilit dosyaları güncellendi. Yayın kilitli restore ile yapılır.
+- `deploy/` betikleri ve `publish.ps1` çalıştırıldı: `artifacts\MediaManager-1.0.0-win-x64.zip` (63 MB). Yayınlanan exe Production modunda ayrı bir veri köküyle başlatıldı; yalnızca loopback dinledi, veri klasörleri oluştu.
+- `DeployScriptsTests`: betikler PowerShell 5.1 ile ayrıştırılır, UTF-8 BOM'ludur ve internet adresi içermez.
+- **Elle yapılacak:** Makineyi değiştiren adımlar (hizmet, güvenlik duvarı, ACL) otomatik çalıştırılmadı. Docs/Installation.md'deki "Kurulum denetim listesi" yönetici PowerShell'de kullanıcıyla yapılacak (Phase 11 kabul 4–5 ve geri yükleme sonrası yeniden başlatma bu listede).

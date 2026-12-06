@@ -9,6 +9,9 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
 
     <!-- tr-TR kültürü gerekli: InvariantGlobalization kapalı kalmalı. -->
+    <!-- Sürüm (İB 11.4): sunucu bilgisi ekranı ve yayın paketi adı buradan gelir. -->
+    <Version>1.0.0</Version>
+
     <InvariantGlobalization>false</InvariantGlobalization>
     <SatelliteResourceLanguages>tr;en;de</SatelliteResourceLanguages>
 
@@ -22,6 +25,8 @@
 
     <!-- Bağımlılık tedarik zinciri (Risks.md S15). -->
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- Yayın hedefi (ADR-0024): kilit dosyaları win-x64 çalışma zamanı paketlerini de içerir, locked restore ile publish yapılabilir. -->
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <RestoreLockedMode Condition="'$(ContinuousIntegrationBuild)' == 'true'">true</RestoreLockedMode>
   </PropertyGroup>
 </Project>

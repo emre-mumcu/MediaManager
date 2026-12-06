@@ -16,6 +16,8 @@
   <ItemGroup>
     <PackageReference Include="Serilog.AspNetCore" />
     <PackageReference Include="Serilog.Sinks.File" />
+    <!-- Windows hizmeti olarak çalışma (ADR-0024, İB 11.4). -->
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" />
     <!-- Yalnızca derleme zamanı (build asset'leri): Styles/app.scss → wwwroot/css/app.css (CLAUDE.md §6, ADR-0028). -->
     <PackageReference Include="AspNetCore.SassCompiler" PrivateAssets="all" IncludeAssets="build;buildTransitive" />
   </ItemGroup>
@@ -24,6 +26,19 @@
     <!-- Sass yapılandırması yayına girmez. -->
     <Content Update="sasscompiler.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
   </ItemGroup>
+
+  <ItemGroup>
+    <!-- Geliştirme ayarları yayına girmez (İB 11.4). -->
+    <Content Update="appsettings.Development.json" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
+  <!-- Yayın paketini küçültür (İB 11.4): SkiaSharp'ın yerel sembol dosyası (~96 MB) ve XML dokümantasyon dosyaları çıkarılır.
+       Uygulamanın kendi .pdb dosyaları kalır; log'daki hata kayıtları satır numarası içerir. -->
+  <Target Name="MmTrimPublishOutput" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == 'libSkiaSharp.pdb' Or '%(Extension)' == '.xml'" />
+    </ItemGroup>
+  </Target>
 
   <ItemGroup>
     <InternalsVisibleTo Include="MediaManager.Web.Tests" />

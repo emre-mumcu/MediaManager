@@ -12,6 +12,7 @@ Uygulama tamamen çevrimdışı çalışır (ADR-0003). Uygulama projelerinin (`
 |---|---|---|---|---|---|
 | Serilog.AspNetCore | 11.0.0 | Apache-2.0 | Web | 2.2 | Loglama, istek logu |
 | Serilog.Sinks.File | 7.0.0 | Apache-2.0 | Web | 2.2 | Dosyaya log, rotasyon |
+| Microsoft.Extensions.Hosting.WindowsServices | 11.0.0 | MIT | Web | 11.4 | Windows hizmeti olarak çalışma (ADR-0024); dolaylı: System.ServiceProcess.ServiceController, System.Diagnostics.EventLog (MIT). Ağ erişimi yok |
 
 | AspNetCore.SassCompiler | 1.108.1 | MIT | Web (`PrivateAssets=all`, yalnızca build varlıkları) | 4.1 | Derleme zamanında Sass → CSS. Gömülü Dart Sass 1.108.1 (MIT) ve Dart çalışma zamanı (BSD-3-Clause) yalnızca build sırasında çalışır; yayına ve çalışan uygulamaya girmez, ağ erişimi yapmaz |
 

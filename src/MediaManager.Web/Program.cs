@@ -13,6 +13,7 @@ using MediaManager.Web.Security;
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Hosting.WindowsServices;
 using Serilog;
 
 // Yönetici hesabı kurtarma (Architecture §5.7): web host'u başlatmadan çalışır ve çıkış koduyla döner.
@@ -30,7 +31,13 @@ Log.Logger = LoggingSetup.CreateBootstrapLogger();
 
 try
 {
-    var builder = WebApplication.CreateBuilder(args);
+    // Windows hizmeti olarak (ADR-0024) çalışma dizini System32 olur; içerik kökü uygulama klasörüne sabitlenir.
+    var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+    {
+        Args = args,
+        ContentRootPath = WindowsServiceHelpers.IsWindowsService() ? AppContext.BaseDirectory : null,
+    });
+    builder.Services.AddMediaManagerWindowsService();
 
     var paths = builder.AddMediaManagerPaths();
     // Yönetim ekranında kaydedilen sunucu ayarları (İB 10.2) appsettings değerlerinin üstüne biner.
