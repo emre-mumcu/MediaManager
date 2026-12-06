@@ -37,7 +37,9 @@ try
     builder.Services.AddMediaManagerApplication();
     builder.Services.AddMediaManagerInfrastructure(paths, builder.Configuration);
     builder.Services.AddMediaManagerLocalization();
-    builder.Services.AddRazorComponents();
+    // Interactive Server yalnızca küçük adalar içindir (bildirim zili; ADR-0023); varsayılan Static SSR.
+    builder.Services.AddRazorComponents().AddInteractiveServerComponents();
+    builder.Services.AddCascadingAuthenticationState();
 
     // Türkçe/Almanca karakterler sayısal varlığa (&#x131;) çevrilmeden yazılır; HTML'e duyarlı karakterler yine kaçışlanır.
     builder.Services.AddWebEncoders(options => options.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All));
@@ -67,6 +69,7 @@ try
     // (örtük UseRouting en başta çalışır ve yeniden yürütmede tekrar çalışmaz).
     app.UseRouting();
     app.UseAuthentication();
+    app.UseMiddleware<InteractiveCircuitAuthenticationMiddleware>();
     app.UseMiddleware<MustChangePasswordMiddleware>();
     app.UseMiddleware<RequireTwoFactorMiddleware>();
     app.UseAuthorization();
@@ -86,7 +89,7 @@ try
     app.MapThemeEndpoints();
     app.MapCertificateEndpoints();
     app.MapAccountEndpoints();
-    app.MapRazorComponents<App>();
+    app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 
     app.Logger.LogInformation("Veri dizini: {DataRoot}", paths.Root);
     if (portSelection.IsFallback)

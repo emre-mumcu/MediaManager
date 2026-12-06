@@ -138,4 +138,25 @@
   <data name="Nav.History" xml:space="preserve">
     <value>Verlauf</value>
   </data>
+  <data name="Notifications.Title" xml:space="preserve">
+    <value>Benachrichtigungen</value>
+  </data>
+  <data name="Notifications.Unread" xml:space="preserve">
+    <value>Benachrichtigungen ({0} ungelesen)</value>
+  </data>
+  <data name="Notifications.MarkAllRead" xml:space="preserve">
+    <value>Alle als gelesen markieren</value>
+  </data>
+  <data name="Notifications.Empty" xml:space="preserve">
+    <value>Keine Benachrichtigungen</value>
+  </data>
+  <data name="Notifications.SeeAll" xml:space="preserve">
+    <value>Alle Benachrichtigungen</value>
+  </data>
+  <data name="Notifications.New" xml:space="preserve">
+    <value>Neu</value>
+  </data>
+  <data name="Notifications.Generic" xml:space="preserve">
+    <value>Sie haben eine neue Benachrichtigung.</value>
+  </data>
 </root>

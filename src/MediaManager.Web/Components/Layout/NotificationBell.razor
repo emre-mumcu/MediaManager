@@ -1,0 +1,125 @@
+@using System.Security.Claims
+@using MediaManager.Application.Notifications
+@using Microsoft.AspNetCore.Components.Authorization
+@implements IDisposable
+@inject IServiceScopeFactory ScopeFactory
+@inject NotificationNotifier Notifier
+@inject IStringLocalizer<UiText> T
+
+@* Bildirim zili (İB 9.3, ADR-0023): her sayfadaki küçük Interactive Server adası. Süreç içi sinyalle sayfa yenilemeden güncellenir.
+   Açılır menünün durumu Blazor'dadır; Bootstrap JS kullanılmaz (Architecture §10). Kullanıcı kimliği circuit'in kimlik durumundan gelir. *@
+@if (_userId is not null)
+{
+    <div class="dropdown" @onkeydown="OnKeyDown">
+        <button type="button" class="btn btn-sm btn-glass position-relative" aria-haspopup="true" aria-expanded="@(_open ? "true" : "false")"
+                aria-label="@Label" title="@Label" @onclick="Toggle">
+            <i class="bi @(_summary.UnreadCount > 0 ? "bi-bell-fill" : "bi-bell")" aria-hidden="true"></i>
+            @if (_summary.UnreadCount > 0)
+            {
+                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill text-bg-danger" aria-hidden="true">
+                    @(_summary.UnreadCount > 99 ? "99+" : _summary.UnreadCount.ToString(CultureInfo.CurrentCulture))
+                </span>
+            }
+        </button>
+        <span class="visually-hidden" role="status" aria-live="polite">@Label</span>
+        @if (_open)
+        {
+            <div class="dropdown-menu dropdown-menu-end show mm-notification-menu" data-bs-popper="static">
+                <div class="dropdown-header d-flex align-items-center gap-2">
+                    <span class="fw-semibold text-body me-auto">@T["Notifications.Title"]</span>
+                    @if (_summary.UnreadCount > 0)
+                    {
+                        <button type="button" class="btn btn-link btn-sm p-0" @onclick="MarkAllReadAsync">@T["Notifications.MarkAllRead"]</button>
+                    }
+                </div>
+                @if (_summary.Latest.Count == 0)
+                {
+                    <p class="dropdown-item-text text-body-secondary small mb-0">@T["Notifications.Empty"]</p>
+                }
+                @foreach (var entry in _summary.Latest)
+                {
+                    <a class="dropdown-item text-wrap small py-2 @(entry.IsRead ? "text-body-secondary" : "fw-semibold")"
+                       href="@(entry.LinkUrl ?? "notifications")" @onclick="() => MarkReadAsync(entry.Id)">
+                        <span class="d-block">@NotificationText.Message(T, entry)</span>
+                        <span class="d-block fw-normal text-body-secondary">@DisplayFormat.Date(entry.CreatedAt)</span>
+                    </a>
+                }
+                <div class="dropdown-divider"></div>
+                <a class="dropdown-item small" href="notifications">@T["Notifications.SeeAll"]</a>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private Guid? _userId;
+    private bool _open;
+    private NotificationSummary _summary = new(0, []);
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private string Label => _summary.UnreadCount > 0 ? T["Notifications.Unread", _summary.UnreadCount] : T["Notifications.Title"];
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthenticationState is null)
+        {
+            return;
+        }
+
+        var state = await AuthenticationState;
+        if (Guid.TryParse(state.User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+        {
+            _userId = userId;
+            await LoadAsync();
+            if (RendererInfo.IsInteractive)
+            {
+                Notifier.Changed += OnChanged;
+            }
+        }
+    }
+
+    private void OnChanged(Guid userId)
+    {
+        if (userId == _userId)
+        {
+            _ = InvokeAsync(async () =>
+            {
+                await LoadAsync();
+                StateHasChanged();
+            });
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        await using var scope = ScopeFactory.CreateAsyncScope();
+        _summary = await scope.ServiceProvider.GetRequiredService<NotificationService>().GetSummaryAsync(_userId!.Value, CancellationToken.None);
+    }
+
+    private void Toggle() => _open = !_open;
+
+    private void OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            _open = false;
+        }
+    }
+
+    private async Task MarkAllReadAsync()
+    {
+        await using var scope = ScopeFactory.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<NotificationService>().MarkAllReadAsync(_userId!.Value, CancellationToken.None);
+        await LoadAsync();
+    }
+
+    private async Task MarkReadAsync(Guid notificationId)
+    {
+        await using var scope = ScopeFactory.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<NotificationService>().MarkReadAsync(_userId!.Value, notificationId, CancellationToken.None);
+    }
+
+    public void Dispose() => Notifier.Changed -= OnChanged;
+}

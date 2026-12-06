@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-12-06
 **Güncel faz:** Phase 9 — Advanced Features
-**Güncel adım:** İB 9.2 (favoriler, izleme listesi, geçmiş) kodlandı; commit onayı bekliyor
+**Güncel adım:** İB 9.3 (bildirimler) kodlandı; commit onayı bekliyor
 
 ---
 
@@ -21,7 +21,7 @@
 | Phase 6 — Media Management | ✔ Tamamlandı (2026-12-01); kişi fotoğrafları ertelendi |
 | Phase 7 — Playback | ✔ Tamamlandı (2026-12-02); kabul kriterleri 1 ve 3 kısmen (aşağıda) |
 | Phase 8 — Photo Gallery | ✔ Kodlandı (2026-12-06); kabul 3 (100.000 kayıt p95) Phase 11 ölçümüne kaldı, tarayıcı kontrolü bekliyor |
-| Phase 9 — Advanced Features | Devam ediyor (9.1, 9.2 ✔) |
+| Phase 9 — Advanced Features | Devam ediyor (9.1–9.3 ✔) |
 | Phase 10 — Administration | Başlamadı |
 | Phase 11 — Quality & Release | Başlamadı |
 
@@ -1376,7 +1376,7 @@ Yok.
 |---|---|---|
 | 9.1 | FTS5 `search_index` (migration `P9_1_Search`), artımlı güncelleme, `/search` sayfası, üst çubukta arama | ✔ |
 | 9.2 | Favoriler, izleme listesi, izleme geçmişi (migration `P9_2_UserLists`) | ✔ |
-| 9.3 | Bildirimler | Bekliyor |
+| 9.3 | Bildirim zili (Interactive Server adası), `/notifications`, canlı sinyal | ✔ (tarayıcıda denenmedi) |
 | 9.4 | Yerel öneriler | Bekliyor |
 | 9.5 | Arka plan işleri ekranı | Bekliyor |
 
@@ -1402,9 +1402,18 @@ Yok.
 - Mobilde liste bağlantıları "Kütüphaneler" panelinin altında. Atlanan: tarayıcı kontrolü.
 - Test sonucu: 1330 test; 1304 başarılı, 26 atlandı (FFmpeg yok); 0 uyarı.
 
+### İB 9.3 notları
+
+- Bildirim zili üst çubuktadır ve uygulamanın ilk Interactive Server adasıdır (ADR-0023 uygulama notu). Okunmamış sayısı rozette gösterilir. Açılır liste en yeni 8 kaydı gösterir ve "tümünü okundu işaretle" düğmesi içerir. Menü durumunu Blazor yönetir: Escape ile kapanır, Bootstrap JS kullanılmaz.
+- Canlı güncelleme: `NotificationNotifier` (tekil) sinyalini şu durumlar tetikler: yeni cihaz girişi (`SessionService`), kaynak durumu (`SourceHealthService`) ve okundu işaretleme.
+- `/notifications` sayfası en yeni 100 kaydı listeler; "tümünü okundu işaretle" formu vardır. Metin, okunduğu anda kullanıcının diliyle üretilir. Anahtar bilinmiyorsa veya argümanlar eksikse genel bir metin gösterilir.
+- Güvenlik: `/_blazor` için oturum zorunludur (yeni ara katman ve test).
+- **Atlanan / kullanıcı kontrolü:** Canlı güncelleme (websocket circuit, CSP `connect-src 'self'`) tarayıcıda denenmedi. Otomatik testler yalnızca ön çizimi ve bağlantı anlaşmasını (negotiate) doğrular. Eski bildirimlerin temizlenmesi (saklama süresi) yapılmadı.
+- Test sonucu: 1334 test; 1308 başarılı, 26 atlandı (FFmpeg yok); 0 uyarı.
+
 ## Sıradaki adım
 
-İB 9.3 (bildirimler). Phase 8 kullanıcı kontrolü: galeri görüntüleyicisi tarayıcıda; FFmpeg yeniden kurulmalı (`C:\FFmpeg\bin`). Phase 7 açık kullanıcı kontrolleri: Chrome ve mobil tarayıcıda oynatma; ASS/PGS altyazılı gerçek dosya.
+İB 9.4 (yerel öneriler). İB 9.3 kullanıcı kontrolü: bildirim zilinin canlı güncellenmesi (iki sekme veya yeni cihazdan giriş). Phase 8 kullanıcı kontrolü: galeri görüntüleyicisi tarayıcıda; FFmpeg yeniden kurulmalı (`C:\FFmpeg\bin`). Phase 7 açık kullanıcı kontrolleri: Chrome ve mobil tarayıcıda oynatma; ASS/PGS altyazılı gerçek dosya.
 
 Phase 5 için kullanıcı testleri:
 - Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.

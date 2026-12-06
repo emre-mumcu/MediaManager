@@ -138,4 +138,25 @@
   <data name="Nav.History" xml:space="preserve">
     <value>Geçmiş</value>
   </data>
+  <data name="Notifications.Title" xml:space="preserve">
+    <value>Bildirimler</value>
+  </data>
+  <data name="Notifications.Unread" xml:space="preserve">
+    <value>Bildirimler ({0} okunmamış)</value>
+  </data>
+  <data name="Notifications.MarkAllRead" xml:space="preserve">
+    <value>Tümünü okundu işaretle</value>
+  </data>
+  <data name="Notifications.Empty" xml:space="preserve">
+    <value>Bildirim yok</value>
+  </data>
+  <data name="Notifications.SeeAll" xml:space="preserve">
+    <value>Tüm bildirimler</value>
+  </data>
+  <data name="Notifications.New" xml:space="preserve">
+    <value>Yeni</value>
+  </data>
+  <data name="Notifications.Generic" xml:space="preserve">
+    <value>Yeni bir bildiriminiz var.</value>
+  </data>
 </root>

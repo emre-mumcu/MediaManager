@@ -1,0 +1,82 @@
+@page "/notifications"
+@using System.Security.Claims
+@using MediaManager.Application.Notifications
+@inject NotificationService Notifications
+@inject IStringLocalizer<UiText> T
+
+@* Bildirimler (İB 9.3): en yeni 100 kayıt; "tümünü okundu işaretle" JavaScript'siz formdur. *@
+<PageTitle>@T["Notifications.Title"]</PageTitle>
+
+<div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+    <h1 class="h2 mb-0 me-auto">@T["Notifications.Title"]</h1>
+    @if (_entries.Any(e => !e.IsRead))
+    {
+        <form method="post" @formname="mark-all-read" @onsubmit="MarkAllReadAsync" data-enhance>
+            <AntiforgeryToken />
+            <button type="submit" class="btn btn-glass btn-sm rounded-pill px-3">@T["Notifications.MarkAllRead"]</button>
+        </form>
+    }
+</div>
+
+@if (_entries.Count == 0)
+{
+    <EmptyState Icon="bi-bell" Title="@T["Notifications.Empty"]" />
+}
+else
+{
+    <ul class="list-group">
+        @foreach (var entry in _entries)
+        {
+            <li class="list-group-item d-flex align-items-start gap-3">
+                <i class="bi @Icon(entry) fs-5 text-body-secondary" aria-hidden="true"></i>
+                <div class="me-auto">
+                    <div class="@(entry.IsRead ? string.Empty : "fw-semibold")">
+                        @if (entry.LinkUrl is { } link)
+                        {
+                            <a class="text-reset" href="@link">@NotificationText.Message(T, entry)</a>
+                        }
+                        else
+                        {
+                            @NotificationText.Message(T, entry)
+                        }
+                    </div>
+                    <div class="small text-body-secondary">@DisplayFormat.Date(entry.CreatedAt)</div>
+                </div>
+                @if (!entry.IsRead)
+                {
+                    <span class="badge text-bg-primary">@T["Notifications.New"]</span>
+                }
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private IReadOnlyList<NotificationEntry> _entries = [];
+    private Guid _userId;
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _ = Guid.TryParse(HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier), out _userId);
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync() =>
+        _entries = await Notifications.ListAsync(_userId, HttpContext?.RequestAborted ?? CancellationToken.None);
+
+    private async Task MarkAllReadAsync()
+    {
+        await Notifications.MarkAllReadAsync(_userId, CancellationToken.None);
+        await LoadAsync();
+    }
+
+    private static string Icon(NotificationEntry entry) => entry.Type switch
+    {
+        MediaManager.Domain.Operations.NotificationType.NewDeviceSignIn => "bi-shield-exclamation",
+        MediaManager.Domain.Operations.NotificationType.SourceStatusChanged => "bi-hdd-network",
+        _ => "bi-bell",
+    };
+}

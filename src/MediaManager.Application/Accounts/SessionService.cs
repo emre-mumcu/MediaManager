@@ -22,14 +22,14 @@ public sealed record SessionInfo(Guid Id, string DeviceName, string? IpAddress, 
 /// <see cref="ValidationCacheDuration"/> boyunca bellekte tutulur. Aynı süreçteki iptal önbelleği hemen temizler; başka bir
 /// cihazdaki oturum en geç bu süre içinde düşer (Phase 5 kabul kriteri 7).
 /// </summary>
-public sealed class SessionService(IMediaDbContext db, IMemoryCache cache, TimeProvider timeProvider)
+public sealed class SessionService(IMediaDbContext db, IMemoryCache cache, TimeProvider timeProvider, Notifications.NotificationNotifier? notifier = null)
 {
     public static readonly TimeSpan ValidationCacheDuration = TimeSpan.FromSeconds(60);
 
     /// <summary>Oturumlar sayfasında "Yeni cihaz" rozeti bu süre içinde ilk kez görülen cihazlara gösterilir.</summary>
     public static readonly TimeSpan NewDeviceWindow = TimeSpan.FromDays(30);
 
-    /// <summary>Yeni cihaz bildiriminin kaynak anahtarı (UiText); bildirim zili İB 9.3'te.</summary>
+    /// <summary>Yeni cihaz bildiriminin kaynak anahtarı (UiText).</summary>
     public const string NewDeviceMessageKey = "Notification.NewDeviceSignIn";
 
     /// <summary>
@@ -38,6 +38,7 @@ public sealed class SessionService(IMediaDbContext db, IMemoryCache cache, TimeP
     /// </summary>
     public async Task<(Guid SessionId, Guid DeviceId)> StartAsync(Guid userId, ClientInfo client, CancellationToken cancellationToken)
     {
+        var newDeviceNotified = false;
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var device = client.DeviceId is { } knownId
             ? await db.UserDevices.SingleOrDefaultAsync(d => d.Id == knownId && d.UserId == userId, cancellationToken)
@@ -54,6 +55,7 @@ public sealed class SessionService(IMediaDbContext db, IMemoryCache cache, TimeP
                     JsonSerializer.Serialize(new[] { device.Name, client.IpAddress ?? "?" }),
                     "account/sessions",
                     now));
+                newDeviceNotified = true;
             }
 
             db.UserDevices.Add(device);
@@ -66,6 +68,11 @@ public sealed class SessionService(IMediaDbContext db, IMemoryCache cache, TimeP
         var session = new UserSession(userId, device.Id, client.IpAddress, now);
         db.UserSessions.Add(session);
         await db.SaveChangesAsync(cancellationToken);
+        if (newDeviceNotified)
+        {
+            notifier?.Notify([userId]);
+        }
+
         return (session.Id, device.Id);
     }
 

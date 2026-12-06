@@ -64,6 +64,7 @@
                 <input class="form-control mm-search" type="search" name="q" maxlength="200" placeholder="@T["Search.Placeholder"]" aria-label="@T["Nav.Search"]" />
             </form>
             <div class="ms-auto d-flex align-items-center gap-2">
+                <NotificationBell @rendermode="RenderMode.InteractiveServer" />
                 <ThemePicker />
                 <LanguagePicker />
                 <UserMenu />

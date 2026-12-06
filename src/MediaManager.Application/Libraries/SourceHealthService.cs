@@ -22,7 +22,7 @@ public sealed record SourceCheckSummary(int Checked, int BecameAvailable, int Be
 /// <item>Çevrimdışı klasörün kayıtları silinmez; yalnızca durumu değişir.</item>
 /// <item>Çevrimdışı veya erişimsiz bir klasör yeniden çevrimiçi olunca kütüphanesi için tarama kuyruğa alınır. Tarayıcı
 /// değişmeyen dosyalara dokunmadığı için bu artımlı bir taramadır.</item>
-/// <item>Durum geçişleri loglanır ve etkin SuperAdmin/Admin hesaplarına bildirim kaydı yazılır (zil İB 9.3'te).</item>
+/// <item>Durum geçişleri loglanır ve etkin SuperAdmin/Admin hesaplarına bildirim kaydı yazılır; zil anında güncellenir (İB 9.3).</item>
 /// </list>
 /// </summary>
 public sealed class SourceHealthService(
@@ -32,7 +32,8 @@ public sealed class SourceHealthService(
     IUserAccounts accounts,
     IDbWriteGate writeGate,
     TimeProvider timeProvider,
-    ILogger<SourceHealthService> logger)
+    ILogger<SourceHealthService> logger,
+    Notifications.NotificationNotifier? notifier = null)
 {
     /// <summary>Phase 6 kabul kriteri 1: çıkarılan disk en geç bu sürede çevrimdışı görünür.</summary>
     public static readonly TimeSpan CheckInterval = TimeSpan.FromSeconds(60);
@@ -91,6 +92,11 @@ public sealed class SourceHealthService(
         await using (await writeGate.AcquireAsync(cancellationToken))
         {
             await db.SaveChangesAsync(cancellationToken);
+        }
+
+        if (recipients is { Count: > 0 })
+        {
+            notifier?.Notify(recipients);
         }
 
         foreach (var libraryId in librariesToScan)
