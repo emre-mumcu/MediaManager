@@ -160,7 +160,7 @@
         <span hidden data-mm-segment="@segment.Type.ToString().ToLowerInvariant()" data-mm-start="@Seconds(segment.Start)" data-mm-end="@Seconds(segment.End)"></span>
     }
     <button type="button" class="btn btn-glass rounded-pill px-4 mm-skip d-none" data-mm-skip
-            data-mm-label-intro="@T["Player.SkipIntro"]" data-mm-label-recap="@T["Player.SkipRecap"]" data-mm-label-outro="@T["Player.SkipOutro"]"></button>
+            data-mm-label-intro="@T["Player.SkipIntro"]" data-mm-label-recap="@T["Player.SkipRecap"]" data-mm-label-outro="@T["Player.SkipOutro"]">@T["Player.SkipIntro"]</button>
     @if (_next is { } next)
     {
         @* Sıradaki bölüm (İB 7.7): outro başlayınca, yoksa bölüm bitince geri sayımla açılır; iptal edilebilir. *@
