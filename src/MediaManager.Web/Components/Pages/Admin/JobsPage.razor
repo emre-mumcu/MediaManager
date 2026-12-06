@@ -1,0 +1,183 @@
+@page "/admin/jobs"
+@attribute [Authorize(Policy = AuthenticationSetup.AdministratorPolicy)]
+@rendermode RenderMode.InteractiveServer
+@using MediaManager.Application.Jobs
+@using MediaManager.Domain.Operations
+@using MediaManager.Web.Security
+@using Microsoft.AspNetCore.Components.Authorization
+@implements IDisposable
+@inject IServiceScopeFactory ScopeFactory
+@inject JobChangeNotifier Notifier
+@inject IAuthorizationService Authorization
+@inject IStringLocalizer<UiText> T
+@inject IStringLocalizer<EnumText> E
+
+@* Arka plan işleri (İB 9.5, ADR-0023): Interactive Server sayfası; iş sinyali gelince liste en sık 1 saniyede bir yenilenir.
+   Yalnızca SuperAdmin ve Admin. İptal ve yeniden deneme circuit içinde de yetki denetiminden geçer. *@
+<PageTitle>@T["Jobs.Title"]</PageTitle>
+
+<div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+    <h1 class="h2 mb-0 me-auto">@T["Jobs.Title"]</h1>
+    <div class="btn-group btn-group-sm" role="group" aria-label="@T["Jobs.Filter"]">
+        @foreach (var filter in Enum.GetValues<JobFilter>())
+        {
+            <button type="button" class="btn @(filter == _filter ? "btn-mm" : "btn-glass")" aria-pressed="@(filter == _filter ? "true" : "false")"
+                    @onclick="() => SetFilterAsync(filter)">@T[$"Jobs.Filter.{filter}"]</button>
+        }
+    </div>
+</div>
+
+<p class="visually-hidden" role="status" aria-live="polite">@_status</p>
+
+@if (_jobs.Count == 0)
+{
+    <EmptyState Icon="bi-list-task" Title="@T["Jobs.Empty"]" />
+}
+else
+{
+    <ul class="list-group">
+        @foreach (var job in _jobs)
+        {
+            <li class="list-group-item" @key="job.Id">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="badge @StatusStyles.Badge(job.Status)">@E.Display(job.Status)</span>
+                    <span class="fw-semibold">@E.Display(job.Kind)</span>
+                    @if (job.TargetName is { } target)
+                    {
+                        <span class="text-body-secondary">· @target</span>
+                    }
+                    <span class="ms-auto small text-body-secondary">@Timing(job)</span>
+                    @if (job.CanCancel)
+                    {
+                        <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => CancelAsync(job)">
+                            <i class="bi bi-stop-circle me-1" aria-hidden="true"></i>@T["Jobs.Cancel"]
+                        </button>
+                    }
+                    @if (job.CanRetry)
+                    {
+                        <button type="button" class="btn btn-sm btn-glass" @onclick="() => RetryAsync(job)">
+                            <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>@T["Jobs.Retry"]
+                        </button>
+                    }
+                </div>
+                @if (job.Status == JobStatus.Running)
+                {
+                    <ProgressBar Percent="job.Progress * 100" Variant="ProgressBarVariant.Inline" Label="@E.Display(job.Kind)" Class="w-100 mt-2" />
+                }
+                @if (job.Message is { } message)
+                {
+                    <div class="small text-body-secondary mt-1">@E.Display(message)</div>
+                }
+                @if (job.Attempt > 1)
+                {
+                    <div class="small text-body-secondary mt-1">@T["Jobs.Attempt", job.Attempt, job.MaxAttempts]</div>
+                }
+                @if (job.Error is { } error)
+                {
+                    @* Teknik hata özeti olduğu gibi gösterilir (ADR-0031). *@
+                    <details class="small mt-1">
+                        <summary class="text-danger">@T["Jobs.ErrorDetail"]</summary>
+                        <pre class="text-danger text-wrap text-break mb-0 mt-1">@error</pre>
+                    </details>
+                }
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(1);
+
+    private IReadOnlyList<JobRow> _jobs = [];
+    private JobFilter _filter = JobFilter.All;
+    private string? _status;
+    private int _refreshPending;
+    private bool _disposed;
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+        if (RendererInfo.IsInteractive)
+        {
+            Notifier.Changed += OnJobChanged;
+        }
+    }
+
+    /// <summary>Sinyaller seyreltilir: bekleyen yenileme varken yenisi kurulmaz.</summary>
+    private void OnJobChanged(Guid jobId)
+    {
+        if (Interlocked.Exchange(ref _refreshPending, 1) == 1)
+        {
+            return;
+        }
+
+        _ = InvokeAsync(async () =>
+        {
+            await Task.Delay(RefreshInterval);
+            Interlocked.Exchange(ref _refreshPending, 0);
+            if (!_disposed)
+            {
+                await LoadAsync();
+                StateHasChanged();
+            }
+        });
+    }
+
+    private async Task LoadAsync()
+    {
+        await using var scope = ScopeFactory.CreateAsyncScope();
+        _jobs = await scope.ServiceProvider.GetRequiredService<JobsService>().ListAsync(_filter, CancellationToken.None);
+    }
+
+    private async Task SetFilterAsync(JobFilter filter)
+    {
+        _filter = filter;
+        await LoadAsync();
+    }
+
+    private async Task CancelAsync(JobRow job)
+    {
+        if (!await IsAdministratorAsync())
+        {
+            return;
+        }
+
+        await using var scope = ScopeFactory.CreateAsyncScope();
+        var done = await scope.ServiceProvider.GetRequiredService<IJobControl>().CancelAsync(job.Id, CancellationToken.None);
+        _status = done ? T["Jobs.Cancelled", E.Display(job.Kind)] : T["Jobs.ActionFailed"];
+        await LoadAsync();
+    }
+
+    private async Task RetryAsync(JobRow job)
+    {
+        if (!await IsAdministratorAsync())
+        {
+            return;
+        }
+
+        await using var scope = ScopeFactory.CreateAsyncScope();
+        var done = await scope.ServiceProvider.GetRequiredService<IJobControl>().RetryAsync(job.Id, CancellationToken.None);
+        _status = done ? T["Jobs.Retried", E.Display(job.Kind)] : T["Jobs.ActionFailed"];
+        await LoadAsync();
+    }
+
+    private async Task<bool> IsAdministratorAsync() =>
+        AuthenticationState is not null
+        && (await Authorization.AuthorizeAsync((await AuthenticationState).User, AuthenticationSetup.AdministratorPolicy)).Succeeded;
+
+    private string Timing(JobRow job) => job switch
+    {
+        { CompletedAt: { } completed } => T["Jobs.Completed", DisplayFormat.Date(completed)],
+        { StartedAt: { } started } => T["Jobs.Started", DisplayFormat.Date(started)],
+        _ => T["Jobs.Created", DisplayFormat.Date(job.CreatedAt)],
+    };
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Notifier.Changed -= OnJobChanged;
+    }
+}

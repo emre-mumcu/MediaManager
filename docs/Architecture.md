@@ -361,7 +361,8 @@ Uygulama (İB 6.5b): "Metadata düzenleme" satırı `UserAccessContext.CanEditMe
 - **İptal:** Her işe ait bir `CancellationTokenSource`; FFmpeg alt süreçleri iptalde sonlandırılır.
 - **Tekrar deneme:** En fazla 3 deneme, üstel bekleme süresi.
 - Düşük öncelikli işler, aktif transcoding varken paralellik sınırını yarıya indirir.
-- **İlerleme:** Worker'lar ilerlemeyi `IJobProgressNotifier` arayüzüne bildirir. Interactive Server bileşenleri süreç içinde buna abone olur (ADR-0023). Veritabanına ilerleme en sık 2 saniyede bir yazılır.
+- **İlerleme:** İşçi, işin başlamasını, kaydedilen ilerlemeyi (en sık 2 saniyede bir) ve bitişini `JobChangeNotifier` sinyaliyle bildirir. Kuyruğa alma, iptal ve yeniden deneme de sinyal üretir. `/admin/jobs` (Interactive Server) bu sinyale abone olur ve listeyi en sık 1 saniyede bir yeniler (ADR-0023; İB 9.5).
+- **İptal ve yeniden deneme (İB 9.5):** `IJobControl` (Infrastructure: `JobControl`). Bekleyen iş hemen iptal olur. Çalışan iş için `RunningJobs` kaydındaki iş belirteci tetiklenir; FFmpeg/FFprobe süreci `ProcessRunner` tarafından süreç ağacıyla sonlandırılır ve iş `Cancelled` olur. Başarısız veya iptal edilmiş iş `Requeue` ile deneme sayacı sıfırlanarak yeniden kuyruğa alınır.
 
 ### 6.2 Medya kaynakları ve çevrimdışı durum
 

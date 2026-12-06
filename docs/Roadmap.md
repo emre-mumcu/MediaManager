@@ -218,8 +218,8 @@ Phase 1 ✔ ─► 2 Foundation ─► 3 Walking Skeleton ─► 4 UI Foundation
 - [x] "ışık", "ISIK", "Işık" ve "isik" aramaları aynı sonuçları döndürür; Almanca "Strasse" ↔ "Straße" ve "Muller" ↔ "Müller" eşleşir.
 - [ ] Arama p95 < 200 ms (170.000 öğe).
 - [x] Arama sonuçları erişim ve ebeveyn filtresine uyar (Child testi).
-- [ ] Tarama ilerlemesi yönetim ekranında sayfa yenilemeden güncellenir.
-- [ ] İş iptali ilgili FFmpeg sürecini de sonlandırır.
+- [x] Tarama ilerlemesi yönetim ekranında sayfa yenilemeden güncellenir.
+- [x] İş iptali ilgili FFmpeg sürecini de sonlandırır.
 
 ### Phase 10 — Administration
 

@@ -18,8 +18,12 @@ internal sealed class JobWorker(
     JobChannel channel,
     IServiceScopeFactory scopeFactory,
     TimeProvider timeProvider,
-    ILogger<JobWorker> logger) : BackgroundService
+    ILogger<JobWorker> logger,
+    RunningJobs? running = null,
+    JobChangeNotifier? notifier = null) : BackgroundService
 {
+    private readonly RunningJobs _running = running ?? new RunningJobs();
+
     internal static readonly TimeSpan ProgressSaveInterval = TimeSpan.FromSeconds(2);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -72,10 +76,12 @@ internal sealed class JobWorker(
 
         job.Start(Now());
         await trackingDb.SaveChangesAsync(stoppingToken);
+        notifier?.Notify(job.Id);
 
         await using var workScope = scopeFactory.CreateAsyncScope();
         var handler = workScope.ServiceProvider.GetServices<IBackgroundJobHandler>().SingleOrDefault(h => h.Kind == job.Kind);
-        var progress = new ThrottledProgress(job, trackingDb, timeProvider);
+        var progress = new ThrottledProgress(job, trackingDb, timeProvider, notifier);
+        var jobCancellation = _running.Start(job.Id, stoppingToken);
 
         try
         {
@@ -85,7 +91,7 @@ internal sealed class JobWorker(
             }
 
             logger.LogInformation("İş başladı: {Kind} {JobId} (deneme {Attempt})", job.Kind, job.Id, job.Attempt);
-            await handler.ExecuteAsync(job, progress, stoppingToken);
+            await handler.ExecuteAsync(job, progress, jobCancellation.Token);
             job.Succeed(Now());
             logger.LogInformation("İş tamamlandı: {Kind} {JobId}", job.Kind, job.Id);
         }
@@ -94,13 +100,24 @@ internal sealed class JobWorker(
             job.MarkInterrupted();
             logger.LogInformation("İş uygulama kapanırken kesildi: {Kind} {JobId}", job.Kind, job.Id);
         }
+        catch (OperationCanceledException) when (jobCancellation.IsCancellationRequested)
+        {
+            // Yönetici iptali (İB 9.5): işin başlattığı FFmpeg/FFprobe süreci aynı belirteçle sonlandırılmıştır.
+            job.Cancel(Now());
+            logger.LogInformation("İş iptal edildi: {Kind} {JobId}", job.Kind, job.Id);
+        }
         catch (Exception exception)
         {
             job.Fail(exception.Message, Now());
             logger.LogError(exception, "İş başarısız: {Kind} {JobId}", job.Kind, job.Id);
         }
+        finally
+        {
+            _running.Complete(job.Id);
+        }
 
         await trackingDb.SaveChangesAsync(CancellationToken.None);
+        notifier?.Notify(job.Id);
 
         if (job.CanRetry)
         {
@@ -126,6 +143,7 @@ internal sealed class JobWorker(
                     reloaded.Retry();
                     await db.SaveChangesAsync(stoppingToken);
                     channel.Publish(reloaded.Id);
+                    notifier?.Notify(reloaded.Id);
                 }
             }
             catch (OperationCanceledException)
@@ -138,7 +156,7 @@ internal sealed class JobWorker(
     private DateTime Now() => timeProvider.GetUtcNow().UtcDateTime;
 
     /// <summary>İlerlemeyi bellekte günceller, veritabanına en sık <see cref="ProgressSaveInterval"/> aralıkla yazar.</summary>
-    private sealed class ThrottledProgress(BackgroundJob job, MediaDbContext trackingDb, TimeProvider timeProvider) : IJobProgress
+    private sealed class ThrottledProgress(BackgroundJob job, MediaDbContext trackingDb, TimeProvider timeProvider, JobChangeNotifier? notifier) : IJobProgress
     {
         private DateTimeOffset _lastSaved = DateTimeOffset.MinValue;
 
@@ -150,6 +168,7 @@ internal sealed class JobWorker(
             {
                 _lastSaved = now;
                 trackingDb.SaveChanges();
+                notifier?.Notify(job.Id);
             }
         }
     }

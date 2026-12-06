@@ -20,7 +20,7 @@ internal sealed class JobChannel
 /// iş birleştirmeye katılmaz: çalışma sırasında gelen istek (ör. tarama sürerken klasörde değişiklik) bir sonraki işi kuyruğa
 /// alır; işçi işleri sırayla yürüttüğü için ikisi aynı anda çalışmaz (İB 6.3b).
 /// </summary>
-internal sealed class JobQueue(IMediaDbContext db, JobChannel channel, TimeProvider timeProvider) : IJobQueue
+internal sealed class JobQueue(IMediaDbContext db, JobChannel channel, TimeProvider timeProvider, Application.Jobs.JobChangeNotifier? notifier = null) : IJobQueue
 {
     public async Task<Guid> EnqueueAsync(JobKind kind, JobPriority priority, Guid? targetId, Guid? requestedByUserId, CancellationToken cancellationToken)
     {
@@ -39,6 +39,7 @@ internal sealed class JobQueue(IMediaDbContext db, JobChannel channel, TimeProvi
         await db.SaveChangesAsync(cancellationToken);
 
         channel.Publish(created.Id);
+        notifier?.Notify(created.Id);
         return created.Id;
     }
 }

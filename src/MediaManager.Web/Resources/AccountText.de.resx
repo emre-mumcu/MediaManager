@@ -261,4 +261,7 @@
   <data name="UserMenu.Streams" xml:space="preserve">
     <value>Aktive Streams</value>
   </data>
+  <data name="UserMenu.Jobs" xml:space="preserve">
+    <value>Hintergrundaufgaben</value>
+  </data>
 </root>

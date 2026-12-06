@@ -159,4 +159,52 @@
   <data name="Notifications.Generic" xml:space="preserve">
     <value>Yeni bir bildiriminiz var.</value>
   </data>
+  <data name="Jobs.Title" xml:space="preserve">
+    <value>Arka plan işleri</value>
+  </data>
+  <data name="Jobs.Filter" xml:space="preserve">
+    <value>İş filtresi</value>
+  </data>
+  <data name="Jobs.Filter.All" xml:space="preserve">
+    <value>Tümü</value>
+  </data>
+  <data name="Jobs.Filter.Active" xml:space="preserve">
+    <value>Etkin</value>
+  </data>
+  <data name="Jobs.Filter.Problems" xml:space="preserve">
+    <value>Sorunlu</value>
+  </data>
+  <data name="Jobs.Empty" xml:space="preserve">
+    <value>Gösterilecek iş yok</value>
+  </data>
+  <data name="Jobs.Cancel" xml:space="preserve">
+    <value>İptal et</value>
+  </data>
+  <data name="Jobs.Retry" xml:space="preserve">
+    <value>Yeniden dene</value>
+  </data>
+  <data name="Jobs.Attempt" xml:space="preserve">
+    <value>Deneme {0}/{1}</value>
+  </data>
+  <data name="Jobs.ErrorDetail" xml:space="preserve">
+    <value>Hata ayrıntısı</value>
+  </data>
+  <data name="Jobs.Cancelled" xml:space="preserve">
+    <value>{0} işi iptal edildi.</value>
+  </data>
+  <data name="Jobs.Retried" xml:space="preserve">
+    <value>{0} işi yeniden kuyruğa alındı.</value>
+  </data>
+  <data name="Jobs.ActionFailed" xml:space="preserve">
+    <value>İşlem yapılamadı; işin durumu değişmiş olabilir.</value>
+  </data>
+  <data name="Jobs.Completed" xml:space="preserve">
+    <value>Bitti: {0}</value>
+  </data>
+  <data name="Jobs.Started" xml:space="preserve">
+    <value>Başladı: {0}</value>
+  </data>
+  <data name="Jobs.Created" xml:space="preserve">
+    <value>Eklendi: {0}</value>
+  </data>
 </root>

@@ -261,4 +261,7 @@
   <data name="UserMenu.Streams" xml:space="preserve">
     <value>Aktif yayınlar</value>
   </data>
+  <data name="UserMenu.Jobs" xml:space="preserve">
+    <value>Arka plan işleri</value>
+  </data>
 </root>

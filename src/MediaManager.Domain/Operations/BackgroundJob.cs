@@ -161,6 +161,24 @@ public sealed class BackgroundJob
         CompletedAt = null;
     }
 
+    /// <summary>Yönetici isteğiyle yeniden kuyruğa alma (İB 9.5): başarısız veya iptal edilmiş iş, deneme sayacı sıfırlanarak yeniden başlar.</summary>
+    public bool CanRequeue => Status is JobStatus.Failed or JobStatus.Cancelled;
+
+    /// <summary>İptal edilebilir: kuyrukta, çalışıyor veya yarım kalmış.</summary>
+    public bool CanCancel => Status is JobStatus.Queued or JobStatus.Running or JobStatus.Interrupted;
+
+    public void Requeue()
+    {
+        EnsureStatus(nameof(Requeue), JobStatus.Failed, JobStatus.Cancelled);
+        Status = JobStatus.Queued;
+        Attempt = 0;
+        Progress = 0;
+        ProgressText = null;
+        Error = null;
+        StartedAt = null;
+        CompletedAt = null;
+    }
+
     public void Cancel(DateTime nowUtc)
     {
         EnsureStatus(nameof(Cancel), JobStatus.Queued, JobStatus.Running, JobStatus.Interrupted);

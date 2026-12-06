@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-12-06
 **Güncel faz:** Phase 9 — Advanced Features
-**Güncel adım:** İB 9.4 (yerel öneriler) kodlandı; commit onayı bekliyor
+**Güncel adım:** İB 9.5 kodlandı; Phase 9 iş birimleri tamam, commit onayı bekliyor
 
 ---
 
@@ -21,7 +21,7 @@
 | Phase 6 — Media Management | ✔ Tamamlandı (2026-12-01); kişi fotoğrafları ertelendi |
 | Phase 7 — Playback | ✔ Tamamlandı (2026-12-02); kabul kriterleri 1 ve 3 kısmen (aşağıda) |
 | Phase 8 — Photo Gallery | ✔ Kodlandı (2026-12-06); kabul 3 (100.000 kayıt p95) Phase 11 ölçümüne kaldı, tarayıcı kontrolü bekliyor |
-| Phase 9 — Advanced Features | Devam ediyor (9.1–9.4 ✔) |
+| Phase 9 — Advanced Features | ✔ Kodlandı (2026-12-06); kabul 2 (arama p95) Phase 11 ölçümüne kaldı, canlı ekranlar tarayıcı kontrolü bekliyor |
 | Phase 10 — Administration | Başlamadı |
 | Phase 11 — Quality & Release | Başlamadı |
 
@@ -1378,7 +1378,7 @@ Yok.
 | 9.2 | Favoriler, izleme listesi, izleme geçmişi (migration `P9_2_UserLists`) | ✔ |
 | 9.3 | Bildirim zili (Interactive Server adası), `/notifications`, canlı sinyal | ✔ (tarayıcıda denenmedi) |
 | 9.4 | Yerel öneriler ("Senin için" şeridi) | ✔ |
-| 9.5 | Arka plan işleri ekranı | Bekliyor |
+| 9.5 | Arka plan işleri ekranı (canlı, iptal, yeniden deneme, hata ayrıntısı) | ✔ (tarayıcıda denenmedi) |
 
 ### İB 9.1 notları
 
@@ -1421,9 +1421,32 @@ Yok.
 - Atlanan: "X'i izlediğin için" gibi açıklamalı öneriler, kişi ve etiket tabanlı benzerlik.
 - Test sonucu: 1337 test; 1311 başarılı, 26 atlandı (FFmpeg yok); 0 uyarı.
 
+### İB 9.5 notları
+
+- `/admin/jobs` (SuperAdmin ve Admin) bir Interactive Server sayfasıdır.
+  - Son 100 iş listelenir; çalışan ve bekleyenler önce gelir. Filtreler: tümü, etkin, sorunlu.
+  - Her satırda ilerleme çubuğu, ilerleme mesajı, deneme sayısı ve açılır hata ayrıntısı (`<details>`) bulunur.
+  - Sinyal gelince liste sayfa yenilemeden güncellenir. Kullanıcı menüsünde "Arka plan işleri" bağlantısı vardır.
+  - Hedef adı, kütüphane veya klasörün kütüphanesidir.
+- İptal ve yeniden deneme circuit içinde yönetici politikasıyla tekrar denetlenir. İşlem sonucu `aria-live` ile duyurulur.
+- `BackgroundJob`: `CanCancel`, `CanRequeue` ve `Requeue()` eklendi. `JobWorker`: iş başına iptal belirteci (`RunningJobs`), yönetici iptalinde iş `Cancelled` olur, sinyaller gönderilir. `JobQueue` kuyruğa alma sinyali üretir.
+- Kabul 5: Testte uzun süren bir süreç (FFmpeg kurulu olmadığı için `ping`) çalıştıran iş iptal edildi; iş 10 saniyeden kısa sürede `Cancelled` oldu. Sürecin süreç ağacıyla öldürülmesini `ProcessRunnerTests` doğruluyor.
+- **Atlanan / kullanıcı kontrolü:** Canlı güncelleme tarayıcıda denenmedi. Yalnızca kaydedilen ilerleme yansır, yani güncelleme yaklaşık 2 saniye gecikmelidir.
+- Test sonucu: 1340 test; 1314 başarılı, 26 atlandı (FFmpeg yok); 0 uyarı.
+
+### Phase 9 kabul kriterleri
+
+| # | Kriter | Durum |
+|---|---|---|
+| 1 | Türkçe/Almanca katlamalı arama | ✔ `SearchTests` |
+| 2 | Arama p95 < 200 ms (170.000 öğe) | Açık — Phase 11 performans ölçümü |
+| 3 | Arama erişim ve ebeveyn filtresine uyar | ✔ `SearchTests`, `SearchPageTests` |
+| 4 | Tarama ilerlemesi sayfa yenilemeden güncellenir | ✔ `/admin/jobs` (canlı kısım tarayıcıda denenmedi) |
+| 5 | İş iptali FFmpeg sürecini sonlandırır | ✔ `JobControlTests` + `ProcessRunnerTests` |
+
 ## Sıradaki adım
 
-İB 9.5 (arka plan işleri ekranı). İB 9.3 kullanıcı kontrolü: bildirim zilinin canlı güncellenmesi (iki sekme veya yeni cihazdan giriş). Phase 8 kullanıcı kontrolü: galeri görüntüleyicisi tarayıcıda; FFmpeg yeniden kurulmalı (`C:\FFmpeg\bin`). Phase 7 açık kullanıcı kontrolleri: Chrome ve mobil tarayıcıda oynatma; ASS/PGS altyazılı gerçek dosya.
+Phase 10 — Administration (İB 10.1). Phase 9 kullanıcı kontrolü: `/admin/jobs` canlı güncelleme ve iptal (tarama sırasında). İB 9.3 kullanıcı kontrolü: bildirim zilinin canlı güncellenmesi (iki sekme veya yeni cihazdan giriş). Phase 8 kullanıcı kontrolü: galeri görüntüleyicisi tarayıcıda; FFmpeg yeniden kurulmalı (`C:\FFmpeg\bin`). Phase 7 açık kullanıcı kontrolleri: Chrome ve mobil tarayıcıda oynatma; ASS/PGS altyazılı gerçek dosya.
 
 Phase 5 için kullanıcı testleri:
 - Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.

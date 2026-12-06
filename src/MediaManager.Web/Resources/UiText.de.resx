@@ -159,4 +159,52 @@
   <data name="Notifications.Generic" xml:space="preserve">
     <value>Sie haben eine neue Benachrichtigung.</value>
   </data>
+  <data name="Jobs.Title" xml:space="preserve">
+    <value>Hintergrundaufgaben</value>
+  </data>
+  <data name="Jobs.Filter" xml:space="preserve">
+    <value>Aufgabenfilter</value>
+  </data>
+  <data name="Jobs.Filter.All" xml:space="preserve">
+    <value>Alle</value>
+  </data>
+  <data name="Jobs.Filter.Active" xml:space="preserve">
+    <value>Aktiv</value>
+  </data>
+  <data name="Jobs.Filter.Problems" xml:space="preserve">
+    <value>Probleme</value>
+  </data>
+  <data name="Jobs.Empty" xml:space="preserve">
+    <value>Keine Aufgaben vorhanden</value>
+  </data>
+  <data name="Jobs.Cancel" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="Jobs.Retry" xml:space="preserve">
+    <value>Wiederholen</value>
+  </data>
+  <data name="Jobs.Attempt" xml:space="preserve">
+    <value>Versuch {0}/{1}</value>
+  </data>
+  <data name="Jobs.ErrorDetail" xml:space="preserve">
+    <value>Fehlerdetails</value>
+  </data>
+  <data name="Jobs.Cancelled" xml:space="preserve">
+    <value>Aufgabe {0} abgebrochen.</value>
+  </data>
+  <data name="Jobs.Retried" xml:space="preserve">
+    <value>Aufgabe {0} erneut eingereiht.</value>
+  </data>
+  <data name="Jobs.ActionFailed" xml:space="preserve">
+    <value>Die Aktion war nicht möglich; der Status der Aufgabe hat sich möglicherweise geändert.</value>
+  </data>
+  <data name="Jobs.Completed" xml:space="preserve">
+    <value>Beendet: {0}</value>
+  </data>
+  <data name="Jobs.Started" xml:space="preserve">
+    <value>Gestartet: {0}</value>
+  </data>
+  <data name="Jobs.Created" xml:space="preserve">
+    <value>Eingereiht: {0}</value>
+  </data>
 </root>
