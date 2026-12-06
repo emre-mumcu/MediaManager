@@ -1,0 +1,138 @@
+@page "/search"
+@using MediaManager.Application.Search
+@using MediaManager.Domain.Media
+@inject SearchService Search
+@inject IStringLocalizer<MediaText> T
+@inject IStringLocalizer<EnumText> E
+
+@* Global arama (İB 9.1): GET formu (?q=&kind=&sort=), JavaScript yok. Tür seçilmemişken her türden ilk sonuçlar ve kişiler; tür
+   seçilince o türün bütün sonuçları ve sıralama. *@
+<PageTitle>@(string.IsNullOrWhiteSpace(Q) ? T["Search.Title"] : $"{Q} · {T["Search.Title"]}")</PageTitle>
+
+<h1 class="h2 mb-3">@T["Search.Title"]</h1>
+<form class="row g-2 align-items-end mb-4" action="search" method="get" role="search">
+    <div class="col-md-6">
+        <label class="visually-hidden" for="search-q">@T["Search.Title"]</label>
+        <input id="search-q" class="form-control" type="search" name="q" value="@Q" maxlength="@SearchExpression.MaxQueryLength" autofocus />
+    </div>
+    @if (_kind is not null)
+    {
+        <input type="hidden" name="kind" value="@_kind" />
+        <div class="col-auto">
+            <label class="visually-hidden" for="search-sort">@T["Search.Sort"]</label>
+            <select id="search-sort" class="form-select" name="sort">
+                @foreach (var sort in Enum.GetValues<SearchSort>())
+                {
+                    <option value="@sort" selected="@(sort == Sort)">@E.Display(sort)</option>
+                }
+            </select>
+        </div>
+    }
+    <div class="col-auto">
+        <button type="submit" class="btn btn-mm rounded-pill px-4">@T["Search.Submit"]</button>
+    </div>
+</form>
+
+@if (_results is null || _results.IsEmptyQuery)
+{
+    <p class="text-body-secondary">@T["Search.Prompt"]</p>
+    return;
+}
+
+@if (_results.Total == 0)
+{
+    <EmptyState Icon="bi-search" Title="@T["Search.NoResults.Title"]" Description="@T["Search.NoResults.Text"]" />
+    return;
+}
+
+<p class="text-body-secondary" role="status">@T["Search.Results", _results.Query, _results.Total]</p>
+
+<nav class="nav nav-pills gap-1 mb-4" aria-label="@T["Search.Title"]">
+    <a class="nav-link rounded-pill @(_kind is null ? "active" : null)" href="@Link(null)" aria-current="@(_kind is null ? "page" : null)">@T["Search.AllKinds"]</a>
+    @foreach (var group in _groups)
+    {
+        <a class="nav-link rounded-pill @(_kind == group.Kind ? "active" : null)" href="@Link(group.Kind)" aria-current="@(_kind == group.Kind ? "page" : null)">
+            @E.Display(group.Kind) <span class="badge rounded-pill text-bg-secondary ms-1">@group.Total</span>
+        </a>
+    }
+</nav>
+
+@foreach (var group in _results.Groups)
+{
+    var shape = Shape(group.Kind);
+    var heading = $"results-{group.Kind}";
+    <section aria-labelledby="@heading">
+        <div class="mm-shelf-head">
+            <h2 id="@heading">@E.Display(group.Kind)</h2>
+            @if (_kind is null && group.Total > group.Items.Count)
+            {
+                <a href="@Link(group.Kind)">@T["Search.SeeAll", group.Total]</a>
+            }
+        </div>
+        <CardGrid Shape="shape">
+            @foreach (var item in group.Items)
+            {
+                <MediaTile Href="@MediaImages.Link(item)" Title="@item.Title" Shape="shape" ImageUrl="@MediaImages.ForCard(item, shape)"
+                           Meta="@(item.Year?.ToString(CultureInfo.InvariantCulture) ?? E.Display(item.Kind))" IsOffline="item.IsOffline" />
+            }
+        </CardGrid>
+    </section>
+}
+
+@if (_results.People.Count > 0)
+{
+    <section aria-labelledby="results-people">
+        <h2 id="results-people" class="h5 mb-3">@T["Search.People"]</h2>
+        <ul class="list-inline">
+            @foreach (var person in _results.People)
+            {
+                <li class="list-inline-item mb-2"><a class="btn btn-glass rounded-pill" href="@($"people/{person.Id}")"><i class="bi bi-person me-1" aria-hidden="true"></i>@person.Name</a></li>
+            }
+        </ul>
+    </section>
+}
+
+@code {
+    private SearchResults? _results;
+    private IReadOnlyList<SearchGroup> _groups = [];
+    private MediaItemKind? _kind;
+
+    [SupplyParameterFromQuery]
+    public string? Q { get; set; }
+
+    [SupplyParameterFromQuery]
+    public string? Kind { get; set; }
+
+    [SupplyParameterFromQuery(Name = "sort")]
+    public string? SortValue { get; set; }
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    private MediaItemKind? SelectedKind =>
+        Enum.TryParse<MediaItemKind>(Kind, ignoreCase: true, out var kind) && kind is not MediaItemKind.Season ? kind : null;
+
+    private SearchSort Sort => Enum.TryParse<SearchSort>(SortValue, ignoreCase: true, out var sort) ? sort : SearchSort.Relevance;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var token = HttpContext?.RequestAborted ?? CancellationToken.None;
+        _kind = SelectedKind;
+        _results = await Search.SearchAsync(Q, _kind, Sort, token);
+
+        // Tür sekmeleri her zaman bütün türlerin sayılarını gösterir.
+        _groups = _kind is null || _results.IsEmptyQuery
+            ? _results.Groups
+            : (await Search.SearchAsync(Q, null, SearchSort.Relevance, token)).Groups;
+    }
+
+    private string Link(MediaItemKind? kind) =>
+        $"search?q={Uri.EscapeDataString(Q ?? string.Empty)}" + (kind is { } value ? $"&kind={value}" : string.Empty);
+
+    private static CardShape Shape(MediaItemKind kind) => kind switch
+    {
+        MediaItemKind.Episode or MediaItemKind.Video => CardShape.Thumb,
+        MediaItemKind.Photo => CardShape.Square,
+        _ => CardShape.Poster,
+    };
+}

@@ -548,7 +548,12 @@ Girdi: MediaFile + akışlar, seçili ses/altyazı, ClientProfile, kullanıcı l
 - FTS5 sanal tablosu `search_index(item_id UNINDEXED, kind UNINDEXED, library_id UNINDEXED, text)`. `text` alanı katlanmış başlık, orijinal başlık, kişiler, türler, etiketler ve fotoğraf klasör adlarından oluşur. Tokenizer: `unicode61 remove_diacritics 2`.
 - Sorgu da aynı katlamadan geçer; önek araması yapılır (`term*`). Sonuçlar `AccessibleItems` ile kesiştirilir.
 - **Sıralama:** `SortTitle` sütununda özel collation kullanılır. `MM_TR` collation'ı her bağlantı açılışında `SqliteConnection.CreateCollation` ile kaydedilir ve `CompareInfo(tr-TR)` ile `IgnoreCase` karşılaştırma yapar.
-- İndeks, tarama ve metadata düzenlemesi sırasında aynı transaction içinde güncellenir.
+- İndeks kayıt sırasında güncellenir. `SearchIndexInterceptor`, kaydedilen öğe, dosya (albüm adı) ve kişi/tür/etiket bağlantılarına ait satırları aynı bağlantıda (varsa aynı transaction içinde) yeniden yazar. İndeks boşsa uygulama başlarken kurulur; bu, yükseltme yolunu karşılar.
+- **Uygulama (İB 9.1):**
+  - `SearchExpression`: metni katlar, en fazla 8 sözcük alır ve önek araması kurar. Kullanıcı FTS5 sözdizimi geçiremez.
+  - `SearchService`: FTS eşleşmelerini `MediaAccess` ile kesiştirir, türe göre filtreler, ilgiye, ada, yıla ya da eklenme tarihine göre sıralar. Kişiler `NormalizedName` üzerinden bulunur.
+  - Sayfa `/search?q=&kind=&sort=` adresindedir; arama formu üst çubukta da bulunur.
+  - Sezonlar ve ekstralar sonuçlarda listelenmez.
 
 ### 6.9 SQLite ayarları (ADR-0017)
 

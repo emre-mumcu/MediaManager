@@ -26,6 +26,7 @@ public static class DependencyInjection
         services.AddScoped<ArtworkService>();
         services.AddScoped<Photos.PhotoProcessingService>();
         services.AddScoped<Photos.PhotoQueries>();
+        services.AddScoped<Search.SearchService>();
         services.AddScoped<ArtworkEditService>();
         services.AddScoped<ArtworkQueries>();
         services.AddScoped<LibraryService>();

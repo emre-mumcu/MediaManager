@@ -309,6 +309,12 @@ public sealed class MediaQueries(IMediaDbContext db, MediaAccess access)
                 .Take(take))
             .ToListAsync(cancellationToken);
 
+    /// <summary>Verilen öğelerin kartları (erişim filtresinden geçer; sıra korunmaz).</summary>
+    public async Task<IReadOnlyList<MediaCard>> GetCardsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
+        ids.Count == 0
+            ? []
+            : await ToCards((await access.ItemsAsync(cancellationToken)).Where(item => ids.Contains(item.Id))).ToListAsync(cancellationToken);
+
     /// <summary>
     /// Kart projeksiyonu: görsel sürümleri ve çevrimdışı durumu (çevrimiçi klasörde mevcut dosyası yok). Dizinin
     /// çevrimdışı durumu bölümlerin dosyalarından gelir.

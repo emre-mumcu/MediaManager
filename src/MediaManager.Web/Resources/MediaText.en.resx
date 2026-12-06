@@ -987,4 +987,34 @@
   <data name="Viewer.Album" xml:space="preserve">
     <value>Album</value>
   </data>
+  <data name="Search.Title" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Search.Results" xml:space="preserve">
+    <value>{1} results for “{0}”</value>
+  </data>
+  <data name="Search.NoResults.Title" xml:space="preserve">
+    <value>No results</value>
+  </data>
+  <data name="Search.NoResults.Text" xml:space="preserve">
+    <value>Try another word. Accents are optional: “muller” also finds “Müller”.</value>
+  </data>
+  <data name="Search.Prompt" xml:space="preserve">
+    <value>Type a word to search.</value>
+  </data>
+  <data name="Search.People" xml:space="preserve">
+    <value>People</value>
+  </data>
+  <data name="Search.SeeAll" xml:space="preserve">
+    <value>See all ({0})</value>
+  </data>
+  <data name="Search.AllKinds" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Search.Sort" xml:space="preserve">
+    <value>Sort</value>
+  </data>
+  <data name="Search.Submit" xml:space="preserve">
+    <value>Search</value>
+  </data>
 </root>

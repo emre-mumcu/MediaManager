@@ -69,6 +69,7 @@ public static class DependencyInjection
         services.AddHostedService<HlsSessionJanitor>();
         services.AddSingleton<IArtworkRenderer, SkiaArtworkRenderer>();
         services.AddSingleton<IPhotoImaging, SkiaPhotoImaging>();
+        services.AddScoped<Application.Search.ISearchIndex, Search.Fts5SearchIndex>();
         services.Configure<ArtworkOptions>(configuration.GetSection(ArtworkOptions.SectionName));
         services.AddOptions<PlaybackOptions>()
             .Bind(configuration.GetSection(PlaybackOptions.SectionName))

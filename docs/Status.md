@@ -4,8 +4,8 @@
 > Her iş biriminin, turun ve fazın sonunda güncellenir (bkz. CLAUDE.md §0).
 
 **Son güncelleme:** 2026-12-06
-**Güncel faz:** Phase 8 — Photo Gallery
-**Güncel adım:** Phase 8 kodlandı (İB 8.1–8.5 tek iş birimi); commit ve tarayıcı kontrolü bekliyor
+**Güncel faz:** Phase 9 — Advanced Features
+**Güncel adım:** İB 9.1 (arama) kodlandı; commit onayı bekliyor
 
 ---
 
@@ -21,7 +21,7 @@
 | Phase 6 — Media Management | ✔ Tamamlandı (2026-12-01); kişi fotoğrafları ertelendi |
 | Phase 7 — Playback | ✔ Tamamlandı (2026-12-02); kabul kriterleri 1 ve 3 kısmen (aşağıda) |
 | Phase 8 — Photo Gallery | ✔ Kodlandı (2026-12-06); kabul 3 (100.000 kayıt p95) Phase 11 ölçümüne kaldı, tarayıcı kontrolü bekliyor |
-| Phase 9 — Advanced Features | Başlamadı |
+| Phase 9 — Advanced Features | Devam ediyor (9.1 ✔) |
 | Phase 10 — Administration | Başlamadı |
 | Phase 11 — Quality & Release | Başlamadı |
 
@@ -1370,9 +1370,27 @@ Yok.
 | 4 | HEIC/RAW listelenir, hata üretmez | ✔ işleme testi |
 | 5 | Erişim ve ebeveyn kuralları videolarla aynı | ✔ `GalleryAccessTests` + rota listesi |
 
+## Phase 9 — Advanced Features
+
+| İB | İçerik | Durum |
+|---|---|---|
+| 9.1 | FTS5 `search_index` (migration `P9_1_Search`), artımlı güncelleme, `/search` sayfası, üst çubukta arama | ✔ |
+| 9.2 | Favoriler, izleme listesi, izleme geçmişi | Bekliyor |
+| 9.3 | Bildirimler | Bekliyor |
+| 9.4 | Yerel öneriler | Bekliyor |
+| 9.5 | Arka plan işleri ekranı | Bekliyor |
+
+### İB 9.1 notları
+
+- İndeks: `search_index(item_id, kind, library_id, text)` tablosu, `unicode61 remove_diacritics 2` ile. Metin `TextFolding.Fold` ile katlanır (ADR-0021). İçerik: başlık, özgün başlık, yıl, kişiler, türler, etiketler; fotoğraflar ve galeri videoları için klasör adları da eklenir.
+- Güncelleme: `SearchIndexInterceptor` kayıttan sonra değişen öğelerin satırlarını yeniden yazar. Başlangıçta indeks boşsa yeniden kurulur.
+- Sorgu: Kullanıcı girdisi sözcüklere bölünür ve her sözcük tırnak içinde öneklenir (`"x"*`); FTS5 işleçleri devre dışı kalır. Eşleşmeler `MediaAccess` ile kesiştirilir.
+- Atlanan: 170.000 öğede p95 ölçümü (kabul 2) Phase 11'e kaldı. Arama sayfası tarayıcıda denenmedi.
+- Test sonucu: 1326 test; 1300 başarılı, 26 atlandı (FFmpeg yok); 0 uyarı.
+
 ## Sıradaki adım
 
-Phase 9 — Advanced Features (İB 9.1 arama). Phase 8 kullanıcı kontrolü: galeri görüntüleyicisi tarayıcıda; FFmpeg yeniden kurulmalı (`C:\FFmpeg\bin`). Phase 7 açık kullanıcı kontrolleri: Chrome ve mobil tarayıcıda oynatma; ASS/PGS altyazılı gerçek dosya.
+İB 9.2 (favoriler, izleme listesi, geçmiş). Phase 8 kullanıcı kontrolü: galeri görüntüleyicisi tarayıcıda; FFmpeg yeniden kurulmalı (`C:\FFmpeg\bin`). Phase 7 açık kullanıcı kontrolleri: Chrome ve mobil tarayıcıda oynatma; ASS/PGS altyazılı gerçek dosya.
 
 Phase 5 için kullanıcı testleri:
 - Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.

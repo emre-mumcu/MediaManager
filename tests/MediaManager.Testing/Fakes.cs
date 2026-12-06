@@ -279,4 +279,7 @@ public static class TestServices
     public static Application.Metadata.LocalMetadataService Metadata(IMediaDbContext db, IMediaFileSystem fileSystem, DateTime nowUtc) =>
         new(db, fileSystem, new PassThroughWriteGate(), new FixedTimeProvider(new DateTimeOffset(nowUtc)),
             Microsoft.Extensions.Logging.Abstractions.NullLogger<Application.Metadata.LocalMetadataService>.Instance);
+
+    /// <summary>SQLite FTS5 arama indeksi (İB 9.1).</summary>
+    public static Application.Search.ISearchIndex SearchIndex(Infrastructure.Persistence.MediaDbContext context) => new Infrastructure.Search.Fts5SearchIndex(context);
 }

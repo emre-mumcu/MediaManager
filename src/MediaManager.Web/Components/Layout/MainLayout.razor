@@ -47,6 +47,10 @@
                 <i class="bi bi-play-btn-fill" aria-hidden="true"></i>
                 <span>@_productName</span>
             </a>
+            <form class="mm-search-wrap d-none d-md-block" action="search" method="get" role="search">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <input class="form-control mm-search" type="search" name="q" maxlength="200" placeholder="@T["Search.Placeholder"]" aria-label="@T["Nav.Search"]" />
+            </form>
             <div class="ms-auto d-flex align-items-center gap-2">
                 <ThemePicker />
                 <LanguagePicker />
@@ -63,6 +67,10 @@
         <NavLink href="" Match="NavLinkMatch.All">
             <i class="bi bi-house-door" aria-hidden="true"></i>
             <span>@T["Nav.Home"]</span>
+        </NavLink>
+        <NavLink href="search">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <span>@T["Nav.Search"]</span>
         </NavLink>
         <NavLink href="collections">
             <i class="bi bi-collection" aria-hidden="true"></i>

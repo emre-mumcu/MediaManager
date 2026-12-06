@@ -123,4 +123,10 @@
   <data name="Pager.Page" xml:space="preserve">
     <value>{0}. sayfa</value>
   </data>
+  <data name="Nav.Search" xml:space="preserve">
+    <value>Ara</value>
+  </data>
+  <data name="Search.Placeholder" xml:space="preserve">
+    <value>Film, dizi, kişi, fotoğraf ara</value>
+  </data>
 </root>

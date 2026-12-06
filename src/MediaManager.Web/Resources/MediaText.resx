@@ -987,4 +987,34 @@
   <data name="Viewer.Album" xml:space="preserve">
     <value>Albüm</value>
   </data>
+  <data name="Search.Title" xml:space="preserve">
+    <value>Arama</value>
+  </data>
+  <data name="Search.Results" xml:space="preserve">
+    <value>„{0}“ için {1} sonuç</value>
+  </data>
+  <data name="Search.NoResults.Title" xml:space="preserve">
+    <value>Sonuç bulunamadı</value>
+  </data>
+  <data name="Search.NoResults.Text" xml:space="preserve">
+    <value>Başka bir sözcük deneyin. Türkçe karakter yazmanız gerekmez: „isik“ „Işık“ı da bulur.</value>
+  </data>
+  <data name="Search.Prompt" xml:space="preserve">
+    <value>Aramak için bir sözcük yazın.</value>
+  </data>
+  <data name="Search.People" xml:space="preserve">
+    <value>Kişiler</value>
+  </data>
+  <data name="Search.SeeAll" xml:space="preserve">
+    <value>Tümünü gör ({0})</value>
+  </data>
+  <data name="Search.AllKinds" xml:space="preserve">
+    <value>Tümü</value>
+  </data>
+  <data name="Search.Sort" xml:space="preserve">
+    <value>Sıralama</value>
+  </data>
+  <data name="Search.Submit" xml:space="preserve">
+    <value>Ara</value>
+  </data>
 </root>

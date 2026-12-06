@@ -48,6 +48,7 @@ try
     {
         await scope.ServiceProvider.GetRequiredService<DatabaseMigrator>().MigrateAsync(app.Lifetime.ApplicationStopping);
         await scope.ServiceProvider.GetRequiredService<SetupService>().AdoptLegacyDevelopmentDataAsync(app.Lifetime.ApplicationStopping);
+        await scope.ServiceProvider.GetRequiredService<MediaManager.Application.Search.ISearchIndex>().RebuildIfEmptyAsync(app.Lifetime.ApplicationStopping);
     }
 
     // Sıra: korelasyon kimliği → güvenlik başlıkları (her yanıta) → istek logu → hata sayfası → yerel ağ kısıtı (reddedilen istekler de loglanır;

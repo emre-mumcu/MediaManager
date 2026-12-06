@@ -123,4 +123,10 @@
   <data name="Pager.Page" xml:space="preserve">
     <value>Seite {0}</value>
   </data>
+  <data name="Nav.Search" xml:space="preserve">
+    <value>Suchen</value>
+  </data>
+  <data name="Search.Placeholder" xml:space="preserve">
+    <value>Filme, Serien, Personen, Fotos suchen</value>
+  </data>
 </root>

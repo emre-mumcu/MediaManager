@@ -369,4 +369,16 @@
   <data name="PlaybackMethod.Unavailable" xml:space="preserve">
     <value>Oynatılamıyor</value>
   </data>
+  <data name="SearchSort.Relevance" xml:space="preserve">
+    <value>En ilgili</value>
+  </data>
+  <data name="SearchSort.Title" xml:space="preserve">
+    <value>Ada göre</value>
+  </data>
+  <data name="SearchSort.Year" xml:space="preserve">
+    <value>Yıla göre</value>
+  </data>
+  <data name="SearchSort.DateAdded" xml:space="preserve">
+    <value>Eklenme tarihine göre</value>
+  </data>
 </root>

@@ -24,5 +24,5 @@ internal static class SqliteDatabase
     public static DbContextOptionsBuilder Configure(DbContextOptionsBuilder options, string databasePath) =>
         options
             .UseSqlite(ConnectionString(databasePath), sqlite => sqlite.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery))
-            .AddInterceptors(new SqliteConnectionSetupInterceptor());
+            .AddInterceptors(new SqliteConnectionSetupInterceptor(), new Search.SearchIndexInterceptor());
 }

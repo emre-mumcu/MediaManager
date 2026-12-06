@@ -215,9 +215,9 @@ Phase 1 ✔ ─► 2 Foundation ─► 3 Walking Skeleton ─► 4 UI Foundation
 
 **Kabul kriterleri**
 
-- [ ] "ışık", "ISIK", "Işık" ve "isik" aramaları aynı sonuçları döndürür; Almanca "Strasse" ↔ "Straße" ve "Muller" ↔ "Müller" eşleşir.
+- [x] "ışık", "ISIK", "Işık" ve "isik" aramaları aynı sonuçları döndürür; Almanca "Strasse" ↔ "Straße" ve "Muller" ↔ "Müller" eşleşir.
 - [ ] Arama p95 < 200 ms (170.000 öğe).
-- [ ] Arama sonuçları erişim ve ebeveyn filtresine uyar (Child testi).
+- [x] Arama sonuçları erişim ve ebeveyn filtresine uyar (Child testi).
 - [ ] Tarama ilerlemesi yönetim ekranında sayfa yenilemeden güncellenir.
 - [ ] İş iptali ilgili FFmpeg sürecini de sonlandırır.
 
