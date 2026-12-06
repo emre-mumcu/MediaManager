@@ -207,4 +207,130 @@
   <data name="Jobs.Created" xml:space="preserve">
     <value>Eklendi: {0}</value>
   </data>
+  <data name="Admin.Title" xml:space="preserve">
+    <value>Yönetim paneli</value>
+  </data>
+  <data name="Admin.Stat.Movies" xml:space="preserve">
+    <value>Filmler</value>
+  </data>
+  <data name="Admin.Stat.Series" xml:space="preserve">
+    <value>Diziler</value>
+  </data>
+  <data name="Admin.Stat.Episodes" xml:space="preserve">
+    <value>Bölümler</value>
+  </data>
+  <data name="Admin.Stat.Videos" xml:space="preserve">
+    <value>Videolar</value>
+  </data>
+  <data name="Admin.Stat.Photos" xml:space="preserve">
+    <value>Fotoğraflar</value>
+  </data>
+  <data name="Admin.Stat.Users" xml:space="preserve">
+    <value>Kullanıcılar</value>
+  </data>
+  <data name="Admin.Storage" xml:space="preserve">
+    <value>{0} kütüphane, {1} klasör, {2} dosya ({3})</value>
+  </data>
+  <data name="Admin.Streams" xml:space="preserve">
+    <value>Aktif yayınlar</value>
+  </data>
+  <data name="Admin.StreamsCount" xml:space="preserve">
+    <value>Şu an {0} yayın var.</value>
+  </data>
+  <data name="Admin.Details" xml:space="preserve">
+    <value>Ayrıntılar</value>
+  </data>
+  <data name="Admin.Sources" xml:space="preserve">
+    <value>Medya kaynakları</value>
+  </data>
+  <data name="Admin.SourcesOk" xml:space="preserve">
+    <value>Bütün kaynaklara erişilebiliyor.</value>
+  </data>
+  <data name="Admin.Jobs" xml:space="preserve">
+    <value>Son işler</value>
+  </data>
+  <data name="Admin.FailedJobs" xml:space="preserve">
+    <value>{0} başarısız</value>
+  </data>
+  <data name="Admin.Manage" xml:space="preserve">
+    <value>Yönetim</value>
+  </data>
+  <data name="Admin.Users" xml:space="preserve">
+    <value>Kullanıcılar</value>
+  </data>
+  <data name="Server.Title" xml:space="preserve">
+    <value>Sunucu bilgisi</value>
+  </data>
+  <data name="Server.Application" xml:space="preserve">
+    <value>Uygulama</value>
+  </data>
+  <data name="Server.Version" xml:space="preserve">
+    <value>Sürüm</value>
+  </data>
+  <data name="Server.Runtime" xml:space="preserve">
+    <value>Çalışma ortamı</value>
+  </data>
+  <data name="Server.OperatingSystem" xml:space="preserve">
+    <value>İşletim sistemi</value>
+  </data>
+  <data name="Server.Machine" xml:space="preserve">
+    <value>Bilgisayar adı</value>
+  </data>
+  <data name="Server.Started" xml:space="preserve">
+    <value>Başlama zamanı</value>
+  </data>
+  <data name="Server.Network" xml:space="preserve">
+    <value>Ağ</value>
+  </data>
+  <data name="Server.Listen" xml:space="preserve">
+    <value>Dinlenen adresler</value>
+  </data>
+  <data name="Server.Addresses" xml:space="preserve">
+    <value>Yerel IP adresleri</value>
+  </data>
+  <data name="Server.Certificate" xml:space="preserve">
+    <value>HTTPS sertifikası</value>
+  </data>
+  <data name="Server.Thumbprint" xml:space="preserve">
+    <value>SHA-256 parmak izi</value>
+  </data>
+  <data name="Server.ValidUntil" xml:space="preserve">
+    <value>Geçerlilik sonu</value>
+  </data>
+  <data name="Server.Names" xml:space="preserve">
+    <value>Adlar</value>
+  </data>
+  <data name="Server.DownloadAuthority" xml:space="preserve">
+    <value>Kök sertifikayı indir</value>
+  </data>
+  <data name="Server.NoCertificate" xml:space="preserve">
+    <value>Sertifika henüz üretilmedi (HTTPS kapalı).</value>
+  </data>
+  <data name="Server.Status" xml:space="preserve">
+    <value>Durum</value>
+  </data>
+  <data name="Server.Available" xml:space="preserve">
+    <value>Kullanılabilir</value>
+  </data>
+  <data name="Server.Unavailable" xml:space="preserve">
+    <value>Kullanılamıyor</value>
+  </data>
+  <data name="Server.Path" xml:space="preserve">
+    <value>Yol</value>
+  </data>
+  <data name="Server.VersionTooOld" xml:space="preserve">
+    <value>Desteklenmeyen sürüm</value>
+  </data>
+  <data name="Server.Storage" xml:space="preserve">
+    <value>Depolama</value>
+  </data>
+  <data name="Server.DataRoot" xml:space="preserve">
+    <value>Veri dizini</value>
+  </data>
+  <data name="Server.Database" xml:space="preserve">
+    <value>Veritabanı</value>
+  </data>
+  <data name="Server.FreeDisk" xml:space="preserve">
+    <value>Boş disk alanı</value>
+  </data>
 </root>

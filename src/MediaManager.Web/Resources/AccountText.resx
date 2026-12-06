@@ -264,4 +264,7 @@
   <data name="UserMenu.Jobs" xml:space="preserve">
     <value>Arka plan işleri</value>
   </data>
+  <data name="UserMenu.Dashboard" xml:space="preserve">
+    <value>Yönetim paneli</value>
+  </data>
 </root>

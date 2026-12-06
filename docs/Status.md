@@ -4,8 +4,8 @@
 > Her iş biriminin, turun ve fazın sonunda güncellenir (bkz. CLAUDE.md §0).
 
 **Son güncelleme:** 2026-12-06
-**Güncel faz:** Phase 9 — Advanced Features
-**Güncel adım:** İB 9.5 kodlandı; Phase 9 iş birimleri tamam, commit onayı bekliyor
+**Güncel faz:** Phase 10 — Administration
+**Güncel adım:** İB 10.1 (yönetim paneli, sunucu bilgisi) kodlandı; commit onayı bekliyor
 
 ---
 
@@ -22,7 +22,7 @@
 | Phase 7 — Playback | ✔ Tamamlandı (2026-12-02); kabul kriterleri 1 ve 3 kısmen (aşağıda) |
 | Phase 8 — Photo Gallery | ✔ Kodlandı (2026-12-06); kabul 3 (100.000 kayıt p95) Phase 11 ölçümüne kaldı, tarayıcı kontrolü bekliyor |
 | Phase 9 — Advanced Features | ✔ Kodlandı (2026-12-06); kabul 2 (arama p95) Phase 11 ölçümüne kaldı, canlı ekranlar tarayıcı kontrolü bekliyor |
-| Phase 10 — Administration | Başlamadı |
+| Phase 10 — Administration | Devam ediyor (10.1 ✔) |
 | Phase 11 — Quality & Release | Başlamadı |
 
 ---
@@ -1444,9 +1444,37 @@ Yok.
 | 4 | Tarama ilerlemesi sayfa yenilemeden güncellenir | ✔ `/admin/jobs` (canlı kısım tarayıcıda denenmedi) |
 | 5 | İş iptali FFmpeg sürecini sonlandırır | ✔ `JobControlTests` + `ProcessRunnerTests` |
 
+
+## Phase 10 — Administration
+
+| İB | İçerik | Durum |
+|---|---|---|
+| 10.1 | Yönetim paneli (`/admin`) ve sunucu bilgisi (`/admin/server`) | ✔ (tarayıcıda denenmedi) |
+| 10.2 | Sunucu ayarları ekranları | Bekliyor |
+| 10.3 | Activity/Audit log görüntüleyici, log indirme | Bekliyor |
+| 10.4 | Backup (taşınabilir anahtar, T1) | Bekliyor |
+| 10.5 | Restore (bakım modu) | Bekliyor |
+| 10.6 | Depolama yönetimi, dokümanlar | Bekliyor |
+
+### İB 10.1 notları
+
+- `DashboardService` şunları özetler:
+  - İçerik sayıları (film, dizi, bölüm, video, fotoğraf), dosya sayısı ve toplam boyut.
+  - Kütüphane, klasör ve kullanıcı sayıları.
+  - Erişilemeyen kaynaklar.
+  - Son 6 iş ve başarısız iş sayısı.
+  - Aktif yayın sayısı `ActiveStreamsService` üzerinden gelir.
+- `IServerInfo` (Infrastructure: `ServerInfoProvider`) şunları toplar:
+  - Sürüm, çalışma ortamı, işletim sistemi, başlama zamanı.
+  - Kestrel'in dinlediği adresler ve yerel IP'ler.
+  - Sertifikanın SHA-256 parmak izi (ikişerli gruplar halinde), geçerlilik sonu ve SAN adları. Sertifika yalnızca zaten üretilmişse okunur.
+  - FFmpeg yolu, sürümü ve NVENC durumu (nedeniyle birlikte).
+  - Veri dizini, veritabanı boyutu (WAL dahil) ve boş disk alanı.
+- İki sayfa da Static SSR'dir ve yalnızca SuperAdmin/Admin açabilir. Kullanıcı menüsünde "Yönetim paneli" bağlantısı vardır.
+- Test sonucu: 1343 test; 1317 başarılı, 26 atlandı (FFmpeg yok); 0 uyarı.
 ## Sıradaki adım
 
-Phase 10 — Administration (İB 10.1). Phase 9 kullanıcı kontrolü: `/admin/jobs` canlı güncelleme ve iptal (tarama sırasında). İB 9.3 kullanıcı kontrolü: bildirim zilinin canlı güncellenmesi (iki sekme veya yeni cihazdan giriş). Phase 8 kullanıcı kontrolü: galeri görüntüleyicisi tarayıcıda; FFmpeg yeniden kurulmalı (`C:\FFmpeg\bin`). Phase 7 açık kullanıcı kontrolleri: Chrome ve mobil tarayıcıda oynatma; ASS/PGS altyazılı gerçek dosya.
+İB 10.2 (sunucu ayarları). Phase 9 kullanıcı kontrolü: `/admin/jobs` canlı güncelleme ve iptal (tarama sırasında). İB 9.3 kullanıcı kontrolü: bildirim zilinin canlı güncellenmesi (iki sekme veya yeni cihazdan giriş). Phase 8 kullanıcı kontrolü: galeri görüntüleyicisi tarayıcıda; FFmpeg yeniden kurulmalı (`C:\FFmpeg\bin`). Phase 7 açık kullanıcı kontrolleri: Chrome ve mobil tarayıcıda oynatma; ASS/PGS altyazılı gerçek dosya.
 
 Phase 5 için kullanıcı testleri:
 - Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.

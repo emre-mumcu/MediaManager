@@ -36,6 +36,9 @@
                 </a>
                 @if (_canSeeStreams)
                 {
+                    <a class="dropdown-item d-flex align-items-center gap-2" href="admin">
+                        <i class="bi bi-speedometer2" aria-hidden="true"></i>@T["UserMenu.Dashboard"]
+                    </a>
                     <a class="dropdown-item d-flex align-items-center gap-2" href="admin/streams">
                         <i class="bi bi-broadcast" aria-hidden="true"></i>@T["UserMenu.Streams"]
                     </a>

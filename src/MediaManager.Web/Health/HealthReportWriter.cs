@@ -6,7 +6,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 namespace MediaManager.Web.Health;
 
 /// <summary>
-/// <c>/health</c> için teknik JSON çıktısı. Yönetim panelindeki görsel sunucu bilgisi sayfası Phase 10'da gelir.
+/// <c>/health</c> için teknik JSON çıktısı. Görsel sunucu bilgisi sayfası <c>/admin/server</c> (İB 10.1).
 /// İstisna ayrıntıları yazılmaz (CLAUDE.md §4: kullanıcıya stack trace gösterilmez).
 /// </summary>
 internal static class HealthReportWriter

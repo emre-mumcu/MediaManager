@@ -1,0 +1,126 @@
+@page "/admin/server"
+@attribute [Authorize(Policy = AuthenticationSetup.AdministratorPolicy)]
+@using MediaManager.Application.Administration
+@using MediaManager.Web.Security
+@inject IServerInfo Server
+@inject IStringLocalizer<UiText> T
+
+@* Sunucu bilgisi (İB 10.1): sürüm, adresler, sertifika parmak izi (cihazda doğrulamak için), FFmpeg/NVENC, veri dizini ve disk. *@
+<PageTitle>@T["Server.Title"]</PageTitle>
+
+<h1 class="h2 mb-4">@T["Server.Title"]</h1>
+
+@if (_info is { } info)
+{
+    <div class="row g-4">
+        <section class="col-lg-6" aria-labelledby="server-app">
+            <h2 id="server-app" class="h5">@T["Server.Application"]</h2>
+            <dl class="row mb-0">
+                <dt class="col-sm-4">@T["Server.Version"]</dt><dd class="col-sm-8 text-break">@info.AppVersion</dd>
+                <dt class="col-sm-4">@T["Server.Runtime"]</dt><dd class="col-sm-8">@info.Runtime</dd>
+                <dt class="col-sm-4">@T["Server.OperatingSystem"]</dt><dd class="col-sm-8">@info.OperatingSystem</dd>
+                <dt class="col-sm-4">@T["Server.Machine"]</dt><dd class="col-sm-8">@info.MachineName</dd>
+                <dt class="col-sm-4">@T["Server.Started"]</dt><dd class="col-sm-8">@DisplayFormat.Date(info.StartedAtUtc)</dd>
+            </dl>
+        </section>
+
+        <section class="col-lg-6" aria-labelledby="server-network">
+            <h2 id="server-network" class="h5">@T["Server.Network"]</h2>
+            <dl class="row mb-0">
+                <dt class="col-sm-4">@T["Server.Listen"]</dt>
+                <dd class="col-sm-8">@foreach (var url in info.ListenUrls) { <div class="text-break font-monospace small">@url</div> }</dd>
+                <dt class="col-sm-4">@T["Server.Addresses"]</dt>
+                <dd class="col-sm-8">@foreach (var address in info.LocalAddresses) { <div class="font-monospace small">@address</div> }</dd>
+            </dl>
+        </section>
+
+        <section class="col-lg-6" aria-labelledby="server-certificate">
+            <h2 id="server-certificate" class="h5">@T["Server.Certificate"]</h2>
+            @if (info.Certificate is { } certificate)
+            {
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">@T["Server.Thumbprint"]</dt>
+                    <dd class="col-sm-8 font-monospace small text-break">@Grouped(certificate.Sha256Thumbprint)</dd>
+                    <dt class="col-sm-4">@T["Server.ValidUntil"]</dt><dd class="col-sm-8">@DisplayFormat.Date(certificate.NotAfterUtc)</dd>
+                    <dt class="col-sm-4">@T["Server.Names"]</dt><dd class="col-sm-8 small text-break">@string.Join(", ", certificate.Names)</dd>
+                </dl>
+                <a class="btn btn-glass btn-sm rounded-pill px-3 mt-2" href="certificate">@T["Server.DownloadAuthority"]</a>
+            }
+            else
+            {
+                <p class="text-body-secondary mb-0">@T["Server.NoCertificate"]</p>
+            }
+        </section>
+
+        <section class="col-lg-6" aria-labelledby="server-ffmpeg">
+            <h2 id="server-ffmpeg" class="h5">FFmpeg</h2>
+            <dl class="row mb-0">
+                <dt class="col-sm-4">@T["Server.Status"]</dt>
+                <dd class="col-sm-8">
+                    @if (info.Ffmpeg.Available)
+                    {
+                        <span class="badge text-bg-success">@T["Server.Available"]</span>
+                    }
+                    else
+                    {
+                        <span class="badge text-bg-danger">@T["Server.Unavailable"]</span>
+                        <div class="small text-break mt-1">@info.Ffmpeg.Problem</div>
+                    }
+                </dd>
+                @if (info.Ffmpeg.FfmpegPath is { } path)
+                {
+                    <dt class="col-sm-4">@T["Server.Path"]</dt><dd class="col-sm-8 small text-break">@path</dd>
+                }
+                @if (info.Ffmpeg.VersionText is { } version)
+                {
+                    <dt class="col-sm-4">@T["Server.Version"]</dt>
+                    <dd class="col-sm-8 small text-break">
+                        @version
+                        @if (!info.Ffmpeg.VersionSupported)
+                        {
+                            <span class="badge text-bg-warning ms-1">@T["Server.VersionTooOld"]</span>
+                        }
+                    </dd>
+                }
+                <dt class="col-sm-4">NVENC</dt>
+                <dd class="col-sm-8">
+                    @if (info.Ffmpeg.NvencAvailable)
+                    {
+                        <span class="badge text-bg-success">@T["Server.Available"]</span>
+                    }
+                    else
+                    {
+                        <span class="badge text-bg-secondary">@T["Server.Unavailable"]</span>
+                        @if (info.Ffmpeg.NvencProblem is { } nvencProblem)
+                        {
+                            <div class="small text-break mt-1">@nvencProblem</div>
+                        }
+                    }
+                </dd>
+            </dl>
+        </section>
+
+        <section class="col-lg-6" aria-labelledby="server-storage">
+            <h2 id="server-storage" class="h5">@T["Server.Storage"]</h2>
+            <dl class="row mb-0">
+                <dt class="col-sm-4">@T["Server.DataRoot"]</dt><dd class="col-sm-8 small text-break">@info.DataRoot</dd>
+                <dt class="col-sm-4">@T["Server.Database"]</dt><dd class="col-sm-8">@DisplayFormat.Size(info.DatabaseBytes)</dd>
+                <dt class="col-sm-4">@T["Server.FreeDisk"]</dt>
+                <dd class="col-sm-8">@(info.FreeDiskBytes is { } free ? DisplayFormat.Size(free) : DisplayFormat.Missing)</dd>
+            </dl>
+        </section>
+    </div>
+}
+
+@code {
+    private ServerInfo? _info;
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    protected override async Task OnInitializedAsync() =>
+        _info = await Server.GetAsync(HttpContext?.RequestAborted ?? CancellationToken.None);
+
+    /// <summary>Parmak izi ikişer karakterlik gruplar halinde (AB:CD:…); cihazdaki gösterimle karşılaştırması kolay olsun.</summary>
+    private static string Grouped(string hex) => string.Join(':', hex.Chunk(2).Select(pair => new string(pair)));
+}

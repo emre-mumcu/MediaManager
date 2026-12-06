@@ -54,6 +54,7 @@ public static class DependencyInjection
         services.AddScoped<IJobQueue, JobQueue>();
         services.AddSingleton<RunningJobs>();
         services.AddScoped<Application.Jobs.IJobControl, JobControl>();
+        services.AddSingleton<Application.Administration.IServerInfo, Administration.ServerInfoProvider>();
         services.AddHostedService<JobWorker>();
 
         services.Configure<FfmpegOptions>(configuration.GetSection(FfmpegOptions.SectionName));

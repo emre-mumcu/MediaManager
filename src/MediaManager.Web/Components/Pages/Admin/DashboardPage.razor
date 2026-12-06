@@ -1,0 +1,129 @@
+@page "/admin"
+@attribute [Authorize(Policy = AuthenticationSetup.AdministratorPolicy)]
+@using MediaManager.Application.Administration
+@using MediaManager.Application.Playback
+@using MediaManager.Web.Security
+@inject DashboardService Dashboard
+@inject ActiveStreamsService Streams
+@inject IStringLocalizer<UiText> T
+@inject IStringLocalizer<EnumText> E
+
+@* Yönetim paneli (İB 10.1): içerik sayıları, aktif yayınlar, erişilemeyen kaynaklar, son işler ve yönetim bağlantıları. Yalnızca SuperAdmin/Admin. *@
+<PageTitle>@T["Admin.Title"]</PageTitle>
+
+<h1 class="h2 mb-4">@T["Admin.Title"]</h1>
+
+@if (_summary is { } summary)
+{
+    <div class="row row-cols-2 row-cols-md-3 row-cols-xl-6 g-3 mb-4">
+        @Stat("bi-film", T["Admin.Stat.Movies"], summary.Content.Movies)
+        @Stat("bi-tv", T["Admin.Stat.Series"], summary.Content.Series)
+        @Stat("bi-collection-play", T["Admin.Stat.Episodes"], summary.Content.Episodes)
+        @Stat("bi-camera-video", T["Admin.Stat.Videos"], summary.Content.Videos)
+        @Stat("bi-images", T["Admin.Stat.Photos"], summary.Content.Photos)
+        @Stat("bi-people", T["Admin.Stat.Users"], summary.Users)
+    </div>
+    <p class="text-body-secondary small mb-4">
+        @T["Admin.Storage", summary.Libraries, summary.Folders, summary.Content.Files, DisplayFormat.Size(summary.Content.TotalBytes)]
+    </p>
+
+    <div class="row g-4">
+        <section class="col-lg-6" aria-labelledby="admin-streams">
+            <div class="d-flex align-items-center mb-2">
+                <h2 id="admin-streams" class="h5 mb-0 me-auto">@T["Admin.Streams"]</h2>
+                <a class="small" href="admin/streams">@T["Admin.Details"]</a>
+            </div>
+            <p class="mb-0">@T["Admin.StreamsCount", _streamCount]</p>
+        </section>
+
+        <section class="col-lg-6" aria-labelledby="admin-sources">
+            <h2 id="admin-sources" class="h5 mb-2">@T["Admin.Sources"]</h2>
+            @if (summary.SourceProblems.Count == 0)
+            {
+                <p class="mb-0"><i class="bi bi-check-circle text-success me-1" aria-hidden="true"></i>@T["Admin.SourcesOk"]</p>
+            }
+            else
+            {
+                <ul class="list-group">
+                    @foreach (var problem in summary.SourceProblems)
+                    {
+                        <li class="list-group-item d-flex flex-wrap gap-2 align-items-center">
+                            <span class="badge text-bg-warning">@E.Display(problem.Status)</span>
+                            <a href="@($"libraries/{problem.LibraryId}")">@problem.LibraryName</a>
+                            <span class="small text-body-secondary text-break">@problem.Path</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+
+        <section class="col-12" aria-labelledby="admin-jobs">
+            <div class="d-flex align-items-center mb-2">
+                <h2 id="admin-jobs" class="h5 mb-0 me-auto">@T["Admin.Jobs"]</h2>
+                @if (summary.FailedJobs > 0)
+                {
+                    <span class="badge text-bg-danger me-2">@T["Admin.FailedJobs", summary.FailedJobs]</span>
+                }
+                <a class="small" href="admin/jobs">@T["Admin.Details"]</a>
+            </div>
+            @if (summary.RecentJobs.Count == 0)
+            {
+                <p class="text-body-secondary mb-0">@T["Jobs.Empty"]</p>
+            }
+            else
+            {
+                <ul class="list-group">
+                    @foreach (var job in summary.RecentJobs)
+                    {
+                        <li class="list-group-item d-flex flex-wrap gap-2 align-items-center">
+                            <span class="badge @StatusStyles.Badge(job.Status)">@E.Display(job.Status)</span>
+                            <span>@E.Display(job.Kind)</span>
+                            @if (job.TargetName is { } target)
+                            {
+                                <span class="text-body-secondary">· @target</span>
+                            }
+                            <span class="ms-auto small text-body-secondary">@DisplayFormat.Date(job.CompletedAt ?? job.StartedAt ?? job.CreatedAt)</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+
+        <nav class="col-12" aria-labelledby="admin-links">
+            <h2 id="admin-links" class="h5 mb-2">@T["Admin.Manage"]</h2>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-glass rounded-pill px-3" href="libraries"><i class="bi bi-collection me-1" aria-hidden="true"></i>@T["Nav.ManageLibraries"]</a>
+                <a class="btn btn-glass rounded-pill px-3" href="admin/users"><i class="bi bi-people me-1" aria-hidden="true"></i>@T["Admin.Users"]</a>
+                <a class="btn btn-glass rounded-pill px-3" href="admin/jobs"><i class="bi bi-list-task me-1" aria-hidden="true"></i>@T["Jobs.Title"]</a>
+                <a class="btn btn-glass rounded-pill px-3" href="admin/server"><i class="bi bi-hdd-rack me-1" aria-hidden="true"></i>@T["Server.Title"]</a>
+            </div>
+        </nav>
+    </div>
+}
+
+@code {
+    private DashboardSummary? _summary;
+    private int _streamCount;
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var cancellationToken = HttpContext?.RequestAborted ?? CancellationToken.None;
+        _summary = await Dashboard.GetAsync(cancellationToken);
+        _streamCount = (await Streams.ListAsync(cancellationToken))?.Count ?? 0;
+    }
+
+    private static RenderFragment Stat(string icon, string label, int value) => __builder =>
+    {
+        <div class="col">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="text-body-secondary small"><i class="bi @icon me-1" aria-hidden="true"></i>@label</div>
+                    <div class="fs-3 fw-semibold">@value.ToString("N0", CultureInfo.CurrentCulture)</div>
+                </div>
+            </div>
+        </div>
+    };
+}

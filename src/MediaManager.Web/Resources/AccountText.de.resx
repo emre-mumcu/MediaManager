@@ -264,4 +264,7 @@
   <data name="UserMenu.Jobs" xml:space="preserve">
     <value>Hintergrundaufgaben</value>
   </data>
+  <data name="UserMenu.Dashboard" xml:space="preserve">
+    <value>Verwaltung</value>
+  </data>
 </root>

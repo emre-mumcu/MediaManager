@@ -207,4 +207,130 @@
   <data name="Jobs.Created" xml:space="preserve">
     <value>Eingereiht: {0}</value>
   </data>
+  <data name="Admin.Title" xml:space="preserve">
+    <value>Verwaltung</value>
+  </data>
+  <data name="Admin.Stat.Movies" xml:space="preserve">
+    <value>Filme</value>
+  </data>
+  <data name="Admin.Stat.Series" xml:space="preserve">
+    <value>Serien</value>
+  </data>
+  <data name="Admin.Stat.Episodes" xml:space="preserve">
+    <value>Folgen</value>
+  </data>
+  <data name="Admin.Stat.Videos" xml:space="preserve">
+    <value>Videos</value>
+  </data>
+  <data name="Admin.Stat.Photos" xml:space="preserve">
+    <value>Fotos</value>
+  </data>
+  <data name="Admin.Stat.Users" xml:space="preserve">
+    <value>Benutzer</value>
+  </data>
+  <data name="Admin.Storage" xml:space="preserve">
+    <value>{0} Mediatheken, {1} Ordner, {2} Dateien ({3})</value>
+  </data>
+  <data name="Admin.Streams" xml:space="preserve">
+    <value>Aktive Streams</value>
+  </data>
+  <data name="Admin.StreamsCount" xml:space="preserve">
+    <value>Derzeit {0} Streams.</value>
+  </data>
+  <data name="Admin.Details" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="Admin.Sources" xml:space="preserve">
+    <value>Medienquellen</value>
+  </data>
+  <data name="Admin.SourcesOk" xml:space="preserve">
+    <value>Alle Quellen sind erreichbar.</value>
+  </data>
+  <data name="Admin.Jobs" xml:space="preserve">
+    <value>Letzte Aufgaben</value>
+  </data>
+  <data name="Admin.FailedJobs" xml:space="preserve">
+    <value>{0} fehlgeschlagen</value>
+  </data>
+  <data name="Admin.Manage" xml:space="preserve">
+    <value>Verwalten</value>
+  </data>
+  <data name="Admin.Users" xml:space="preserve">
+    <value>Benutzer</value>
+  </data>
+  <data name="Server.Title" xml:space="preserve">
+    <value>Serverinformationen</value>
+  </data>
+  <data name="Server.Application" xml:space="preserve">
+    <value>Anwendung</value>
+  </data>
+  <data name="Server.Version" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="Server.Runtime" xml:space="preserve">
+    <value>Laufzeit</value>
+  </data>
+  <data name="Server.OperatingSystem" xml:space="preserve">
+    <value>Betriebssystem</value>
+  </data>
+  <data name="Server.Machine" xml:space="preserve">
+    <value>Computername</value>
+  </data>
+  <data name="Server.Started" xml:space="preserve">
+    <value>Gestartet</value>
+  </data>
+  <data name="Server.Network" xml:space="preserve">
+    <value>Netzwerk</value>
+  </data>
+  <data name="Server.Listen" xml:space="preserve">
+    <value>Lauscht auf</value>
+  </data>
+  <data name="Server.Addresses" xml:space="preserve">
+    <value>Lokale IP-Adressen</value>
+  </data>
+  <data name="Server.Certificate" xml:space="preserve">
+    <value>HTTPS-Zertifikat</value>
+  </data>
+  <data name="Server.Thumbprint" xml:space="preserve">
+    <value>SHA-256-Fingerabdruck</value>
+  </data>
+  <data name="Server.ValidUntil" xml:space="preserve">
+    <value>Gültig bis</value>
+  </data>
+  <data name="Server.Names" xml:space="preserve">
+    <value>Namen</value>
+  </data>
+  <data name="Server.DownloadAuthority" xml:space="preserve">
+    <value>Stammzertifikat herunterladen</value>
+  </data>
+  <data name="Server.NoCertificate" xml:space="preserve">
+    <value>Noch kein Zertifikat (HTTPS ist aus).</value>
+  </data>
+  <data name="Server.Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Server.Available" xml:space="preserve">
+    <value>Verfügbar</value>
+  </data>
+  <data name="Server.Unavailable" xml:space="preserve">
+    <value>Nicht verfügbar</value>
+  </data>
+  <data name="Server.Path" xml:space="preserve">
+    <value>Pfad</value>
+  </data>
+  <data name="Server.VersionTooOld" xml:space="preserve">
+    <value>Nicht unterstützte Version</value>
+  </data>
+  <data name="Server.Storage" xml:space="preserve">
+    <value>Speicher</value>
+  </data>
+  <data name="Server.DataRoot" xml:space="preserve">
+    <value>Datenordner</value>
+  </data>
+  <data name="Server.Database" xml:space="preserve">
+    <value>Datenbank</value>
+  </data>
+  <data name="Server.FreeDisk" xml:space="preserve">
+    <value>Freier Speicher</value>
+  </data>
 </root>
