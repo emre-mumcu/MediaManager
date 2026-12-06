@@ -435,4 +435,94 @@
   <data name="Settings.Error.Retention" xml:space="preserve">
     <value>Saklama süresi 1–3650 gün olmalı.</value>
   </data>
+  <data name="Audit.Title" xml:space="preserve">
+    <value>Denetim kaydı</value>
+  </data>
+  <data name="Audit.Category" xml:space="preserve">
+    <value>Kategori</value>
+  </data>
+  <data name="Audit.User" xml:space="preserve">
+    <value>Kullanıcı</value>
+  </data>
+  <data name="Audit.From" xml:space="preserve">
+    <value>Başlangıç</value>
+  </data>
+  <data name="Audit.To" xml:space="preserve">
+    <value>Bitiş</value>
+  </data>
+  <data name="Audit.All" xml:space="preserve">
+    <value>Tümü</value>
+  </data>
+  <data name="Audit.Apply" xml:space="preserve">
+    <value>Filtrele</value>
+  </data>
+  <data name="Audit.Empty" xml:space="preserve">
+    <value>Bu filtreye uyan kayıt yok.</value>
+  </data>
+  <data name="Audit.Total" xml:space="preserve">
+    <value>{0} kayıt</value>
+  </data>
+  <data name="Audit.Time" xml:space="preserve">
+    <value>Zaman</value>
+  </data>
+  <data name="Audit.Actor" xml:space="preserve">
+    <value>Yapan</value>
+  </data>
+  <data name="Audit.Action" xml:space="preserve">
+    <value>Eylem</value>
+  </data>
+  <data name="Audit.Target" xml:space="preserve">
+    <value>Hedef</value>
+  </data>
+  <data name="Audit.Ip" xml:space="preserve">
+    <value>IP</value>
+  </data>
+  <data name="Audit.Details" xml:space="preserve">
+    <value>Ayrıntı</value>
+  </data>
+  <data name="Audit.Show" xml:space="preserve">
+    <value>Göster</value>
+  </data>
+  <data name="Audit.UnknownUser" xml:space="preserve">
+    <value>Bilinmeyen kullanıcı</value>
+  </data>
+  <data name="Audit.ActorCli" xml:space="preserve">
+    <value>Komut satırı</value>
+  </data>
+  <data name="Audit.ActorSystem" xml:space="preserve">
+    <value>Sistem</value>
+  </data>
+  <data name="Audit.LogFiles" xml:space="preserve">
+    <value>Log dosyaları</value>
+  </data>
+  <data name="Audit.NoLogs" xml:space="preserve">
+    <value>Henüz log dosyası yok.</value>
+  </data>
+  <data name="Audit.Category.auth" xml:space="preserve">
+    <value>Oturum ve kimlik doğrulama</value>
+  </data>
+  <data name="Audit.Category.user" xml:space="preserve">
+    <value>Kullanıcılar</value>
+  </data>
+  <data name="Audit.Category.invitation" xml:space="preserve">
+    <value>Davetler</value>
+  </data>
+  <data name="Audit.Category.library" xml:space="preserve">
+    <value>Kütüphaneler</value>
+  </data>
+  <data name="Audit.Category.settings" xml:space="preserve">
+    <value>Ayarlar</value>
+  </data>
+  <data name="Audit.Category.backup" xml:space="preserve">
+    <value>Yedekleme</value>
+  </data>
+  <data name="Audit.Category.setup" xml:space="preserve">
+    <value>Kurulum</value>
+  </data>
+  <data name="Audit.Category.cli" xml:space="preserve">
+    <value>Komut satırı</value>
+  </data>
+  <data name="UserMenu.Audit" xml:space="preserve">
+    <value>Denetim kaydı</value>
+  </data>
 </root>

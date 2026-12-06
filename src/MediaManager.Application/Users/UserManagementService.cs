@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Globalization;
 using MediaManager.Application.Abstractions;
 using MediaManager.Application.Accounts;
@@ -226,6 +227,12 @@ public sealed class UserManagementService(
         }
 
         db.AuditLog.Add(AuditEntry.Create(AuditActor.User, AuditActions.UserUpdated, now, actor.Id, "User", userId.ToString(), ipAddress));
+        if (!string.Equals(target.Role, request.Role, StringComparison.Ordinal))
+        {
+            db.AuditLog.Add(AuditEntry.Create(AuditActor.User, AuditActions.UserRoleChanged, now, actor.Id, "User", userId.ToString(), ipAddress,
+                JsonSerializer.Serialize(new { From = target.Role, To = request.Role })));
+        }
+
         await db.SaveChangesAsync(cancellationToken);
         MediaAccess.Invalidate(cache, userId);
         if (target.IsActive && !request.IsActive)

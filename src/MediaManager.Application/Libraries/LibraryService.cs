@@ -1,4 +1,6 @@
+using System.Text.Json;
 using MediaManager.Application.Abstractions;
+using MediaManager.Application.Audit;
 using MediaManager.Application.Jobs;
 using MediaManager.Application.Media;
 using MediaManager.Application.Security;
@@ -97,7 +99,8 @@ public sealed record LibraryLink(Guid Id, string Name, LibraryKind Kind);
 /// klasör ekleme ve çıkarma, silme, tarama ve iş geçmişi yalnızca yöneticilere açıktır (ADR-0015). Hiçbir işlem diskteki
 /// dosyalara dokunmaz.
 /// </summary>
-public sealed class LibraryService(IMediaDbContext db, IMediaFileSystem fileSystem, IJobQueue jobQueue, TimeProvider timeProvider, MediaAccess access)
+public sealed class LibraryService(
+    IMediaDbContext db, IMediaFileSystem fileSystem, IJobQueue jobQueue, TimeProvider timeProvider, MediaAccess access, ICurrentUser? currentUser = null)
 {
     public static readonly IReadOnlyList<LibraryKind> SupportedKinds = [LibraryKind.Movies, LibraryKind.TvShows, LibraryKind.Videos, LibraryKind.Photos];
 
@@ -362,6 +365,7 @@ public sealed class LibraryService(IMediaDbContext db, IMediaFileSystem fileSyst
         db.MediaItems.RemoveRange(orphans);
         library.RemoveFolder(folderId, timeProvider.GetUtcNow().UtcDateTime);
         db.LibraryFolders.Remove(folder);
+        Audit(AuditActions.LibraryFolderRemoved, libraryId, JsonSerializer.Serialize(new { library.Name, folder.Path }));
         await db.SaveChangesAsync(cancellationToken);
 
         // Bölümleri giden sezon ve diziler (Database-Design §4).
@@ -391,9 +395,15 @@ public sealed class LibraryService(IMediaDbContext db, IMediaFileSystem fileSyst
 
         db.MediaItems.RemoveRange(await db.MediaItems.Where(item => item.LibraryId == libraryId).ToListAsync(cancellationToken));
         db.MediaLibraries.Remove(library);
+        Audit(AuditActions.LibraryDeleted, libraryId, JsonSerializer.Serialize(new { library.Name, Folders = library.Folders.Select(f => f.Path) }));
         await db.SaveChangesAsync(cancellationToken);
         return OperationResult.Ok(libraryId);
     }
+
+    private void Audit(string action, Guid libraryId, string details) =>
+        db.AuditLog.Add(AuditEntry.Create(
+            currentUser?.UserId is null ? AuditActor.System : AuditActor.User, action, timeProvider.GetUtcNow().UtcDateTime, currentUser?.UserId,
+            "Library", libraryId.ToString(), detailsJson: details));
 
     /// <summary>Kütüphaneyi yeniden tarar (yalnızca yöneticiler).</summary>
     public async Task<OperationResult> ScanAsync(Guid libraryId, CancellationToken cancellationToken)

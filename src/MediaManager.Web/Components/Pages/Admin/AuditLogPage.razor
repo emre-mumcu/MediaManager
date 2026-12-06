@@ -1,0 +1,174 @@
+@page "/admin/audit"
+@attribute [Authorize(Policy = AuthenticationSetup.AdministratorPolicy)]
+@using System.Globalization
+@using MediaManager.Application.Abstractions
+@using MediaManager.Application.Audit
+@using MediaManager.Domain.Operations
+@using MediaManager.Web.Logging
+@using MediaManager.Web.Security
+@inject AuditQueries Audit
+@inject AppPaths Paths
+@inject IStringLocalizer<UiText> T
+
+@* Audit log ve log dosyaları (İB 10.3): kategori/kullanıcı/tarih filtresi, en yeni önce sayfalı liste; log dosyaları yalnızca adla indirilir. *@
+<PageTitle>@T["Audit.Title"]</PageTitle>
+
+<h1 class="h2 mb-4">@T["Audit.Title"]</h1>
+
+<form class="row g-2 align-items-end mb-4" method="get" action="admin/audit" data-enhance-nav="false">
+    <div class="col-sm-6 col-lg-3">
+        <label class="form-label" for="audit-category">@T["Audit.Category"]</label>
+        <select class="form-select" id="audit-category" name="category">
+            <option value="">@T["Audit.All"]</option>
+            @foreach (var category in AuditQueries.Categories)
+            {
+                <option value="@category" selected="@(string.Equals(category, Category, StringComparison.Ordinal))">@T["Audit.Category." + category]</option>
+            }
+        </select>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <label class="form-label" for="audit-user">@T["Audit.User"]</label>
+        <select class="form-select" id="audit-user" name="user">
+            <option value="">@T["Audit.All"]</option>
+            @foreach (var user in _page.Users)
+            {
+                <option value="@user.Id" selected="@(user.Id == _userId)">@user.Name</option>
+            }
+        </select>
+    </div>
+    <div class="col-sm-6 col-lg-2">
+        <label class="form-label" for="audit-from">@T["Audit.From"]</label>
+        <input class="form-control" type="date" id="audit-from" name="from" value="@Format(_from)" />
+    </div>
+    <div class="col-sm-6 col-lg-2">
+        <label class="form-label" for="audit-to">@T["Audit.To"]</label>
+        <input class="form-control" type="date" id="audit-to" name="to" value="@Format(_to)" />
+    </div>
+    <div class="col-lg-2">
+        <button type="submit" class="btn btn-primary w-100">@T["Audit.Apply"]</button>
+    </div>
+</form>
+
+@if (_page.Rows.Count == 0)
+{
+    <p class="text-body-secondary">@T["Audit.Empty"]</p>
+}
+else
+{
+    <p class="small text-body-secondary">@T["Audit.Total", _page.Total]</p>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">@T["Audit.Time"]</th>
+                    <th scope="col">@T["Audit.Actor"]</th>
+                    <th scope="col">@T["Audit.Action"]</th>
+                    <th scope="col">@T["Audit.Target"]</th>
+                    <th scope="col">@T["Audit.Ip"]</th>
+                    <th scope="col">@T["Audit.Details"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in _page.Rows)
+                {
+                    <tr>
+                        <td class="text-nowrap">@DisplayFormat.Date(row.Timestamp)</td>
+                        <td>@ActorText(row)</td>
+                        <td><code>@row.Action</code></td>
+                        <td class="text-break small">@(row.TargetType is null ? DisplayFormat.Missing : $"{row.TargetType} {row.TargetId}")</td>
+                        <td class="font-monospace small">@(row.IpAddress ?? DisplayFormat.Missing)</td>
+                        <td class="small">
+                            @if (row.DetailsJson is { } details)
+                            {
+                                <details><summary>@T["Audit.Show"]</summary><pre class="mb-0 text-wrap text-break">@details</pre></details>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <Pager CurrentPage="_page.Page" PageCount="_page.PageCount" Link="PageLink" />
+}
+
+<section class="mt-5" aria-labelledby="audit-logs">
+    <h2 id="audit-logs" class="h5">@T["Audit.LogFiles"]</h2>
+    @if (_logs.Count == 0)
+    {
+        <p class="text-body-secondary">@T["Audit.NoLogs"]</p>
+    }
+    else
+    {
+        <ul class="list-unstyled mb-0">
+            @foreach (var log in _logs)
+            {
+                <li class="d-flex flex-wrap gap-3 py-1">
+                    <a class="font-monospace" href="admin/logs/@log.Name" download data-enhance-nav="false">
+                        <i class="bi bi-download me-1" aria-hidden="true"></i>@log.Name
+                    </a>
+                    <span class="small text-body-secondary">@DisplayFormat.Size(log.SizeBytes) · @DisplayFormat.Date(log.ModifiedAtUtc)</span>
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+@code {
+    private AuditPage _page = new([], 0, 1, 1, []);
+    private IReadOnlyList<LogFileInfo> _logs = [];
+    private Guid? _userId;
+    private DateOnly? _from;
+    private DateOnly? _to;
+
+    [SupplyParameterFromQuery(Name = "category")]
+    public string? Category { get; set; }
+
+    [SupplyParameterFromQuery(Name = "user")]
+    public string? User { get; set; }
+
+    [SupplyParameterFromQuery(Name = "from")]
+    public string? From { get; set; }
+
+    [SupplyParameterFromQuery(Name = "to")]
+    public string? To { get; set; }
+
+    [SupplyParameterFromQuery(Name = "page")]
+    public int? PageNumber { get; set; }
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _userId = Guid.TryParse(User, out var id) ? id : null;
+        _from = Parse(From);
+        _to = Parse(To);
+        _page = await Audit.ListAsync(new AuditFilter(Category, _userId, _from, _to, PageNumber ?? 1), HttpContext?.RequestAborted ?? CancellationToken.None);
+        _logs = LogFiles.List(Paths);
+    }
+
+    private string ActorText(AuditRow row) => row.Actor switch
+    {
+        AuditActor.User => row.UserName ?? T["Audit.UnknownUser"],
+        AuditActor.Cli => T["Audit.ActorCli"],
+        _ => T["Audit.ActorSystem"],
+    };
+
+    private string PageLink(int page)
+    {
+        var query = new List<string>();
+        if (!string.IsNullOrEmpty(Category)) query.Add("category=" + Uri.EscapeDataString(Category));
+        if (_userId is { } user) query.Add("user=" + user);
+        if (_from is { } from) query.Add("from=" + Format(from));
+        if (_to is { } to) query.Add("to=" + Format(to));
+        query.Add("page=" + page.ToString(CultureInfo.InvariantCulture));
+        return "admin/audit?" + string.Join('&', query);
+    }
+
+    private static DateOnly? Parse(string? value) =>
+        DateOnly.TryParseExact(value, DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null;
+
+    private static string? Format(DateOnly? date) => date?.ToString(DateFormat, CultureInfo.InvariantCulture);
+
+    private const string DateFormat = "yyyy-MM-dd";
+}

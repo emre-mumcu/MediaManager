@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-12-06
 **Güncel faz:** Phase 10 — Administration
-**Güncel adım:** İB 10.2 (sunucu ayarları) kodlandı; commit onayı bekliyor
+**Güncel adım:** İB 10.3 (audit log görüntüleyici, log indirme) kodlandı; commit onayı bekliyor
 
 ---
 
@@ -22,7 +22,7 @@
 | Phase 7 — Playback | ✔ Tamamlandı (2026-12-02); kabul kriterleri 1 ve 3 kısmen (aşağıda) |
 | Phase 8 — Photo Gallery | ✔ Kodlandı (2026-12-06); kabul 3 (100.000 kayıt p95) Phase 11 ölçümüne kaldı, tarayıcı kontrolü bekliyor |
 | Phase 9 — Advanced Features | ✔ Kodlandı (2026-12-06); kabul 2 (arama p95) Phase 11 ölçümüne kaldı, canlı ekranlar tarayıcı kontrolü bekliyor |
-| Phase 10 — Administration | Devam ediyor (10.1, 10.2 ✔) |
+| Phase 10 — Administration | Devam ediyor (10.1–10.3 ✔) |
 | Phase 11 — Quality & Release | Başlamadı |
 
 ---
@@ -1451,7 +1451,7 @@ Yok.
 |---|---|---|
 | 10.1 | Yönetim paneli (`/admin`) ve sunucu bilgisi (`/admin/server`) | ✔ (tarayıcıda denenmedi) |
 | 10.2 | Sunucu ayarları (`/admin/settings`, ADR-0034) | ✔ (tarayıcıda denenmedi) |
-| 10.3 | Activity/Audit log görüntüleyici, log indirme | Bekliyor |
+| 10.3 | Activity/Audit log görüntüleyici, log indirme | ✔ (tarayıcıda denenmedi) |
 | 10.4 | Backup (taşınabilir anahtar, T1) | Bekliyor |
 | 10.5 | Restore (bakım modu) | Bekliyor |
 | 10.6 | Depolama yönetimi, dokümanlar | Bekliyor |
@@ -1485,9 +1485,24 @@ Yok.
 - Panelde "Sunucu ayarları" bağlantısı vardır.
 - Atlanan: kullanıcı bazlı transcoding izni ve en yüksek bit hızı zaten kullanıcı düzenleme sayfasında. Kalite profilleri kodda sabit kaldı (ADR-0019); ekrandan düzenlenmez.
 - Test sonucu: 1355 test; 1329 başarılı, 26 atlandı (FFmpeg yok); 0 uyarı.
+
+### İB 10.3 notları
+
+- `/admin/audit` (SuperAdmin ve Admin):
+  - Filtreler: kategori (eylem öneki), kullanıcı ve tarih aralığı (sunucunun yerel günü).
+  - Liste en yeni kayıt önce, sayfa başına 50 kayıt (`AuditQueries`). Ayrıntı JSON'u açılır kutuda gösterilir.
+- Log dosyaları aynı sayfada listelenir.
+  - `GET /admin/logs/{name}` yalnızca `mm-yyyyMMdd(_NNN).log` kalıbına uyan ve log dizininde bulunan dosyayı sunar.
+  - İstemci yol göndermez. Yazılmakta olan dosya da okunur.
+- Audit kapsamı genişletildi: kütüphane silme (`library.deleted`), klasör çıkarma (`library.folder.removed`) ve rol değişikliği (`user.role.changed`) artık kayıt üretir.
+  - Oturumsuz çağrıda (ör. testlerde) aktör "System" olur.
+- Bağlantılar panelde ve kullanıcı menüsünde.
+- Atlanan: ayrı bir "etkinlik" ekranı yapılmadı. Oturum ve yönetim olayları audit listesinde, oynatma geçmişi `/history` sayfasında, etkin yayınlar `/admin/streams` sayfasında görünür.
+- Test sonucu: 1358 test; 1332 başarılı, 26 atlandı (FFmpeg yok); 0 uyarı.
+
 ## Sıradaki adım
 
-İB 10.3 (audit log görüntüleyici). Phase 9 kullanıcı kontrolü: `/admin/jobs` canlı güncelleme ve iptal (tarama sırasında). İB 9.3 kullanıcı kontrolü: bildirim zilinin canlı güncellenmesi (iki sekme veya yeni cihazdan giriş). Phase 8 kullanıcı kontrolü: galeri görüntüleyicisi tarayıcıda; FFmpeg yeniden kurulmalı (`C:\FFmpeg\bin`). Phase 7 açık kullanıcı kontrolleri: Chrome ve mobil tarayıcıda oynatma; ASS/PGS altyazılı gerçek dosya.
+İB 10.4 (yedekleme). Phase 9 kullanıcı kontrolü: `/admin/jobs` canlı güncelleme ve iptal (tarama sırasında). İB 9.3 kullanıcı kontrolü: bildirim zilinin canlı güncellenmesi (iki sekme veya yeni cihazdan giriş). Phase 8 kullanıcı kontrolü: galeri görüntüleyicisi tarayıcıda; FFmpeg yeniden kurulmalı (`C:\FFmpeg\bin`). Phase 7 açık kullanıcı kontrolleri: Chrome ve mobil tarayıcıda oynatma; ASS/PGS altyazılı gerçek dosya.
 
 Phase 5 için kullanıcı testleri:
 - Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.

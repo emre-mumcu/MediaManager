@@ -92,6 +92,7 @@ try
     app.MapThemeEndpoints();
     app.MapCertificateEndpoints();
     app.MapAccountEndpoints();
+    app.MapAdminEndpoints();
     app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 
     app.Logger.LogInformation("Veri dizini: {DataRoot}", paths.Root);

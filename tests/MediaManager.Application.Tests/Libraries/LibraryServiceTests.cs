@@ -1,3 +1,4 @@
+using MediaManager.Application.Audit;
 using MediaManager.Application.Libraries;
 using MediaManager.Domain.Libraries;
 using MediaManager.Domain.Operations;
@@ -214,6 +215,7 @@ public sealed class LibraryServiceTests
         Assert.Equal(0, await check.UserItemData.CountAsync(Ct));
         Assert.Equal(0, await check.UserLibraryAccess.CountAsync(Ct));
         Assert.Equal(1, await check.LibraryFolders.CountAsync(Ct));
+        Assert.Equal(AuditActions.LibraryDeleted, (await check.AuditLog.SingleAsync(Ct)).Action);
     }
 
     [Fact]

@@ -11,6 +11,7 @@ public static class AuditActions
     public const string PasswordChanged = "auth.password.changed";
     public const string UserCreated = "user.created";
     public const string UserUpdated = "user.updated";
+    public const string UserRoleChanged = "user.role.changed";
     public const string UserPasswordReset = "user.password.reset";
     public const string InvitationCreated = "invitation.created";
     public const string InvitationRevoked = "invitation.revoked";
@@ -25,5 +26,7 @@ public static class AuditActions
     public const string UserDeleted = "user.deleted";
     public const string SecuritySettingsChanged = "settings.security.changed";
     public const string ServerSettingsChanged = "settings.server.changed";
+    public const string LibraryDeleted = "library.deleted";
+    public const string LibraryFolderRemoved = "library.folder.removed";
     public const string AdminRecovered = "cli.reset_admin";
 }

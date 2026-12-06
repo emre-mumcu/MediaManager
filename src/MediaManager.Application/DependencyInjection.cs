@@ -38,6 +38,7 @@ public static class DependencyInjection
         services.AddScoped<StreamableFiles>();
         services.AddScoped<PlaybackProgressService>();
         services.AddScoped<UserListService>();
+        services.AddScoped<Audit.AuditQueries>();
         services.AddScoped<Settings.SettingsService>();
         services.AddScoped<Administration.DashboardService>();
         services.AddSingleton<Jobs.JobChangeNotifier>();

@@ -435,4 +435,94 @@
   <data name="Settings.Error.Retention" xml:space="preserve">
     <value>Die Aufbewahrung muss 1–3650 Tage betragen.</value>
   </data>
+  <data name="Audit.Title" xml:space="preserve">
+    <value>Prüfprotokoll</value>
+  </data>
+  <data name="Audit.Category" xml:space="preserve">
+    <value>Kategorie</value>
+  </data>
+  <data name="Audit.User" xml:space="preserve">
+    <value>Benutzer</value>
+  </data>
+  <data name="Audit.From" xml:space="preserve">
+    <value>Von</value>
+  </data>
+  <data name="Audit.To" xml:space="preserve">
+    <value>Bis</value>
+  </data>
+  <data name="Audit.All" xml:space="preserve">
+    <value>Alle</value>
+  </data>
+  <data name="Audit.Apply" xml:space="preserve">
+    <value>Filtern</value>
+  </data>
+  <data name="Audit.Empty" xml:space="preserve">
+    <value>Keine Einträge entsprechen diesem Filter.</value>
+  </data>
+  <data name="Audit.Total" xml:space="preserve">
+    <value>{0} Einträge</value>
+  </data>
+  <data name="Audit.Time" xml:space="preserve">
+    <value>Zeit</value>
+  </data>
+  <data name="Audit.Actor" xml:space="preserve">
+    <value>Akteur</value>
+  </data>
+  <data name="Audit.Action" xml:space="preserve">
+    <value>Aktion</value>
+  </data>
+  <data name="Audit.Target" xml:space="preserve">
+    <value>Ziel</value>
+  </data>
+  <data name="Audit.Ip" xml:space="preserve">
+    <value>IP</value>
+  </data>
+  <data name="Audit.Details" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="Audit.Show" xml:space="preserve">
+    <value>Anzeigen</value>
+  </data>
+  <data name="Audit.UnknownUser" xml:space="preserve">
+    <value>Unbekannter Benutzer</value>
+  </data>
+  <data name="Audit.ActorCli" xml:space="preserve">
+    <value>Befehlszeile</value>
+  </data>
+  <data name="Audit.ActorSystem" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="Audit.LogFiles" xml:space="preserve">
+    <value>Protokolldateien</value>
+  </data>
+  <data name="Audit.NoLogs" xml:space="preserve">
+    <value>Noch keine Protokolldateien.</value>
+  </data>
+  <data name="Audit.Category.auth" xml:space="preserve">
+    <value>Anmeldung und Authentifizierung</value>
+  </data>
+  <data name="Audit.Category.user" xml:space="preserve">
+    <value>Benutzer</value>
+  </data>
+  <data name="Audit.Category.invitation" xml:space="preserve">
+    <value>Einladungen</value>
+  </data>
+  <data name="Audit.Category.library" xml:space="preserve">
+    <value>Bibliotheken</value>
+  </data>
+  <data name="Audit.Category.settings" xml:space="preserve">
+    <value>Einstellungen</value>
+  </data>
+  <data name="Audit.Category.backup" xml:space="preserve">
+    <value>Sicherung</value>
+  </data>
+  <data name="Audit.Category.setup" xml:space="preserve">
+    <value>Einrichtung</value>
+  </data>
+  <data name="Audit.Category.cli" xml:space="preserve">
+    <value>Befehlszeile</value>
+  </data>
+  <data name="UserMenu.Audit" xml:space="preserve">
+    <value>Prüfprotokoll</value>
+  </data>
 </root>
