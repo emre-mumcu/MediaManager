@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-12-06
 **Güncel faz:** Phase 11 — Quality & Release
-**Güncel adım:** İB 11.4 (Windows hizmeti, yayın paketi, kurulum/güncelleme/kaldırma betikleri) kodlandı; commit onayı bekliyor. Sıradaki: İB 11.5 kullanıcı dokümantasyonu ve sürüm notları
+**Güncel adım:** İB 11.5 tamamlandı. Phase 11 kodlama işleri bitti; v1.0 için yalnızca elle kontroller kaldı (aşağıda "v1.0 öncesi elle kontroller")
 
 ---
 
@@ -23,7 +23,7 @@
 | Phase 8 — Photo Gallery | ✔ Kodlandı (2026-12-06); kabul 3 İB 11.1 ile ölçüldü (p95 10 ms), tarayıcı kontrolü bekliyor |
 | Phase 9 — Advanced Features | ✔ Kodlandı (2026-12-06); kabul 2 İB 11.1 ile ölçüldü (arama p95 169 ms), canlı ekranlar tarayıcı kontrolü bekliyor |
 | Phase 10 — Administration | ✔ Tamamlandı (2026-12-06); restore sonrası yeniden başlatma elle denenmedi |
-| Phase 11 — Quality & Release | Devam ediyor (11.1–11.4 ✔) |
+| Phase 11 — Quality & Release | ✔ Kodlandı (2026-12-06; 11.1–11.5); elle kontroller bekliyor |
 
 ---
 
@@ -1581,8 +1581,8 @@ Phase 5 için kullanıcı testleri:
 | 11.1 | Performans ölçümü (hedef ölçek), arama darboğazı | ✔ Tamamlandı (ee0bb6b) |
 | 11.2 | Güvenlik denetimi, dış bağlantı kontrolü, lisans listesi | ✔ Tamamlandı (9e846ec) |
 | 11.3 | Erişilebilirlik denetimi | ✔ Tamamlandı (80f31ef) |
-| 11.4 | Publish, install/update/uninstall.ps1, güvenlik duvarı | ✔ Kodlandı (commit onayı bekliyor) |
-| 11.5 | Kullanıcı dokümantasyonu, sürüm notları | Başlamadı |
+| 11.4 | Publish, install/update/uninstall.ps1, güvenlik duvarı | ✔ Tamamlandı (e5256b3) |
+| 11.5 | Kullanıcı dokümantasyonu, sürüm notları | ✔ Tamamlandı |
 
 ### İB 11.1 notları
 
@@ -1613,3 +1613,21 @@ Phase 5 için kullanıcı testleri:
 - `deploy/` betikleri ve `publish.ps1` çalıştırıldı: `artifacts\MediaManager-1.0.0-win-x64.zip` (63 MB). Yayınlanan exe Production modunda ayrı bir veri köküyle başlatıldı; yalnızca loopback dinledi, veri klasörleri oluştu.
 - `DeployScriptsTests`: betikler PowerShell 5.1 ile ayrıştırılır, UTF-8 BOM'ludur ve internet adresi içermez.
 - **Elle yapılacak:** Makineyi değiştiren adımlar (hizmet, güvenlik duvarı, ACL) otomatik çalıştırılmadı. Docs/Installation.md'deki "Kurulum denetim listesi" yönetici PowerShell'de kullanıcıyla yapılacak (Phase 11 kabul 4–5 ve geri yükleme sonrası yeniden başlatma bu listede).
+
+### İB 11.5 notları
+
+- [User-Guide.md](User-Guide.md) (TR): bağlanma, gezinme, izleme ve kısayollar, fotoğraflar, hesap ve 2FA, roller, yönetici işleri, sık sorulanlar. Metinler koddaki arayüz etiketleriyle karşılaştırıldı.
+- [Release-Notes.md](Release-Notes.md): v1.0.0 özellikleri, ölçülen performans, bilinen sınırlar, sürüm öncesi elle kontroller.
+- Roadmap'teki "Deployment" belgesi ayrı yazılmadı; kurulum, güncelleme, kaldırma ve hizmet yönetimi [Installation.md](Installation.md) içindedir.
+- `publish.ps1` bu belgeleri paketin `docs\` klasörüne kopyalar.
+
+## v1.0 öncesi elle kontroller
+
+| Kontrol | Belge |
+|---|---|
+| Kurulum denetim listesi (hizmet, güvenlik duvarı, ACL, yeniden başlatma, USB, geri yükleme sonrası yeniden başlama, update geri dönüşü, kaldırma) | Installation.md |
+| FFmpeg yeniden kurulumu (`C:\FFmpeg\bin`) ve FFmpeg'li test çalıştırması (26 atlanan test) | — |
+| Elle performans metrikleri (Direct Play, dönüştürme, NVENC, bellek, yeniden tarama) | Performance.md |
+| Tarama/oynatma/dönüştürme sırasında dış bağlantı izleme | Security-Audit.md |
+| Erişilebilirlik elle kontrolleri ve Lighthouse | Accessibility.md |
+| Tarayıcı kontrolleri: galeri görüntüleyici, bildirim zili, işler ekranı, yönetim ekranları; telefonla 2FA (Phase 5 kriter 3, 9) | — |
