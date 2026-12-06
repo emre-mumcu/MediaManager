@@ -1,12 +1,13 @@
 using MediaManager.Domain.Libraries;
 using MediaManager.Domain.Media;
 using MediaManager.Domain.Metadata;
+using MediaManager.Domain.Photos;
 using MediaManager.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace MediaManager.Testing;
 
-/// <summary>Sentetik veri miktarı; varsayılanlar P0 §15 hedef ölçeğidir (fotoğraflar Phase 8'de eklenir).</summary>
+/// <summary>Sentetik veri miktarı; <see cref="Target"/> P0 §15 hedef ölçeğidir. Fotoğraflar varsayılan olarak üretilmez.</summary>
 public sealed record ScaleSeedOptions
 {
     public int Movies { get; init; } = 10_000;
@@ -17,18 +18,21 @@ public sealed record ScaleSeedOptions
 
     public int EpisodesPerSeason { get; init; } = 20;
 
+    /// <summary>Fotoğraf sayısı (İB 11.1); ayrı bir Photos kütüphanesine, EXIF tarihleriyle yazılır.</summary>
+    public int Photos { get; init; }
+
     /// <summary>Toplam kişi havuzu; her filme üç kişi atanır.</summary>
     public int People { get; init; } = 3_000;
 
     /// <summary>Rastgele sayı tohumu; aynı tohum aynı veriyi üretir.</summary>
     public int Seed { get; init; } = 42;
 
-    /// <summary>Hedef ölçek: 10.000 film, 500 dizide 50.000 bölüm.</summary>
-    public static ScaleSeedOptions Target { get; } = new();
+    /// <summary>Hedef ölçek: 10.000 film, 500 dizide 50.000 bölüm, 100.000 fotoğraf.</summary>
+    public static ScaleSeedOptions Target { get; } = new() { Photos = 100_000 };
 }
 
 /// <summary>Üretilen kütüphaneler ve sayılar.</summary>
-public sealed record ScaleSeedResult(Guid MoviesLibraryId, Guid ShowsLibraryId, int Movies, int Episodes, int Items);
+public sealed record ScaleSeedResult(Guid MoviesLibraryId, Guid ShowsLibraryId, int Movies, int Episodes, int Items, Guid? PhotosLibraryId = null);
 
 /// <summary>
 /// Hedef ölçek seed aracı (Risks P12, İB 6.8): veritabanını dosya gerektirmeyen sentetik kayıtlarla doldurur (film, dizi, sezon,
@@ -121,8 +125,38 @@ public static class ScaleSeed
         }
 
         items += await SaveAsync(context, pending, cancellationToken);
+
+        Guid? photosLibraryId = null;
+        if (options.Photos > 0)
+        {
+            var photos = MediaLibrary.Create("Ölçek Fotoğraflar", LibraryKind.Photos, Now);
+            var photoFolder = photos.AddFolder(@"Z:\Olcek\Fotograflar", Now);
+            photoFolder.UpdateStatus(SourceStatus.Online, Now);
+            context.MediaLibraries.Add(photos);
+            await FlushAsync(context, cancellationToken);
+            photosLibraryId = photos.Id;
+            for (var p = 1; p <= options.Photos; p++)
+            {
+                // Yaklaşık 15 yıla yayılan çekim tarihleri (zaman çizelgesi gruplaması için).
+                var taken = new DateTime(2010, 1, 1, 9, 0, 0).AddMinutes(p * 79L + random.Next(60));
+                var photo = new Photo(photos.Id, $"IMG_{p:000000}", Now);
+                photo.AddFile(photoFolder.Id, $@"{taken:yyyy}\{taken:MM}\IMG_{p:000000}.jpg", 4_000_000, Now);
+                photo.SetDateTaken(taken);
+                var metadata = new PhotoMetadata(photo.Id, "jpeg", isSupported: true);
+                metadata.Update(new PhotoInfo(4000, 3000, 1, taken, TakenAtSource.Exif, "Canon", "Canon EOS R6"));
+                context.MediaItems.Add(photo);
+                context.PhotoMetadata.Add(metadata);
+                if (p % BatchSize == 0 || p == options.Photos)
+                {
+                    await FlushAsync(context, cancellationToken);
+                }
+            }
+
+            items += options.Photos;
+        }
+
         context.ChangeTracker.AutoDetectChangesEnabled = true;
-        return new ScaleSeedResult(movies.Id, shows.Id, options.Movies, episodes, items);
+        return new ScaleSeedResult(movies.Id, shows.Id, options.Movies, episodes, items, photosLibraryId);
     }
 
     private static string Pick(Random random) => Words[random.Next(Words.Length)];

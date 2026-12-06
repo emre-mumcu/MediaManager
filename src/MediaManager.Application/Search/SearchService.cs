@@ -69,13 +69,12 @@ public sealed class SearchService(ISearchIndex index, IMediaDbContext db, MediaA
             _ => rows.OrderBy(row => rank[row.Id]),
         };
 
-        var groups = new List<SearchGroup>();
-        foreach (var group in ordered.GroupBy(row => row.Kind).OrderBy(group => Array.IndexOf(Kinds, group.Key)))
-        {
-            var ids = group.Select(row => row.Id).Take(kind is null ? GroupPreview : MaxMatches).ToList();
-            var cards = (await media.GetCardsAsync(ids, cancellationToken)).ToDictionary(card => card.Id);
-            groups.Add(new SearchGroup(group.Key, group.Count(), ids.Where(cards.ContainsKey).Select(id => cards[id]).ToList()));
-        }
+        // Bütün grupların kartları tek sorguyla alınır (İB 11.1: grup başına sorgu, hedef ölçekte p95'i 200 ms üstüne çıkarıyordu).
+        var selection = ordered.GroupBy(row => row.Kind).OrderBy(group => Array.IndexOf(Kinds, group.Key))
+            .Select(group => (group.Key, Count: group.Count(), Ids: group.Select(row => row.Id).Take(kind is null ? GroupPreview : MaxMatches).ToList()))
+            .ToList();
+        var cards = (await media.GetCardsAsync(selection.SelectMany(group => group.Ids).ToList(), cancellationToken)).ToDictionary(card => card.Id);
+        var groups = selection.Select(group => new SearchGroup(group.Key, group.Count, group.Ids.Where(cards.ContainsKey).Select(id => cards[id]).ToList())).ToList();
 
         var people = kind is null ? await PeopleAsync(text, cancellationToken) : [];
         return new SearchResults(text, false, groups, people);
@@ -85,12 +84,14 @@ public sealed class SearchService(ISearchIndex index, IMediaDbContext db, MediaA
     private async Task<IReadOnlyList<PersonResult>> PeopleAsync(string query, CancellationToken cancellationToken)
     {
         var items = await access.ItemsAsync(cancellationToken);
-        var people = db.People.AsNoTracking().Where(person => db.MediaPeople.Any(link => link.PersonId == person.Id && items.Any(item => item.Id == link.MediaItemId)));
+        var people = db.People.AsNoTracking();
         foreach (var term in SearchExpression.Terms(query))
         {
             people = people.Where(person => person.NormalizedName.Contains(term));
         }
 
-        return await people.OrderBy(person => person.Name).Take(MaxPeople).Select(person => new PersonResult(person.Id, person.Name)).ToListAsync(cancellationToken);
+        // Ad filtresi önce, erişim denetimi (EXISTS) sonra: SQLite koşulları yazıldığı sırayla değerlendirir.
+        return await people.Where(person => db.MediaPeople.Any(link => link.PersonId == person.Id && items.Any(item => item.Id == link.MediaItemId)))
+            .OrderBy(person => person.Name).Take(MaxPeople).Select(person => new PersonResult(person.Id, person.Name)).ToListAsync(cancellationToken);
     }
 }

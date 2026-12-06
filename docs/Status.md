@@ -4,8 +4,8 @@
 > Her iş biriminin, turun ve fazın sonunda güncellenir (bkz. CLAUDE.md §0).
 
 **Son güncelleme:** 2026-12-06
-**Güncel faz:** Phase 10 — Administration
-**Güncel adım:** İB 10.6 (depolama yönetimi, Backup-Restore.md, Configuration.md) kodlandı; Phase 10 tamam; commit onayı bekliyor
+**Güncel faz:** Phase 11 — Quality & Release
+**Güncel adım:** İB 11.1 (performans ölçümü, arama darboğazı) kodlandı; commit onayı bekliyor. Sıradaki: İB 11.2 güvenlik denetimi
 
 ---
 
@@ -20,10 +20,10 @@
 | Phase 5 — Identity & Security | ✔ Otomatik kriterler tamamlandı (2026-11-30); kriter 3 ve 9 telefonla kullanıcı testinde |
 | Phase 6 — Media Management | ✔ Tamamlandı (2026-12-01); kişi fotoğrafları ertelendi |
 | Phase 7 — Playback | ✔ Tamamlandı (2026-12-02); kabul kriterleri 1 ve 3 kısmen (aşağıda) |
-| Phase 8 — Photo Gallery | ✔ Kodlandı (2026-12-06); kabul 3 (100.000 kayıt p95) Phase 11 ölçümüne kaldı, tarayıcı kontrolü bekliyor |
-| Phase 9 — Advanced Features | ✔ Kodlandı (2026-12-06); kabul 2 (arama p95) Phase 11 ölçümüne kaldı, canlı ekranlar tarayıcı kontrolü bekliyor |
-| Phase 10 — Administration | Tamamlandı (10.1–10.6 ✔; restore sonrası yeniden başlatma elle denenmedi) |
-| Phase 11 — Quality & Release | Başlamadı |
+| Phase 8 — Photo Gallery | ✔ Kodlandı (2026-12-06); kabul 3 İB 11.1 ile ölçüldü (p95 10 ms), tarayıcı kontrolü bekliyor |
+| Phase 9 — Advanced Features | ✔ Kodlandı (2026-12-06); kabul 2 İB 11.1 ile ölçüldü (arama p95 169 ms), canlı ekranlar tarayıcı kontrolü bekliyor |
+| Phase 10 — Administration | ✔ Tamamlandı (2026-12-06); restore sonrası yeniden başlatma elle denenmedi |
+| Phase 11 — Quality & Release | Devam ediyor (11.1 ✔) |
 
 ---
 
@@ -1573,3 +1573,20 @@ Phase 11 (Quality & Release). İB 10.5 kullanıcı kontrolü: konsolda gerçek g
 Phase 5 için kullanıcı testleri:
 - Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.
 - Kriter 9: kök sertifika eklendikten sonra yerel ağdaki telefondan HTTPS.
+
+## Phase 11 iş birimleri
+
+| İB | İçerik | Durum |
+|---|---|---|
+| 11.1 | Performans ölçümü (hedef ölçek), arama darboğazı | ✔ Kodlandı (commit onayı bekliyor) |
+| 11.2 | Güvenlik denetimi, dış bağlantı kontrolü, lisans listesi | Başlamadı |
+| 11.3 | Erişilebilirlik denetimi | Başlamadı |
+| 11.4 | Publish, install/update/uninstall.ps1, güvenlik duvarı | Başlamadı |
+| 11.5 | Kullanıcı dokümantasyonu, sürüm notları | Başlamadı |
+
+### İB 11.1 notları
+
+- `ScaleSeed` artık 100.000 fotoğraf da üretir (`ScaleSeedOptions.Photos`, `Target`). Ölçüm testi `ScalePerformanceTests` yalnızca `MM_SCALE_TESTS=1` ile çalışır (~3,5 dk).
+- Sonuçlar ve elle ölçüm yöntemi: [Performance.md](Performance.md). Bütün veritabanı/HTTP hedefleri karşılandı (Debug derlemesi).
+- Darboğaz: arama, kartları içerik türü başına ayrı sorguyla alıyordu (p95 228 ms). Şimdi tek sorgu kullanılıyor, kişi aramasında ad filtresi erişim denetiminden önce çalışıyor (p95 169 ms).
+- FFmpeg ve gerçek medya gerektiren 6 metrik (Direct Play, transcode başlatma/sarma, NVENC hızı, yük altında bellek, 165.000 dosyalık yeniden tarama) elle ölçülecek; FFmpeg yeniden kurulduktan sonra kullanıcıyla yapılır.

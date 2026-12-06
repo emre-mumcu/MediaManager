@@ -199,7 +199,7 @@ Phase 1 ✔ ─► 2 Foundation ─► 3 Walking Skeleton ─► 4 UI Foundation
 
 - [x] EXIF yönü 1–8 olan test görselleri doğru gösterilir.
 - [x] 100 MP sentetik görsel işlenirken bellek artışı < 500 MB (P8).
-- [ ] 100.000 kayıtlık sentetik zaman çizelgesinde sayfa yükleme p95 < 300 ms ve akıcı kaydırma.
+- [x] 100.000 kayıtlık sentetik zaman çizelgesinde sayfa yükleme p95 < 300 ms ve akıcı kaydırma. (İB 11.1: p95 10 ms; akıcı kaydırma tarayıcıda kontrol edilecek)
 - [x] HEIC ve RAW dosyaları "desteklenmeyen format" olarak listelenir, hata üretmez.
 - [x] Galeri erişim ve ebeveyn kuralları videolarla aynıdır (endpoint tarama testine dahil).
 
@@ -216,7 +216,7 @@ Phase 1 ✔ ─► 2 Foundation ─► 3 Walking Skeleton ─► 4 UI Foundation
 **Kabul kriterleri**
 
 - [x] "ışık", "ISIK", "Işık" ve "isik" aramaları aynı sonuçları döndürür; Almanca "Strasse" ↔ "Straße" ve "Muller" ↔ "Müller" eşleşir.
-- [ ] Arama p95 < 200 ms (170.000 öğe).
+- [x] Arama p95 < 200 ms (170.000 öğe). (İB 11.1: 169 ms; docs/Performance.md)
 - [x] Arama sonuçları erişim ve ebeveyn filtresine uyar (Child testi).
 - [x] Tarama ilerlemesi yönetim ekranında sayfa yenilemeden güncellenir.
 - [x] İş iptali ilgili FFmpeg sürecini de sonlandırır.
@@ -251,7 +251,7 @@ Phase 1 ✔ ─► 2 Foundation ─► 3 Walking Skeleton ─► 4 UI Foundation
 
 **Kabul kriterleri**
 
-- [ ] Risks.md §2.1'deki bütün performans hedefleri ölçülmüş ve karşılanmıştır (sapmalar raporlanıp onaylanmıştır).
+- [ ] Risks.md §2.1'deki bütün performans hedefleri ölçülmüş ve karşılanmıştır (sapmalar raporlanıp onaylanmıştır). — İB 11.1: veritabanı/HTTP hedefleri karşılandı; FFmpeg gerektiren 6 metrik elle ölçülecek (docs/Performance.md)
 - [ ] Risks.md'deki her güvenlik riski için doğrulama yapılmış ve sonuç kaydedilmiştir.
 - [ ] Ağ izleme sırasında (tarama, oynatma, transcoding, yedekleme) uygulamanın **hiçbir dış bağlantı kurmadığı** doğrulanmıştır.
 - [ ] Temiz bir Windows 11 kullanıcı oturumunda `install.ps1` → servis çalışır → telefondan erişilir. `update.ps1` başarısız güncellemede geri döner. `uninstall.ps1` veriyi korur.
