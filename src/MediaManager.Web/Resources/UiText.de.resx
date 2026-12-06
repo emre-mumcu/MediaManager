@@ -726,4 +726,52 @@
   <data name="Restore.Error.Busy" xml:space="preserve">
     <value>Eine Wiederherstellung läuft bereits.</value>
   </data>
+  <data name="Storage.Title" xml:space="preserve">
+    <value>Speicher</value>
+  </data>
+  <data name="Storage.Usage" xml:space="preserve">
+    <value>Belegter Speicher</value>
+  </data>
+  <data name="Storage.Database" xml:space="preserve">
+    <value>Datenbank</value>
+  </data>
+  <data name="Storage.ArtworkCache" xml:space="preserve">
+    <value>Cover- und Hintergrund-Cache</value>
+  </data>
+  <data name="Storage.PhotoCache" xml:space="preserve">
+    <value>Foto-Cache</value>
+  </data>
+  <data name="Storage.SubtitleCache" xml:space="preserve">
+    <value>Untertitel-Cache</value>
+  </data>
+  <data name="Storage.OtherCache" xml:space="preserve">
+    <value>Sonstiger Cache</value>
+  </data>
+  <data name="Storage.Transcoding" xml:space="preserve">
+    <value>Temporäre Transcoding-Dateien</value>
+  </data>
+  <data name="Storage.Uploads" xml:space="preserve">
+    <value>Hochgeladene Bilder</value>
+  </data>
+  <data name="Storage.Backups" xml:space="preserve">
+    <value>Sicherungen</value>
+  </data>
+  <data name="Storage.Logs" xml:space="preserve">
+    <value>Protokolldateien</value>
+  </data>
+  <data name="Storage.FreeDisk" xml:space="preserve">
+    <value>Freier Speicherplatz</value>
+  </data>
+  <data name="Storage.Maintenance" xml:space="preserve">
+    <value>Wartung</value>
+  </data>
+  <data name="Storage.MaintenanceHelp" xml:space="preserve">
+    <value>Die Wartung läuft täglich automatisch: Sie entfernt abgelaufene fehlende Dateien sowie ungenutzte Genre-, Personen- und Sammlungseinträge, löscht verwaiste Cache-Ordner und optimiert die Datenbank. Mediendateien bleiben unverändert.</value>
+  </data>
+  <data name="Storage.RunMaintenance" xml:space="preserve">
+    <value>Wartung jetzt ausführen</value>
+  </data>
+  <data name="Storage.Queued" xml:space="preserve">
+    <value>Die Wartung wurde eingereiht.</value>
+  </data>
 </root>

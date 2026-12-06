@@ -62,6 +62,7 @@ public static class DependencyInjection
         services.AddScoped<Application.Backup.IBackupArchiver, Backup.BackupArchiver>();
         services.AddScoped<Application.Backup.IRestoreStager, Backup.RestoreStager>();
         services.AddScoped<Backup.RestoreFinalizer>();
+        services.AddScoped<Application.Storage.IStorageMaintenance, Storage.StorageMaintenance>();
         services.AddHostedService<JobWorker>();
 
         services.Configure<FfmpegOptions>(configuration.GetSection(FfmpegOptions.SectionName));

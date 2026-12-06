@@ -1,0 +1,84 @@
+@page "/admin/storage"
+@attribute [Authorize(Policy = AuthenticationSetup.AdministratorPolicy)]
+@using MediaManager.Application.Storage
+@using MediaManager.Web.Security
+@inject StorageService Storage
+@inject IStringLocalizer<UiText> T
+
+@* Depolama (İB 10.6): veri dizinindeki alanların boyutu ve bakım işi (kayıp dosyalar, boşta kalan metadata, yetim önbellek, veritabanı
+   iyileştirme). Önbellek yeniden üretilebilir; medya klasörlerine dokunulmaz. *@
+<PageTitle>@T["Storage.Title"]</PageTitle>
+
+<h1 class="h2 mb-4">@T["Storage.Title"]</h1>
+
+@if (_queued)
+{
+    <div class="alert alert-success" role="status">@T["Storage.Queued"]</div>
+}
+
+<div class="row g-4">
+    <section class="col-lg-7" aria-labelledby="storage-usage">
+        <h2 id="storage-usage" class="h5">@T["Storage.Usage"]</h2>
+        <table class="table table-sm align-middle">
+            <tbody>
+                @foreach (var (label, bytes) in Rows())
+                {
+                    <tr>
+                        <th scope="row" class="fw-normal">@T[label]</th>
+                        <td class="text-end text-nowrap">@DisplayFormat.Size(bytes)</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th scope="row">@T["Storage.FreeDisk"]</th>
+                    <td class="text-end text-nowrap">@(_usage.FreeDiskBytes is { } free ? DisplayFormat.Size(free) : DisplayFormat.Missing)</td>
+                </tr>
+            </tfoot>
+        </table>
+    </section>
+
+    <section class="col-lg-5" aria-labelledby="storage-maintenance">
+        <div class="card">
+            <div class="card-body">
+                <h2 id="storage-maintenance" class="h5 card-title">@T["Storage.Maintenance"]</h2>
+                <p class="small text-body-secondary">@T["Storage.MaintenanceHelp"]</p>
+                <form method="post" @formname="storage-maintenance" @onsubmit="RequestAsync" data-enhance>
+                    <AntiforgeryToken />
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-wrench-adjustable me-1" aria-hidden="true"></i>@T["Storage.RunMaintenance"]</button>
+                    <a class="btn btn-link" href="admin/jobs">@T["Jobs.Title"]</a>
+                </form>
+            </div>
+        </div>
+    </section>
+</div>
+
+@code {
+    private StorageUsage _usage = new(0, 0, 0, 0, 0, 0, 0, 0, 0, null);
+    private bool _queued;
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    protected override async Task OnInitializedAsync() =>
+        _usage = await Storage.MeasureAsync(HttpContext?.RequestAborted ?? CancellationToken.None);
+
+    private async Task RequestAsync()
+    {
+        await Storage.RequestMaintenanceAsync(CancellationToken.None);
+        _queued = true;
+    }
+
+    private IEnumerable<(string Label, long Bytes)> Rows() =>
+    [
+        ("Storage.Database", _usage.DatabaseBytes),
+        ("Storage.ArtworkCache", _usage.ArtworkCacheBytes),
+        ("Storage.PhotoCache", _usage.PhotoCacheBytes),
+        ("Storage.SubtitleCache", _usage.SubtitleCacheBytes),
+        ("Storage.OtherCache", _usage.OtherCacheBytes),
+        ("Storage.Transcoding", _usage.TranscodingBytes),
+        ("Storage.Uploads", _usage.UploadsBytes),
+        ("Storage.Backups", _usage.BackupsBytes),
+        ("Storage.Logs", _usage.LogsBytes),
+    ];
+}

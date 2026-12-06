@@ -726,4 +726,52 @@
   <data name="Restore.Error.Busy" xml:space="preserve">
     <value>Bir geri yükleme zaten sürüyor.</value>
   </data>
+  <data name="Storage.Title" xml:space="preserve">
+    <value>Depolama</value>
+  </data>
+  <data name="Storage.Usage" xml:space="preserve">
+    <value>Kullanılan alan</value>
+  </data>
+  <data name="Storage.Database" xml:space="preserve">
+    <value>Veritabanı</value>
+  </data>
+  <data name="Storage.ArtworkCache" xml:space="preserve">
+    <value>Kapak ve arka plan önbelleği</value>
+  </data>
+  <data name="Storage.PhotoCache" xml:space="preserve">
+    <value>Fotoğraf önbelleği</value>
+  </data>
+  <data name="Storage.SubtitleCache" xml:space="preserve">
+    <value>Altyazı önbelleği</value>
+  </data>
+  <data name="Storage.OtherCache" xml:space="preserve">
+    <value>Diğer önbellek</value>
+  </data>
+  <data name="Storage.Transcoding" xml:space="preserve">
+    <value>Geçici dönüştürme dosyaları</value>
+  </data>
+  <data name="Storage.Uploads" xml:space="preserve">
+    <value>Yüklenen görseller</value>
+  </data>
+  <data name="Storage.Backups" xml:space="preserve">
+    <value>Yedekler</value>
+  </data>
+  <data name="Storage.Logs" xml:space="preserve">
+    <value>Log dosyaları</value>
+  </data>
+  <data name="Storage.FreeDisk" xml:space="preserve">
+    <value>Diskteki boş alan</value>
+  </data>
+  <data name="Storage.Maintenance" xml:space="preserve">
+    <value>Bakım</value>
+  </data>
+  <data name="Storage.MaintenanceHelp" xml:space="preserve">
+    <value>Bakım işi her gün kendiliğinden çalışır: süresi dolan kayıp dosyaları ve boşta kalan tür, kişi ve koleksiyon kayıtlarını siler, artık karşılığı olmayan önbellek klasörlerini temizler ve veritabanını iyileştirir. Medya dosyalarına dokunulmaz.</value>
+  </data>
+  <data name="Storage.RunMaintenance" xml:space="preserve">
+    <value>Bakımı şimdi çalıştır</value>
+  </data>
+  <data name="Storage.Queued" xml:space="preserve">
+    <value>Bakım işi kuyruğa alındı.</value>
+  </data>
 </root>

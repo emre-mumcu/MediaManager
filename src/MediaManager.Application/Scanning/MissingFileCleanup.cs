@@ -65,9 +65,10 @@ public sealed class MissingFileCleanup(
 
 /// <summary>
 /// Günlük bakım işi (<see cref="JobKind.Maintenance"/>): kayıp dosya temizliği, ardından boşta kalan tür/etiket/kişi/koleksiyon
-/// kayıtları. Önbellek temizliği İB 10.x'te.
+/// kayıtları, yetim önbellek klasörleri ve <c>PRAGMA optimize</c> (İB 10.6).
 /// </summary>
-public sealed class MaintenanceJobHandler(MissingFileCleanup cleanup, OrphanMetadataCleanup metadataCleanup) : IBackgroundJobHandler
+public sealed class MaintenanceJobHandler(
+    MissingFileCleanup cleanup, OrphanMetadataCleanup metadataCleanup, Storage.IStorageMaintenance? storage = null) : IBackgroundJobHandler
 {
     public JobKind Kind => JobKind.Maintenance;
 
@@ -75,6 +76,12 @@ public sealed class MaintenanceJobHandler(MissingFileCleanup cleanup, OrphanMeta
     {
         var result = await cleanup.RunAsync(cancellationToken);
         await metadataCleanup.RunAsync(cancellationToken);
+        if (storage is not null)
+        {
+            await storage.RemoveOrphanCacheAsync(cancellationToken);
+            await storage.OptimizeDatabaseAsync(cancellationToken);
+        }
+
         progress.Report(1, JobMessage.Of(JobMessageKind.MissingFilesRemoved, result.Files, result.Items));
     }
 }

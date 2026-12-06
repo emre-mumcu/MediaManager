@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-12-06
 **Güncel faz:** Phase 10 — Administration
-**Güncel adım:** İB 10.5 (geri yükleme, ADR-0036) kodlandı; commit onayı bekliyor
+**Güncel adım:** İB 10.6 (depolama yönetimi, Backup-Restore.md, Configuration.md) kodlandı; Phase 10 tamam; commit onayı bekliyor
 
 ---
 
@@ -22,7 +22,7 @@
 | Phase 7 — Playback | ✔ Tamamlandı (2026-12-02); kabul kriterleri 1 ve 3 kısmen (aşağıda) |
 | Phase 8 — Photo Gallery | ✔ Kodlandı (2026-12-06); kabul 3 (100.000 kayıt p95) Phase 11 ölçümüne kaldı, tarayıcı kontrolü bekliyor |
 | Phase 9 — Advanced Features | ✔ Kodlandı (2026-12-06); kabul 2 (arama p95) Phase 11 ölçümüne kaldı, canlı ekranlar tarayıcı kontrolü bekliyor |
-| Phase 10 — Administration | Devam ediyor (10.1–10.5 ✔) |
+| Phase 10 — Administration | Tamamlandı (10.1–10.6 ✔; restore sonrası yeniden başlatma elle denenmedi) |
 | Phase 11 — Quality & Release | Başlamadı |
 
 ---
@@ -1454,7 +1454,7 @@ Yok.
 | 10.3 | Activity/Audit log görüntüleyici, log indirme | ✔ (tarayıcıda denenmedi) |
 | 10.4 | Backup (taşınabilir anahtar, T1; ADR-0035) | ✔ (tarayıcıda denenmedi) |
 | 10.5 | Restore (bakım modu; ADR-0036) | ✔ (gerçek yeniden başlatma elle denenmedi) |
-| 10.6 | Depolama yönetimi, dokümanlar | Bekliyor |
+| 10.6 | Depolama yönetimi, dokümanlar | ✔ (tarayıcıda denenmedi) |
 
 ### İB 10.1 notları
 
@@ -1546,9 +1546,29 @@ Yok.
 - Açık: konsolda gerçek yeniden başlatma ve hizmet modu elle denenmedi. Roadmap'teki "bakım sayfası ve kendini toparlama" kriteri bu yüzden açık kaldı.
 - Test sonucu: 1371 test; tam çalıştırmadan sonra düzeltilen tek test (bakım sayfası metni) yeniden çalıştırıldı ve geçti; 26 atlandı (FFmpeg yok); 0 uyarı.
 
+### İB 10.6 notları
+
+- `/admin/storage` (SuperAdmin ve Admin):
+  - Alan kullanımı: veritabanı, kapak, fotoğraf, altyazı ve diğer önbellek, geçici dönüştürme, yüklemeler, yedekler, loglar ve diskteki boş alan.
+  - "Bakımı şimdi çalıştır" düğmesi, günlük bakım işini hemen kuyruğa alır.
+- Günlük bakım işi genişletildi (`IStorageMaintenance`):
+  - Karşılığı olmayan önbellek klasörleri silinir: `artwork` ve `photos` için silinmiş öğeler, `subtitles` için silinmiş dosyalar. Adı kimlik olmayan klasörlere dokunulmaz.
+  - Ardından `PRAGMA optimize` çalışır.
+- `appsettings.json` dosyasına `MediaManager:Backup` bölümü eklendi.
+- Yeni dokümanlar: [Configuration.md](Configuration.md) (bütün ayarlar, kaynak sırası, varsayılanlar) ve [Backup-Restore.md](Backup-Restore.md) (yönetici rehberi).
+- Atlanan: önbellek boyut sınırı ve "önbelleği tamamen temizle" düğmesi. Önbellek yalnızca yetim klasörler silinerek küçülür.
+- Alan ölçümü sayfa açılışında yapılır; çok büyük önbellekte sayfa birkaç saniye sürebilir.
+- Haftalık `wal_checkpoint(TRUNCATE)` eklenmedi; SQLite otomatik checkpoint yapıyor.
+- Test sonucu: 1373 test; 1347 başarılı, 26 atlandı (FFmpeg yok); 0 uyarı.
+
+### Phase 10 özeti
+
+- Yönetim paneli, sunucu bilgisi ve ayarları, audit görüntüleyici ve log indirme, yedekleme, geri yükleme ve depolama tamamlandı.
+- Açık kalan Roadmap kriteri: "restore sırasında bakım sayfası; restore sonrası uygulama kendini toparlar". Bakım sayfası testle doğrulandı; gerçek yeniden başlatma elle denenecek.
+
 ## Sıradaki adım
 
-İB 10.6 (depolama yönetimi, Backup-Restore.md, Configuration.md). İB 10.5 kullanıcı kontrolü: konsolda gerçek geri yükleme (yeni pencerede yeniden başlama). Phase 9 kullanıcı kontrolü: `/admin/jobs` canlı güncelleme ve iptal (tarama sırasında). İB 9.3 kullanıcı kontrolü: bildirim zilinin canlı güncellenmesi (iki sekme veya yeni cihazdan giriş). Phase 8 kullanıcı kontrolü: galeri görüntüleyicisi tarayıcıda; FFmpeg yeniden kurulmalı (`C:\FFmpeg\bin`). Phase 7 açık kullanıcı kontrolleri: Chrome ve mobil tarayıcıda oynatma; ASS/PGS altyazılı gerçek dosya.
+Phase 11 (Quality & Release). İB 10.5 kullanıcı kontrolü: konsolda gerçek geri yükleme (yeni pencerede yeniden başlama). Phase 9 kullanıcı kontrolü: `/admin/jobs` canlı güncelleme ve iptal (tarama sırasında). İB 9.3 kullanıcı kontrolü: bildirim zilinin canlı güncellenmesi (iki sekme veya yeni cihazdan giriş). Phase 8 kullanıcı kontrolü: galeri görüntüleyicisi tarayıcıda; FFmpeg yeniden kurulmalı (`C:\FFmpeg\bin`). Phase 7 açık kullanıcı kontrolleri: Chrome ve mobil tarayıcıda oynatma; ASS/PGS altyazılı gerçek dosya.
 
 Phase 5 için kullanıcı testleri:
 - Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.

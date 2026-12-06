@@ -726,4 +726,52 @@
   <data name="Restore.Error.Busy" xml:space="preserve">
     <value>A restore is already running.</value>
   </data>
+  <data name="Storage.Title" xml:space="preserve">
+    <value>Storage</value>
+  </data>
+  <data name="Storage.Usage" xml:space="preserve">
+    <value>Space used</value>
+  </data>
+  <data name="Storage.Database" xml:space="preserve">
+    <value>Database</value>
+  </data>
+  <data name="Storage.ArtworkCache" xml:space="preserve">
+    <value>Poster and backdrop cache</value>
+  </data>
+  <data name="Storage.PhotoCache" xml:space="preserve">
+    <value>Photo cache</value>
+  </data>
+  <data name="Storage.SubtitleCache" xml:space="preserve">
+    <value>Subtitle cache</value>
+  </data>
+  <data name="Storage.OtherCache" xml:space="preserve">
+    <value>Other cache</value>
+  </data>
+  <data name="Storage.Transcoding" xml:space="preserve">
+    <value>Temporary transcoding files</value>
+  </data>
+  <data name="Storage.Uploads" xml:space="preserve">
+    <value>Uploaded images</value>
+  </data>
+  <data name="Storage.Backups" xml:space="preserve">
+    <value>Backups</value>
+  </data>
+  <data name="Storage.Logs" xml:space="preserve">
+    <value>Log files</value>
+  </data>
+  <data name="Storage.FreeDisk" xml:space="preserve">
+    <value>Free disk space</value>
+  </data>
+  <data name="Storage.Maintenance" xml:space="preserve">
+    <value>Maintenance</value>
+  </data>
+  <data name="Storage.MaintenanceHelp" xml:space="preserve">
+    <value>The maintenance job runs daily on its own: it removes expired missing files and unused genre, person and collection records, deletes cache folders that no longer belong to anything and optimizes the database. Media files are not touched.</value>
+  </data>
+  <data name="Storage.RunMaintenance" xml:space="preserve">
+    <value>Run maintenance now</value>
+  </data>
+  <data name="Storage.Queued" xml:space="preserve">
+    <value>The maintenance job has been queued.</value>
+  </data>
 </root>
