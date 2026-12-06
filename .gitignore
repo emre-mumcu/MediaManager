@@ -271,6 +271,9 @@ Generated_Code/
 # because we have git ;-)
 _UpgradeReport_Files/
 Backup*/
+# Kod klasörü olarak "Backup" modülü (İB 10.4) yok sayılmaz
+!src/**/Backup/
+!tests/**/Backup/
 UpgradeLog*.XML
 UpgradeLog*.htm
 ServiceFabricBackup/

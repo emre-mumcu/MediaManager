@@ -15,7 +15,7 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206123805_P9_2_UserLists";
+    public override string LastMigrationId => "20261206141252_P10_4_BackupRecords";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1028,6 +1028,52 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("BackgroundJob");
             });
 
+        modelBuilder.Entity("MediaManager.Domain.Operations.BackupRecord", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("CreatedByUserId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Error")
+                    .HasMaxLength(2000)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("FilePath")
+                    .IsRequired()
+                    .HasMaxLength(1024)
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("HasPortableKey")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("Kind")
+                    .HasColumnType("INTEGER");
+
+                b.Property<long>("SizeBytes")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("Status")
+                    .HasColumnType("INTEGER");
+
+                b.Property<DateTime?>("VerifiedAt")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CreatedAt")
+                    .IsDescending();
+
+                b.HasIndex("CreatedByUserId");
+
+                b.ToTable("BackupRecord");
+            });
+
         modelBuilder.Entity("MediaManager.Domain.Operations.Notification", b =>
             {
                 b.Property<Guid>("Id")
@@ -1830,6 +1876,14 @@ partial class MediaDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("MediaManager.Infrastructure.Identity.ApplicationUser", null)
                     .WithMany()
                     .HasForeignKey("RequestedByUserId")
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
+        modelBuilder.Entity("MediaManager.Domain.Operations.BackupRecord", b =>
+            {
+                b.HasOne("MediaManager.Infrastructure.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedByUserId")
                     .OnDelete(DeleteBehavior.SetNull);
             });
 

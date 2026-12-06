@@ -525,4 +525,148 @@
   <data name="UserMenu.Audit" xml:space="preserve">
     <value>Prüfprotokoll</value>
   </data>
+  <data name="Backup.Title" xml:space="preserve">
+    <value>Sicherung</value>
+  </data>
+  <data name="Backup.SensitiveWarning" xml:space="preserve">
+    <value>Sicherungen enthalten die Datenbank, die Einstellungen und die Schlüssel, mit denen Sitzungs- und 2FA-Daten entschlüsselt werden. Bewahren Sie Sicherungsdateien an einem sicheren Ort auf.</value>
+  </data>
+  <data name="Backup.Now" xml:space="preserve">
+    <value>Jetzt sichern</value>
+  </data>
+  <data name="Backup.NowHelp" xml:space="preserve">
+    <value>Die Sicherung läuft im Hintergrund und wird hier gespeichert: {0}</value>
+  </data>
+  <data name="Backup.Start" xml:space="preserve">
+    <value>Sicherung starten</value>
+  </data>
+  <data name="Backup.Queued" xml:space="preserve">
+    <value>Die Sicherung wurde eingereiht. Den Fortschritt sehen Sie auf der Seite „Aufgaben“.</value>
+  </data>
+  <data name="Backup.Password" xml:space="preserve">
+    <value>Sicherungspasswort</value>
+  </data>
+  <data name="Backup.PasswordSetOn" xml:space="preserve">
+    <value>Passwort festgelegt ({0}). Neue Sicherungen enthalten einen portablen Schlüssel.</value>
+  </data>
+  <data name="Backup.PasswordMissing" xml:space="preserve">
+    <value>Kein Sicherungspasswort. Wird eine Sicherung auf einem anderen Computer wiederhergestellt, wird die Zwei-Faktor-Authentifizierung aller Benutzer zurückgesetzt.</value>
+  </data>
+  <data name="Backup.PasswordHelp" xml:space="preserve">
+    <value>Dieses Passwort wird bei der Wiederherstellung auf einem anderen Computer abgefragt. Mindestens {0} Zeichen. Das Passwort wird nicht gespeichert und kann nicht wiederhergestellt werden.</value>
+  </data>
+  <data name="Backup.NewPassword" xml:space="preserve">
+    <value>Neues Passwort</value>
+  </data>
+  <data name="Backup.ConfirmPassword" xml:space="preserve">
+    <value>Passwort bestätigen</value>
+  </data>
+  <data name="Backup.SavePassword" xml:space="preserve">
+    <value>Passwort speichern</value>
+  </data>
+  <data name="Backup.ClearPassword" xml:space="preserve">
+    <value>Passwort entfernen</value>
+  </data>
+  <data name="Backup.PasswordSaved" xml:space="preserve">
+    <value>Sicherungspasswort gespeichert.</value>
+  </data>
+  <data name="Backup.PasswordCleared" xml:space="preserve">
+    <value>Sicherungspasswort entfernt.</value>
+  </data>
+  <data name="Backup.Settings" xml:space="preserve">
+    <value>Zeitplan und Aufbewahrung</value>
+  </data>
+  <data name="Backup.Directory" xml:space="preserve">
+    <value>Sicherungsordner</value>
+  </data>
+  <data name="Backup.DirectoryHelp" xml:space="preserve">
+    <value>Leer bedeutet: Ordner „Backups“ im Datenverzeichnis. Ein externes Laufwerk ist möglich; Bibliotheksordner sind nicht erlaubt.</value>
+  </data>
+  <data name="Backup.KeepCount" xml:space="preserve">
+    <value>Aufzubewahrende Sicherungen</value>
+  </data>
+  <data name="Backup.IntervalHours" xml:space="preserve">
+    <value>Intervall für geplante Sicherungen (Stunden)</value>
+  </data>
+  <data name="Backup.IntervalHelp" xml:space="preserve">
+    <value>0 schaltet geplante Sicherungen aus.</value>
+  </data>
+  <data name="Backup.SettingsSaved" xml:space="preserve">
+    <value>Sicherungseinstellungen gespeichert.</value>
+  </data>
+  <data name="Backup.History" xml:space="preserve">
+    <value>Sicherungsverlauf</value>
+  </data>
+  <data name="Backup.NoBackups" xml:space="preserve">
+    <value>Noch keine Sicherungen.</value>
+  </data>
+  <data name="Backup.Date" xml:space="preserve">
+    <value>Datum</value>
+  </data>
+  <data name="Backup.Kind" xml:space="preserve">
+    <value>Art</value>
+  </data>
+  <data name="Backup.File" xml:space="preserve">
+    <value>Datei</value>
+  </data>
+  <data name="Backup.Size" xml:space="preserve">
+    <value>Größe</value>
+  </data>
+  <data name="Backup.Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Backup.PortableKey" xml:space="preserve">
+    <value>Portabler Schlüssel</value>
+  </data>
+  <data name="Backup.Yes" xml:space="preserve">
+    <value>Ja</value>
+  </data>
+  <data name="Backup.No" xml:space="preserve">
+    <value>Nein</value>
+  </data>
+  <data name="Backup.Kind.Manual" xml:space="preserve">
+    <value>Manuell</value>
+  </data>
+  <data name="Backup.Kind.Scheduled" xml:space="preserve">
+    <value>Geplant</value>
+  </data>
+  <data name="Backup.Kind.PreMigration" xml:space="preserve">
+    <value>Vor Migration</value>
+  </data>
+  <data name="Backup.Kind.PreUpdate" xml:space="preserve">
+    <value>Vor Update</value>
+  </data>
+  <data name="Backup.Kind.PreRestore" xml:space="preserve">
+    <value>Vor Wiederherstellung</value>
+  </data>
+  <data name="Backup.Status.Succeeded" xml:space="preserve">
+    <value>Erstellt</value>
+  </data>
+  <data name="Backup.Status.Verified" xml:space="preserve">
+    <value>Überprüft</value>
+  </data>
+  <data name="Backup.Status.Failed" xml:space="preserve">
+    <value>Fehlgeschlagen</value>
+  </data>
+  <data name="Backup.Error.DirectoryNotAbsolute" xml:space="preserve">
+    <value>Der Sicherungsordner muss ein vollständiger Pfad sein (z. B. E:\Backups).</value>
+  </data>
+  <data name="Backup.Error.DirectoryInLibrary" xml:space="preserve">
+    <value>Der Sicherungsordner darf nicht in oder über einem Bibliotheksordner liegen.</value>
+  </data>
+  <data name="Backup.Error.KeepCount" xml:space="preserve">
+    <value>Die Anzahl muss zwischen 1 und 100 liegen.</value>
+  </data>
+  <data name="Backup.Error.Interval" xml:space="preserve">
+    <value>Das Intervall muss 0–720 Stunden betragen.</value>
+  </data>
+  <data name="Backup.Error.PasswordLength" xml:space="preserve">
+    <value>Das Sicherungspasswort muss mindestens 12 Zeichen haben.</value>
+  </data>
+  <data name="Backup.Error.PasswordMismatch" xml:space="preserve">
+    <value>Die Passwörter stimmen nicht überein.</value>
+  </data>
+  <data name="UserMenu.Backup" xml:space="preserve">
+    <value>Sicherung</value>
+  </data>
 </root>

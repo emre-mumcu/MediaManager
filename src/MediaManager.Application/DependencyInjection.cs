@@ -40,6 +40,7 @@ public static class DependencyInjection
         services.AddScoped<UserListService>();
         services.AddScoped<Audit.AuditQueries>();
         services.AddScoped<Settings.SettingsService>();
+        services.AddScoped<Backup.BackupService>();
         services.AddScoped<Administration.DashboardService>();
         services.AddSingleton<Jobs.JobChangeNotifier>();
         services.AddScoped<Jobs.JobsService>();
@@ -70,6 +71,7 @@ public static class DependencyInjection
         services.AddScoped<IBackgroundJobHandler, ArtworkBatchJobHandler>();
         services.AddScoped<IBackgroundJobHandler, PhotoBatchJobHandler>();
         services.AddScoped<IBackgroundJobHandler, MaintenanceJobHandler>();
+        services.AddScoped<IBackgroundJobHandler, Backup.BackupJobHandler>();
         return services;
     }
 }

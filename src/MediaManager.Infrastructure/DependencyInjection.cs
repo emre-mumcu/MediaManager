@@ -56,6 +56,10 @@ public static class DependencyInjection
         services.AddScoped<Application.Jobs.IJobControl, JobControl>();
         services.AddSingleton<Application.Administration.IServerInfo, Administration.ServerInfoProvider>();
         services.AddScoped<Application.Settings.ISettingsStore, Settings.SettingsStore>();
+        services.Configure<Application.Backup.BackupOptions>(configuration.GetSection(Application.Backup.BackupOptions.SectionName));
+        services.AddSingleton<Backup.BackupPasswordStore>();
+        services.AddSingleton<Application.Backup.IBackupPassword>(provider => provider.GetRequiredService<Backup.BackupPasswordStore>());
+        services.AddScoped<Application.Backup.IBackupArchiver, Backup.BackupArchiver>();
         services.AddHostedService<JobWorker>();
 
         services.Configure<FfmpegOptions>(configuration.GetSection(FfmpegOptions.SectionName));

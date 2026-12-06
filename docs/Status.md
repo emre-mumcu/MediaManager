@@ -5,7 +5,7 @@
 
 **Son güncelleme:** 2026-12-06
 **Güncel faz:** Phase 10 — Administration
-**Güncel adım:** İB 10.3 (audit log görüntüleyici, log indirme) kodlandı; commit onayı bekliyor
+**Güncel adım:** İB 10.4 (yedekleme, ADR-0035) kodlandı; commit onayı bekliyor
 
 ---
 
@@ -22,7 +22,7 @@
 | Phase 7 — Playback | ✔ Tamamlandı (2026-12-02); kabul kriterleri 1 ve 3 kısmen (aşağıda) |
 | Phase 8 — Photo Gallery | ✔ Kodlandı (2026-12-06); kabul 3 (100.000 kayıt p95) Phase 11 ölçümüne kaldı, tarayıcı kontrolü bekliyor |
 | Phase 9 — Advanced Features | ✔ Kodlandı (2026-12-06); kabul 2 (arama p95) Phase 11 ölçümüne kaldı, canlı ekranlar tarayıcı kontrolü bekliyor |
-| Phase 10 — Administration | Devam ediyor (10.1–10.3 ✔) |
+| Phase 10 — Administration | Devam ediyor (10.1–10.4 ✔) |
 | Phase 11 — Quality & Release | Başlamadı |
 
 ---
@@ -1452,7 +1452,7 @@ Yok.
 | 10.1 | Yönetim paneli (`/admin`) ve sunucu bilgisi (`/admin/server`) | ✔ (tarayıcıda denenmedi) |
 | 10.2 | Sunucu ayarları (`/admin/settings`, ADR-0034) | ✔ (tarayıcıda denenmedi) |
 | 10.3 | Activity/Audit log görüntüleyici, log indirme | ✔ (tarayıcıda denenmedi) |
-| 10.4 | Backup (taşınabilir anahtar, T1) | Bekliyor |
+| 10.4 | Backup (taşınabilir anahtar, T1; ADR-0035) | ✔ (tarayıcıda denenmedi) |
 | 10.5 | Restore (bakım modu) | Bekliyor |
 | 10.6 | Depolama yönetimi, dokümanlar | Bekliyor |
 
@@ -1500,9 +1500,30 @@ Yok.
 - Atlanan: ayrı bir "etkinlik" ekranı yapılmadı. Oturum ve yönetim olayları audit listesinde, oynatma geçmişi `/history` sayfasında, etkin yayınlar `/admin/streams` sayfasında görünür.
 - Test sonucu: 1358 test; 1332 başarılı, 26 atlandı (FFmpeg yok); 0 uyarı.
 
+### İB 10.4 notları
+
+- `/admin/backup` (SuperAdmin ve Admin) şunları içerir:
+  - Hassas veri uyarısı.
+  - "Yedek al" düğmesi (arka plan işi; ilerleme `/admin/jobs` sayfasında).
+  - Yedek parolası: belirleme, değiştirme, kaldırma.
+  - Zamanlama ve saklama ayarları: dizin, son N, aralık (saat).
+  - Yedek geçmişi.
+- Biçim ve kararlar ADR-0035'tedir:
+  - Tek zip: `VACUUM INTO` anlık görüntüsü, `appsettings.Local.json`, `keys/`, `uploads/`, manifest ve parola belirlenmişse `portable-key.json` (PBKDF2-SHA256 600k + AES-256-GCM).
+  - Önce anlık görüntü, sonra bitmiş zip `integrity_check` ile doğrulanır.
+- Yeni tablo `BackupRecord` (migration `P10_4_BackupRecords`).
+- Varsayılanlar: zamanlanmış yedek 24 saatte bir, son 7 yedek saklanır.
+- Yedek dizini kütüphane klasörünün içinde veya üstünde olamaz.
+- Audit kayıtları: `backup.created`, `backup.failed`, `backup.settings.changed`, `backup.password.set`, `backup.password.cleared`.
+- Testler: taşınabilir anahtarın parolayla çözülmesi, yanlış parolanın reddi, kesik ve bozuk yedeğin doğrulamada reddi, saklama, zamanlama, ayar ve parola doğrulaması, sayfa.
+- Atlanan:
+  - Yedeği tarayıcıdan indirme yok; dosya sunucu diskinde kalır.
+  - Elle "yeniden doğrula" düğmesi yok; doğrulama her yedekte otomatik yapılır, restore öncesinde de yapılacak.
+- Test sonucu: 1366 test; 1340 başarılı, 26 atlandı (FFmpeg yok); 0 uyarı.
+
 ## Sıradaki adım
 
-İB 10.4 (yedekleme). Phase 9 kullanıcı kontrolü: `/admin/jobs` canlı güncelleme ve iptal (tarama sırasında). İB 9.3 kullanıcı kontrolü: bildirim zilinin canlı güncellenmesi (iki sekme veya yeni cihazdan giriş). Phase 8 kullanıcı kontrolü: galeri görüntüleyicisi tarayıcıda; FFmpeg yeniden kurulmalı (`C:\FFmpeg\bin`). Phase 7 açık kullanıcı kontrolleri: Chrome ve mobil tarayıcıda oynatma; ASS/PGS altyazılı gerçek dosya.
+İB 10.5 (restore). Phase 9 kullanıcı kontrolü: `/admin/jobs` canlı güncelleme ve iptal (tarama sırasında). İB 9.3 kullanıcı kontrolü: bildirim zilinin canlı güncellenmesi (iki sekme veya yeni cihazdan giriş). Phase 8 kullanıcı kontrolü: galeri görüntüleyicisi tarayıcıda; FFmpeg yeniden kurulmalı (`C:\FFmpeg\bin`). Phase 7 açık kullanıcı kontrolleri: Chrome ve mobil tarayıcıda oynatma; ASS/PGS altyazılı gerçek dosya.
 
 Phase 5 için kullanıcı testleri:
 - Kriter 3: gerçek telefonla authenticator QR kurulumu ve giriş.

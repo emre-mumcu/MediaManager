@@ -90,4 +90,7 @@ public interface ISettingsStore
     EditableSettings Current();
 
     Task SaveAsync(EditableSettings settings, Guid? userId, CancellationToken cancellationToken);
+
+    /// <summary>Tek bir yapılandırma bölümünü (ör. <c>MediaManager:Backup</c>) JSON olarak kaydeder ve yapılandırmayı yeniler.</summary>
+    Task SaveSectionAsync(string section, object value, Guid? userId, CancellationToken cancellationToken);
 }

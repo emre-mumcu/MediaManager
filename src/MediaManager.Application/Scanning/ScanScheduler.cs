@@ -1,15 +1,18 @@
 using MediaManager.Application.Abstractions;
+using MediaManager.Application.Backup;
 using MediaManager.Application.Libraries;
 using MediaManager.Domain.Libraries;
 using MediaManager.Domain.Operations;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace MediaManager.Application.Scanning;
 
 /// <summary>Bir zamanlayıcı turunun sonucu.</summary>
 /// <param name="ScannedLibraries">Taraması kuyruğa alınan kütüphaneler.</param>
 /// <param name="MaintenanceQueued">Bakım işi kuyruğa alındı mı.</param>
-public sealed record ScheduleResult(IReadOnlyList<Guid> ScannedLibraries, bool MaintenanceQueued);
+/// <param name="BackupQueued">Zamanlanmış yedek kuyruğa alındı mı (İB 10.4).</param>
+public sealed record ScheduleResult(IReadOnlyList<Guid> ScannedLibraries, bool MaintenanceQueued, bool BackupQueued = false);
 
 /// <summary>
 /// Zamanlanmış tarama ve günlük bakım (P0 §6 "Zamanlanmış tarama", Architecture §6.2). Arka plan servisi her
@@ -19,9 +22,10 @@ public sealed record ScheduleResult(IReadOnlyList<Guid> ScannedLibraries, bool M
 /// çevrimiçiyse taranır. Başarısız tarama her turda yeniden denenmez; bir sonraki aralığı bekler.</item>
 /// <item>Aralığı 0 olan, devre dışı veya taranamayan türdeki kütüphaneler atlanır.</item>
 /// <item>Bakım işi (kayıp dosya temizliği) günde bir kez kuyruğa alınır.</item>
+/// <item>Zamanlanmış yedek, son yedek işinden (manuel dahil) <see cref="BackupOptions.IntervalHours"/> geçtiyse kuyruğa alınır; 0 kapalıdır.</item>
 /// </list>
 /// </summary>
-public sealed class ScanScheduler(IMediaDbContext db, IJobQueue queue, TimeProvider timeProvider)
+public sealed class ScanScheduler(IMediaDbContext db, IJobQueue queue, TimeProvider timeProvider, IOptionsMonitor<BackupOptions>? backupOptions = null)
 {
     public static readonly TimeSpan CheckInterval = TimeSpan.FromMinutes(1);
 
@@ -63,7 +67,19 @@ public sealed class ScanScheduler(IMediaDbContext db, IJobQueue queue, TimeProvi
             await queue.EnqueueAsync(JobKind.Maintenance, JobPriority.Low, targetId: null, requestedByUserId: null, cancellationToken);
         }
 
-        return new ScheduleResult(due, maintenance);
+        var backup = false;
+        var hours = backupOptions?.CurrentValue.IntervalHours ?? 0;
+        if (hours > 0)
+        {
+            var lastBackup = await db.BackgroundJobs.Where(job => job.Kind == JobKind.Backup).MaxAsync(job => (DateTime?)job.CreatedAt, cancellationToken);
+            backup = lastBackup is null || lastBackup.Value.AddHours(hours) <= now;
+            if (backup)
+            {
+                await queue.EnqueueAsync(JobKind.Backup, JobPriority.Low, targetId: null, requestedByUserId: null, cancellationToken);
+            }
+        }
+
+        return new ScheduleResult(due, maintenance, backup);
     }
 
     private static DateTime? Max(DateTime? a, DateTime? b) => a is null ? b : b is null ? a : a > b ? a : b;

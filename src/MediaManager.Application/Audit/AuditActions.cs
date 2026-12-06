@@ -28,5 +28,10 @@ public static class AuditActions
     public const string ServerSettingsChanged = "settings.server.changed";
     public const string LibraryDeleted = "library.deleted";
     public const string LibraryFolderRemoved = "library.folder.removed";
+    public const string BackupCreated = "backup.created";
+    public const string BackupFailed = "backup.failed";
+    public const string BackupSettingsChanged = "backup.settings.changed";
+    public const string BackupPasswordSet = "backup.password.set";
+    public const string BackupPasswordCleared = "backup.password.cleared";
     public const string AdminRecovered = "cli.reset_admin";
 }

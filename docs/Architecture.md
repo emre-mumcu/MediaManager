@@ -82,6 +82,7 @@ Tur 2'de kabul edilenler (her biri `docs/adr/` altında ayrı dosya):
 | 0032 | Identity çekirdeği: `ApplicationUser` Infrastructure'da, tek `IdentityDbContext`, `TurkishLookupNormalizer` (TextFolding), `LockoutEnd` UTC DateTime (ADR-0010 istisnası), roller migration tohumu | Domain bağımsız kalır; Türkçe kullanıcı adları harf büyüklüğünden bağımsız |
 | 0033 | Yerel metadata birleştirme (NFO → gömülü → dosya adı, kilitli alanlar korunur, her seferinde yeniden hesaplanır); gömülü başlık yalnızca "temiz" ise (P0 istisnası); dil ISO 639-2, ülke ISO 3166-1 kodları | Kaynak sırası iş sırasından bağımsız; bozuk sürüm adları başlığı ezmez |
 | 0034 | Sunucu ayarları `ServerSetting` satırlarından yapılandırmaya eklenir (en son kaynak); tüketiciler `IOptionsMonitor` ile canlı okur | Yeniden başlatmadan geçerli olur; ayarlar yedekte; audit kaydı |
+| 0035 | Yedek tek zip: `VACUUM INTO` anlık görüntüsü, ayarlar, anahtarlar, yüklemeler; yedek parolasıyla (PBKDF2 + AES-GCM) taşınabilir anahtar | Başka makinede restore (S8, T1); zamanlanmış yedek de taşınabilir anahtar üretir |
 
 ---
 
@@ -575,9 +576,10 @@ Ayrıca:
 
 ### 6.10 Backup
 
-- `VACUUM INTO 'Backups\mm-{yyyyMMdd-HHmmss}.db'` ile tutarlı snapshot alınır.
-- Ardından tek bir zip oluşturulur: veritabanı, `appsettings.Local.json`, `keys\` dizini ve `Uploads\`.
-- Yedek, `PRAGMA integrity_check` ile doğrulanır.
+- `VACUUM INTO` ile tutarlı bir snapshot alınır ve `PRAGMA integrity_check` ile denetlenir.
+- Ardından tek bir zip oluşturulur (`mm-backup-{yyyyMMdd-HHmmss}.zip`). İçeriği: `manifest.json`, veritabanı, `appsettings.Local.json`, `keys\` dizini, `Uploads\` ve parola belirlenmişse taşınabilir anahtar.
+- Bitmiş zip yeniden açılır ve içindeki veritabanı doğrulanır.
+- Biçim, taşınabilir anahtar ve saklama ADR-0035'tedir. Manuel ve zamanlanmış yedek `JobKind.Backup` işidir; saklama politikası son N yedektir; yedek dizini ayarlanabilir (kütüphane klasörü olamaz).
 - **Restore:** Uygulama bakım moduna geçer → yeni istekler bakım sayfasına yönlendirilir → işler durdurulur → bağlantı havuzu temizlenir (`SqliteConnection.ClearAllPools`) → mevcut veritabanı yedeklenir → dosyalar değiştirilir → uygulama kendini yeniden başlatır (servis modunda recovery ayarı, konsol modunda kullanıcıya bilgi verilir).
 
 ---

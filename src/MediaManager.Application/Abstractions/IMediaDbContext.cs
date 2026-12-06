@@ -30,6 +30,8 @@ public interface IMediaDbContext
 
     DbSet<ServerSetting> ServerSettings { get; }
 
+    DbSet<BackupRecord> BackupRecords { get; }
+
     DbSet<BackgroundJob> BackgroundJobs { get; }
 
     DbSet<AuditEntry> AuditLog { get; }

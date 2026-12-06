@@ -56,6 +56,13 @@ internal sealed class SettingsStore(IMediaDbContext db, IConfiguration configura
         source.Provider?.Refresh();
     }
 
+    public async Task SaveSectionAsync(string section, object value, Guid? userId, CancellationToken cancellationToken)
+    {
+        await WriteAsync(section, value, timeProvider.GetUtcNow().UtcDateTime, userId, cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+        source.Provider?.Refresh();
+    }
+
     internal static EncoderChoice EncoderFrom(string? value) => value?.ToUpperInvariant() switch
     {
         "NVENC" => EncoderChoice.Nvenc,

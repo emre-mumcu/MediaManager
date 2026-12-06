@@ -16,6 +16,7 @@ public sealed class AdminPagesTests
     [InlineData("/admin/server", "Sunucu bilgisi")]
     [InlineData("/admin/settings", "Sunucu ayarları")]
     [InlineData("/admin/audit", "Denetim kaydı")]
+    [InlineData("/admin/backup", "Yedekleme")]
     public async Task Administrators_see_the_page_and_users_are_refused(string url, string heading)
     {
         using var factory = new MediaManagerWebFactory();

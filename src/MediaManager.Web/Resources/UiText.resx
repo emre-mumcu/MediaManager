@@ -525,4 +525,148 @@
   <data name="UserMenu.Audit" xml:space="preserve">
     <value>Denetim kaydı</value>
   </data>
+  <data name="Backup.Title" xml:space="preserve">
+    <value>Yedekleme</value>
+  </data>
+  <data name="Backup.SensitiveWarning" xml:space="preserve">
+    <value>Yedekler veritabanını, ayarları ve oturum ile 2FA verilerini çözen anahtarları içerir. Yedek dosyalarını güvenli bir yerde saklayın.</value>
+  </data>
+  <data name="Backup.Now" xml:space="preserve">
+    <value>Şimdi yedekle</value>
+  </data>
+  <data name="Backup.NowHelp" xml:space="preserve">
+    <value>Yedek arka planda alınır ve şu dizine yazılır: {0}</value>
+  </data>
+  <data name="Backup.Start" xml:space="preserve">
+    <value>Yedek al</value>
+  </data>
+  <data name="Backup.Queued" xml:space="preserve">
+    <value>Yedek kuyruğa alındı. İlerlemeyi İşler sayfasından izleyebilirsiniz.</value>
+  </data>
+  <data name="Backup.Password" xml:space="preserve">
+    <value>Yedek parolası</value>
+  </data>
+  <data name="Backup.PasswordSetOn" xml:space="preserve">
+    <value>Parola belirlendi ({0}). Yeni yedekler taşınabilir anahtar içerir.</value>
+  </data>
+  <data name="Backup.PasswordMissing" xml:space="preserve">
+    <value>Yedek parolası yok. Yedek başka bir bilgisayara geri yüklenirse bütün kullanıcıların 2FA ayarı sıfırlanır.</value>
+  </data>
+  <data name="Backup.PasswordHelp" xml:space="preserve">
+    <value>Parola, yedeği başka bir bilgisayara geri yüklerken sorulur. En az {0} karakter olmalı. Parola saklanmaz; unutulursa kurtarılamaz.</value>
+  </data>
+  <data name="Backup.NewPassword" xml:space="preserve">
+    <value>Yeni parola</value>
+  </data>
+  <data name="Backup.ConfirmPassword" xml:space="preserve">
+    <value>Parola (tekrar)</value>
+  </data>
+  <data name="Backup.SavePassword" xml:space="preserve">
+    <value>Parolayı kaydet</value>
+  </data>
+  <data name="Backup.ClearPassword" xml:space="preserve">
+    <value>Parolayı kaldır</value>
+  </data>
+  <data name="Backup.PasswordSaved" xml:space="preserve">
+    <value>Yedek parolası kaydedildi.</value>
+  </data>
+  <data name="Backup.PasswordCleared" xml:space="preserve">
+    <value>Yedek parolası kaldırıldı.</value>
+  </data>
+  <data name="Backup.Settings" xml:space="preserve">
+    <value>Zamanlama ve saklama</value>
+  </data>
+  <data name="Backup.Directory" xml:space="preserve">
+    <value>Yedek dizini</value>
+  </data>
+  <data name="Backup.DirectoryHelp" xml:space="preserve">
+    <value>Boş bırakılırsa veri dizinindeki Backups klasörü kullanılır. Harici bir disk seçebilirsiniz; kütüphane klasörleri seçilemez.</value>
+  </data>
+  <data name="Backup.KeepCount" xml:space="preserve">
+    <value>Saklanan yedek sayısı</value>
+  </data>
+  <data name="Backup.IntervalHours" xml:space="preserve">
+    <value>Zamanlanmış yedek aralığı (saat)</value>
+  </data>
+  <data name="Backup.IntervalHelp" xml:space="preserve">
+    <value>0 zamanlanmış yedeği kapatır.</value>
+  </data>
+  <data name="Backup.SettingsSaved" xml:space="preserve">
+    <value>Yedekleme ayarları kaydedildi.</value>
+  </data>
+  <data name="Backup.History" xml:space="preserve">
+    <value>Yedek geçmişi</value>
+  </data>
+  <data name="Backup.NoBackups" xml:space="preserve">
+    <value>Henüz yedek alınmadı.</value>
+  </data>
+  <data name="Backup.Date" xml:space="preserve">
+    <value>Tarih</value>
+  </data>
+  <data name="Backup.Kind" xml:space="preserve">
+    <value>Tür</value>
+  </data>
+  <data name="Backup.File" xml:space="preserve">
+    <value>Dosya</value>
+  </data>
+  <data name="Backup.Size" xml:space="preserve">
+    <value>Boyut</value>
+  </data>
+  <data name="Backup.Status" xml:space="preserve">
+    <value>Durum</value>
+  </data>
+  <data name="Backup.PortableKey" xml:space="preserve">
+    <value>Taşınabilir anahtar</value>
+  </data>
+  <data name="Backup.Yes" xml:space="preserve">
+    <value>Var</value>
+  </data>
+  <data name="Backup.No" xml:space="preserve">
+    <value>Yok</value>
+  </data>
+  <data name="Backup.Kind.Manual" xml:space="preserve">
+    <value>Manuel</value>
+  </data>
+  <data name="Backup.Kind.Scheduled" xml:space="preserve">
+    <value>Zamanlanmış</value>
+  </data>
+  <data name="Backup.Kind.PreMigration" xml:space="preserve">
+    <value>Güncelleme öncesi (şema)</value>
+  </data>
+  <data name="Backup.Kind.PreUpdate" xml:space="preserve">
+    <value>Güncelleme öncesi</value>
+  </data>
+  <data name="Backup.Kind.PreRestore" xml:space="preserve">
+    <value>Geri yükleme öncesi</value>
+  </data>
+  <data name="Backup.Status.Succeeded" xml:space="preserve">
+    <value>Alındı</value>
+  </data>
+  <data name="Backup.Status.Verified" xml:space="preserve">
+    <value>Doğrulandı</value>
+  </data>
+  <data name="Backup.Status.Failed" xml:space="preserve">
+    <value>Başarısız</value>
+  </data>
+  <data name="Backup.Error.DirectoryNotAbsolute" xml:space="preserve">
+    <value>Yedek dizini tam bir yol olmalı (ör. E:\Yedekler).</value>
+  </data>
+  <data name="Backup.Error.DirectoryInLibrary" xml:space="preserve">
+    <value>Yedek dizini bir kütüphane klasörünün içinde veya üstünde olamaz.</value>
+  </data>
+  <data name="Backup.Error.KeepCount" xml:space="preserve">
+    <value>Saklanan yedek sayısı 1–100 arasında olmalı.</value>
+  </data>
+  <data name="Backup.Error.Interval" xml:space="preserve">
+    <value>Aralık 0–720 saat olmalı.</value>
+  </data>
+  <data name="Backup.Error.PasswordLength" xml:space="preserve">
+    <value>Yedek parolası en az 12 karakter olmalı.</value>
+  </data>
+  <data name="Backup.Error.PasswordMismatch" xml:space="preserve">
+    <value>Parolalar eşleşmiyor.</value>
+  </data>
+  <data name="UserMenu.Backup" xml:space="preserve">
+    <value>Yedekleme</value>
+  </data>
 </root>

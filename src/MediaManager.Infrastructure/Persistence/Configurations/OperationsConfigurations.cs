@@ -92,3 +92,16 @@ internal sealed class ScanIssueConfiguration : IEntityTypeConfiguration<ScanIssu
         builder.HasOne<BackgroundJob>().WithMany().HasForeignKey(issue => issue.JobId).OnDelete(DeleteBehavior.Cascade);
     }
 }
+
+internal sealed class BackupRecordConfiguration : IEntityTypeConfiguration<BackupRecord>
+{
+    public void Configure(EntityTypeBuilder<BackupRecord> builder)
+    {
+        builder.ToTable("BackupRecord");
+        builder.HasKey(record => record.Id);
+        builder.Property(record => record.FilePath).HasMaxLength(BackupRecord.MaxFilePathLength);
+        builder.Property(record => record.Error).HasMaxLength(BackupRecord.MaxErrorLength);
+        builder.HasIndex(record => record.CreatedAt).IsDescending();
+        builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(record => record.CreatedByUserId).OnDelete(DeleteBehavior.SetNull);
+    }
+}

@@ -236,7 +236,7 @@ Phase 1 ✔ ─► 2 Foundation ─► 3 Walking Skeleton ─► 4 UI Foundation
 
 - [ ] Yedek → farklı veri dizinine restore → bütün kullanıcılar ve 2FA çalışır (yedek parolasıyla). Parolasız senaryoda 2FA sıfırlama uyarısı ve akışı çalışır (S8).
 - [ ] Restore sırasında yeni istekler bakım sayfasını görür; restore sonrası uygulama kendini toparlar.
-- [ ] Bozuk yedek dosyası doğrulamada reddedilir.
+- [x] Bozuk yedek dosyası doğrulamada reddedilir (İB 10.4).
 - [ ] Audit log'da giriş, başarısız giriş, rol değişimi, parola/2FA sıfırlama, kütüphane silme, backup ve restore kayıtları bulunur.
 
 ### Phase 11 — Quality & Release (KT5)

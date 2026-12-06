@@ -32,6 +32,8 @@ public sealed class MediaDbContext(DbContextOptions<MediaDbContext> options)
 
     public DbSet<ServerSetting> ServerSettings => Set<ServerSetting>();
 
+    public DbSet<BackupRecord> BackupRecords => Set<BackupRecord>();
+
     public DbSet<BackgroundJob> BackgroundJobs => Set<BackgroundJob>();
 
     public DbSet<AuditEntry> AuditLog => Set<AuditEntry>();

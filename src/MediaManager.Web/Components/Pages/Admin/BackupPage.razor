@@ -1,0 +1,256 @@
+@page "/admin/backup"
+@attribute [Authorize(Policy = AuthenticationSetup.AdministratorPolicy)]
+@using MediaManager.Application.Abstractions
+@using MediaManager.Application.Backup
+@using MediaManager.Domain.Operations
+@using MediaManager.Web.Security
+@inject BackupService Backups
+@inject ICurrentUser CurrentUser
+@inject IStringLocalizer<UiText> T
+
+@* Yedekleme (İB 10.4): manuel yedek (arka plan işi), zamanlama ve saklama ayarları, yedek parolası (taşınabilir anahtar, T1) ve geçmiş.
+   Yedekler hassas veri (Data Protection anahtarları) içerir; sayfa bunu açıkça uyarır. *@
+<PageTitle>@T["Backup.Title"]</PageTitle>
+
+<h1 class="h2 mb-4">@T["Backup.Title"]</h1>
+
+<div class="alert alert-warning d-flex gap-2" role="note">
+    <i class="bi bi-shield-exclamation" aria-hidden="true"></i>
+    <div>@T["Backup.SensitiveWarning"]</div>
+</div>
+
+@if (_message is { } message)
+{
+    <div class="alert alert-success" role="status">@T[message]</div>
+}
+
+@if (_errors.Count > 0)
+{
+    <div class="alert alert-danger" role="alert">
+        <ul class="mb-0">
+            @foreach (var error in _errors)
+            {
+                <li>@T[error]</li>
+            }
+        </ul>
+    </div>
+}
+
+<div class="row g-4">
+    <section class="col-lg-6" aria-labelledby="backup-now">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 id="backup-now" class="h5 card-title">@T["Backup.Now"]</h2>
+                <p class="text-body-secondary small">@T["Backup.NowHelp", _overview.Directory]</p>
+                <form method="post" @formname="backup-now" @onsubmit="RequestAsync" data-enhance>
+                    <AntiforgeryToken />
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-cloud-arrow-down me-1" aria-hidden="true"></i>@T["Backup.Start"]</button>
+                    <a class="btn btn-link" href="admin/jobs">@T["Jobs.Title"]</a>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <section class="col-lg-6" aria-labelledby="backup-password">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 id="backup-password" class="h5 card-title">@T["Backup.Password"]</h2>
+                @if (_overview.Password.IsSet)
+                {
+                    <p class="small"><i class="bi bi-key text-success me-1" aria-hidden="true"></i>@T["Backup.PasswordSetOn", DisplayFormat.Date(_overview.Password.SetAt)]</p>
+                }
+                else
+                {
+                    <p class="small text-warning-emphasis"><i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>@T["Backup.PasswordMissing"]</p>
+                }
+                <p class="text-body-secondary small">@T["Backup.PasswordHelp", BackupService.MinimumPasswordLength]</p>
+                <EditForm Model="PasswordForm" FormName="backup-password" OnSubmit="SetPasswordAsync" method="post" Enhance>
+                    <div class="row g-2">
+                        <div class="col-sm-6">
+                            <label class="form-label" for="b-password">@T["Backup.NewPassword"]</label>
+                            <InputText id="b-password" type="password" class="form-control" @bind-Value="PasswordForm.Password" autocomplete="new-password" />
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label" for="b-confirm">@T["Backup.ConfirmPassword"]</label>
+                            <InputText id="b-confirm" type="password" class="form-control" @bind-Value="PasswordForm.Confirmation" autocomplete="new-password" />
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-glass mt-3">@T["Backup.SavePassword"]</button>
+                </EditForm>
+                @if (_overview.Password.IsSet)
+                {
+                    <form method="post" @formname="backup-password-clear" @onsubmit="ClearPasswordAsync" data-enhance class="mt-2">
+                        <AntiforgeryToken />
+                        <button type="submit" class="btn btn-link link-danger p-0">@T["Backup.ClearPassword"]</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </section>
+
+    <section class="col-12" aria-labelledby="backup-settings">
+        <EditForm Model="SettingsForm" FormName="backup-settings" OnSubmit="SaveSettingsAsync" method="post" Enhance class="card">
+            <div class="card-body">
+                <h2 id="backup-settings" class="h5 card-title">@T["Backup.Settings"]</h2>
+                <div class="row g-3">
+                    <div class="col-lg-6">
+                        <label class="form-label" for="b-directory">@T["Backup.Directory"]</label>
+                        <InputText id="b-directory" class="form-control font-monospace" @bind-Value="SettingsForm.Directory" placeholder="@_overview.DefaultDirectory" aria-describedby="b-directory-help" />
+                        <div id="b-directory-help" class="form-text">@T["Backup.DirectoryHelp"]</div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <label class="form-label" for="b-keep">@T["Backup.KeepCount"]</label>
+                        <InputNumber id="b-keep" class="form-control" @bind-Value="SettingsForm.KeepCount" min="1" max="@BackupOptions.MaxKeepCount" />
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <label class="form-label" for="b-interval">@T["Backup.IntervalHours"]</label>
+                        <InputNumber id="b-interval" class="form-control" @bind-Value="SettingsForm.IntervalHours" min="0" max="@BackupOptions.MaxIntervalHours" aria-describedby="b-interval-help" />
+                        <div id="b-interval-help" class="form-text">@T["Backup.IntervalHelp"]</div>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary mt-3">@T["Settings.Save"]</button>
+            </div>
+        </EditForm>
+    </section>
+
+    <section class="col-12" aria-labelledby="backup-history">
+        <h2 id="backup-history" class="h5">@T["Backup.History"]</h2>
+        @if (_overview.Backups.Count == 0)
+        {
+            <p class="text-body-secondary">@T["Backup.NoBackups"]</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm align-middle">
+                    <thead>
+                        <tr>
+                            <th scope="col">@T["Backup.Date"]</th>
+                            <th scope="col">@T["Backup.Kind"]</th>
+                            <th scope="col">@T["Backup.File"]</th>
+                            <th scope="col">@T["Backup.Size"]</th>
+                            <th scope="col">@T["Backup.Status"]</th>
+                            <th scope="col">@T["Backup.PortableKey"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var backup in _overview.Backups)
+                        {
+                            <tr>
+                                <td class="text-nowrap">@DisplayFormat.Date(backup.CreatedAt)</td>
+                                <td>@T["Backup.Kind." + backup.Kind]</td>
+                                <td class="font-monospace small text-break">@backup.FileName</td>
+                                <td class="text-nowrap">@(backup.Status == BackupStatus.Failed ? DisplayFormat.Missing : DisplayFormat.Size(backup.SizeBytes))</td>
+                                <td>
+                                    <span class="badge @StatusClass(backup.Status)">@T["Backup.Status." + backup.Status]</span>
+                                    @if (backup.Error is { } error)
+                                    {
+                                        <details class="small"><summary>@T["Audit.Show"]</summary>@error</details>
+                                    }
+                                </td>
+                                <td>
+                                    @if (backup.HasPortableKey)
+                                    {
+                                        <i class="bi bi-key text-success" aria-hidden="true"></i><span class="visually-hidden">@T["Backup.Yes"]</span>
+                                    }
+                                    else
+                                    {
+                                        <span aria-hidden="true">@DisplayFormat.Missing</span><span class="visually-hidden">@T["Backup.No"]</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    private BackupOverview _overview = new([], new BackupPasswordStatus(false, null), string.Empty, string.Empty, 0, 0);
+    private IReadOnlyList<string> _errors = [];
+    private string? _message;
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromForm(FormName = "backup-settings")]
+    private SettingsModel SettingsForm { get; set; } = null!;
+
+    [SupplyParameterFromForm(FormName = "backup-password")]
+    private PasswordModel PasswordForm { get; set; } = null!;
+
+    private CancellationToken Aborted => HttpContext?.RequestAborted ?? CancellationToken.None;
+
+    private string? IpAddress => HttpContext?.Connection.RemoteIpAddress?.ToString();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _overview = await Backups.GetOverviewAsync(Aborted);
+        SettingsForm ??= new SettingsModel
+        {
+            Directory = string.Equals(_overview.Directory, _overview.DefaultDirectory, StringComparison.OrdinalIgnoreCase) ? null : _overview.Directory,
+            KeepCount = _overview.KeepCount,
+            IntervalHours = _overview.IntervalHours,
+        };
+        PasswordForm ??= new PasswordModel();
+    }
+
+    private async Task RequestAsync()
+    {
+        await Backups.RequestAsync(CurrentUser.UserId, CancellationToken.None);
+        _message = "Backup.Queued";
+    }
+
+    private async Task SaveSettingsAsync()
+    {
+        _errors = await Backups.SaveSettingsAsync(
+            new BackupSettings(SettingsForm.Directory, SettingsForm.KeepCount, SettingsForm.IntervalHours), CurrentUser.UserId, IpAddress, CancellationToken.None);
+        await ReloadAsync(_errors.Count == 0 ? "Backup.SettingsSaved" : null);
+    }
+
+    private async Task SetPasswordAsync()
+    {
+        var error = await Backups.SetPasswordAsync(
+            PasswordForm.Password ?? string.Empty, PasswordForm.Confirmation ?? string.Empty, CurrentUser.UserId, IpAddress, CancellationToken.None);
+        PasswordForm = new PasswordModel();
+        _errors = error is null ? [] : [error];
+        await ReloadAsync(error is null ? "Backup.PasswordSaved" : null);
+    }
+
+    private async Task ClearPasswordAsync()
+    {
+        await Backups.ClearPasswordAsync(CurrentUser.UserId, IpAddress, CancellationToken.None);
+        await ReloadAsync("Backup.PasswordCleared");
+    }
+
+    private async Task ReloadAsync(string? message)
+    {
+        _message = message;
+        _overview = await Backups.GetOverviewAsync(Aborted);
+    }
+
+    private static string StatusClass(BackupStatus status) => status switch
+    {
+        BackupStatus.Verified => "text-bg-success",
+        BackupStatus.Failed => "text-bg-danger",
+        _ => "text-bg-secondary",
+    };
+
+    private sealed class SettingsModel
+    {
+        public string? Directory { get; set; }
+
+        public int KeepCount { get; set; }
+
+        public int IntervalHours { get; set; }
+    }
+
+    private sealed class PasswordModel
+    {
+        public string? Password { get; set; }
+
+        public string? Confirmation { get; set; }
+    }
+}

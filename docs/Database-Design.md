@@ -467,7 +467,7 @@ IX (Timestamp DESC) · IX (UserId, Timestamp DESC) · IX (Action). Saklama süre
 
 **Notification**: Id · UserId FK (Cascade) · Type · MessageKey (resx anahtarı) · ArgsJson · LinkUrl? · CreatedAt · ReadAt?. IX (UserId, ReadAt, CreatedAt DESC). Metin, okunduğu anda kullanıcının diline göre üretilir.
 
-**BackupRecord**: Id · CreatedAt · Kind (Manual, Scheduled, PreMigration, PreUpdate, PreRestore) · FilePath · SizeBytes · Status (Succeeded, Failed, Verified) · VerifiedAt? · Error? · CreatedByUserId? (SetNull).
+**BackupRecord**: Id · CreatedAt · Kind (Manual, Scheduled, PreMigration, PreUpdate, PreRestore) · FilePath · SizeBytes · Status (Succeeded, Failed, Verified) · VerifiedAt? · Error? · CreatedByUserId? (SetNull) · HasPortableKey (İB 10.4, ADR-0035). Saklama politikasıyla silinen yedeğin kaydı da silinir. Index: (CreatedAt DESC).
 
 **search_index** (FTS5 sanal tablosu, migration'da ham SQL ile oluşturulur, ADR-0021)
 

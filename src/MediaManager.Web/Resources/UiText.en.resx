@@ -525,4 +525,148 @@
   <data name="UserMenu.Audit" xml:space="preserve">
     <value>Audit log</value>
   </data>
+  <data name="Backup.Title" xml:space="preserve">
+    <value>Backup</value>
+  </data>
+  <data name="Backup.SensitiveWarning" xml:space="preserve">
+    <value>Backups contain the database, settings and the keys that decrypt session and 2FA data. Keep backup files in a safe place.</value>
+  </data>
+  <data name="Backup.Now" xml:space="preserve">
+    <value>Back up now</value>
+  </data>
+  <data name="Backup.NowHelp" xml:space="preserve">
+    <value>The backup runs in the background and is written to: {0}</value>
+  </data>
+  <data name="Backup.Start" xml:space="preserve">
+    <value>Start backup</value>
+  </data>
+  <data name="Backup.Queued" xml:space="preserve">
+    <value>The backup has been queued. You can follow its progress on the Jobs page.</value>
+  </data>
+  <data name="Backup.Password" xml:space="preserve">
+    <value>Backup password</value>
+  </data>
+  <data name="Backup.PasswordSetOn" xml:space="preserve">
+    <value>Password set ({0}). New backups include a portable key.</value>
+  </data>
+  <data name="Backup.PasswordMissing" xml:space="preserve">
+    <value>No backup password. If a backup is restored on another computer, two-factor authentication is reset for all users.</value>
+  </data>
+  <data name="Backup.PasswordHelp" xml:space="preserve">
+    <value>You will be asked for this password when restoring on another computer. At least {0} characters. The password is not stored and cannot be recovered.</value>
+  </data>
+  <data name="Backup.NewPassword" xml:space="preserve">
+    <value>New password</value>
+  </data>
+  <data name="Backup.ConfirmPassword" xml:space="preserve">
+    <value>Confirm password</value>
+  </data>
+  <data name="Backup.SavePassword" xml:space="preserve">
+    <value>Save password</value>
+  </data>
+  <data name="Backup.ClearPassword" xml:space="preserve">
+    <value>Remove password</value>
+  </data>
+  <data name="Backup.PasswordSaved" xml:space="preserve">
+    <value>Backup password saved.</value>
+  </data>
+  <data name="Backup.PasswordCleared" xml:space="preserve">
+    <value>Backup password removed.</value>
+  </data>
+  <data name="Backup.Settings" xml:space="preserve">
+    <value>Schedule and retention</value>
+  </data>
+  <data name="Backup.Directory" xml:space="preserve">
+    <value>Backup folder</value>
+  </data>
+  <data name="Backup.DirectoryHelp" xml:space="preserve">
+    <value>If empty, the Backups folder in the data directory is used. You can choose an external drive; library folders are not allowed.</value>
+  </data>
+  <data name="Backup.KeepCount" xml:space="preserve">
+    <value>Backups to keep</value>
+  </data>
+  <data name="Backup.IntervalHours" xml:space="preserve">
+    <value>Scheduled backup interval (hours)</value>
+  </data>
+  <data name="Backup.IntervalHelp" xml:space="preserve">
+    <value>0 turns scheduled backups off.</value>
+  </data>
+  <data name="Backup.SettingsSaved" xml:space="preserve">
+    <value>Backup settings saved.</value>
+  </data>
+  <data name="Backup.History" xml:space="preserve">
+    <value>Backup history</value>
+  </data>
+  <data name="Backup.NoBackups" xml:space="preserve">
+    <value>No backups yet.</value>
+  </data>
+  <data name="Backup.Date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="Backup.Kind" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Backup.File" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="Backup.Size" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="Backup.Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Backup.PortableKey" xml:space="preserve">
+    <value>Portable key</value>
+  </data>
+  <data name="Backup.Yes" xml:space="preserve">
+    <value>Yes</value>
+  </data>
+  <data name="Backup.No" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="Backup.Kind.Manual" xml:space="preserve">
+    <value>Manual</value>
+  </data>
+  <data name="Backup.Kind.Scheduled" xml:space="preserve">
+    <value>Scheduled</value>
+  </data>
+  <data name="Backup.Kind.PreMigration" xml:space="preserve">
+    <value>Before migration</value>
+  </data>
+  <data name="Backup.Kind.PreUpdate" xml:space="preserve">
+    <value>Before update</value>
+  </data>
+  <data name="Backup.Kind.PreRestore" xml:space="preserve">
+    <value>Before restore</value>
+  </data>
+  <data name="Backup.Status.Succeeded" xml:space="preserve">
+    <value>Created</value>
+  </data>
+  <data name="Backup.Status.Verified" xml:space="preserve">
+    <value>Verified</value>
+  </data>
+  <data name="Backup.Status.Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="Backup.Error.DirectoryNotAbsolute" xml:space="preserve">
+    <value>The backup folder must be a full path (e.g. E:\Backups).</value>
+  </data>
+  <data name="Backup.Error.DirectoryInLibrary" xml:space="preserve">
+    <value>The backup folder cannot be inside or above a library folder.</value>
+  </data>
+  <data name="Backup.Error.KeepCount" xml:space="preserve">
+    <value>Backups to keep must be between 1 and 100.</value>
+  </data>
+  <data name="Backup.Error.Interval" xml:space="preserve">
+    <value>The interval must be 0–720 hours.</value>
+  </data>
+  <data name="Backup.Error.PasswordLength" xml:space="preserve">
+    <value>The backup password must be at least 12 characters.</value>
+  </data>
+  <data name="Backup.Error.PasswordMismatch" xml:space="preserve">
+    <value>The passwords do not match.</value>
+  </data>
+  <data name="UserMenu.Backup" xml:space="preserve">
+    <value>Backup</value>
+  </data>
 </root>
