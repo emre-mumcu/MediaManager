@@ -47,7 +47,7 @@ Onaylanmış istisnalar:
 - Yalnızca .NET 11 ile uyumlu, kararlı NuGet sürümleri. Eklenen her paketin lisansını kontrol et ve `docs/Third-Party-Licenses.md` dosyasına işle.
 - Kullanılmayan paket, namespace, sınıf, metot ve bağımlılık bırakma.
 - Frontend çatısı **Bootstrap 5** (5.3.x kararlı). Bootstrap 6 alpha aşamasında olduğu için kullanılmaz; ben açıkça istemeden Bootstrap 6'ya geçme (ADR-0002).
-- FFmpeg uygulama ile birlikte dağıtılmaz ve internetten indirilmez; yolu yapılandırmadan okunur. Geliştirme makinesindeki kurulum: `C:\FFmpeg\bin` (FFmpeg 9.0.2).
+- FFmpeg uygulama ile birlikte dağıtılmaz ve internetten indirilmez; yolu yapılandırmadan okunur. Geliştirme makinesindeki kurulum: `D:\ffmpeg` (FFmpeg 9.0.2, kullanıcı PATH'inde; 2026-12-06).
 
 ---
 

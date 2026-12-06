@@ -1626,7 +1626,7 @@ Phase 5 için kullanıcı testleri:
 | Kontrol | Belge |
 |---|---|
 | Kurulum denetim listesi (hizmet, güvenlik duvarı, ACL, yeniden başlatma, USB, geri yükleme sonrası yeniden başlama, update geri dönüşü, kaldırma) | Installation.md |
-| FFmpeg yeniden kurulumu (`C:\FFmpeg\bin`) ve FFmpeg'li test çalıştırması (26 atlanan test) | — |
+| ✔ FFmpeg kurulumu ve FFmpeg'li test çalıştırması (2026-12-06): `D:\ffmpeg` (9.0.2, kullanıcı PATH'i). 1408 test: 1405 başarılı, 0 başarısız, 3 atlandı (iki isteğe bağlı ölçek testi, TestVideo). TestVideo testi `MM_RUN_TESTVIDEO=1` ile ayrıca geçti | — |
 | Elle performans metrikleri (Direct Play, dönüştürme, NVENC, bellek, yeniden tarama) | Performance.md |
 | Tarama/oynatma/dönüştürme sırasında dış bağlantı izleme | Security-Audit.md |
 | Erişilebilirlik elle kontrolleri ve Lighthouse | Accessibility.md |

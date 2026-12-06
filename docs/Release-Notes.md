@@ -46,7 +46,7 @@ Ayrıntılar: [Performance.md](Performance.md).
 
 ### Sürüm öncesi yapılacak elle kontroller
 
-Bu sürümün otomatik testleri geçmiştir: 1.408 test; FFmpeg gerektiren 26 test ve isteğe bağlı ölçek testi atlandı. Aşağıdakiler gerçek donanım ve FFmpeg ile elle yapılır:
+Bu sürümün otomatik testleri FFmpeg 9.0.2 ile geçmiştir: 1.408 test, 0 başarısız; yalnızca isteğe bağlı ölçek ve kişisel test videosu testleri atlandı (kişisel videolarla test ayrıca geçti). Aşağıdakiler gerçek donanım ve FFmpeg ile elle yapılır:
 
 - [Installation.md](Installation.md) → "Kurulum denetim listesi": hizmet, güvenlik duvarı, ACL, yeniden başlatma, geri yükleme sonrası yeniden başlama, update geri dönüşü.
 - [Performance.md](Performance.md) → "Elle ölçülen metrikler": Direct Play, dönüştürme başlatma ve sarma, NVENC hızı, yük altında bellek, yeniden tarama.
