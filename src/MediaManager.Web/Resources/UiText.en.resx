@@ -774,4 +774,52 @@
   <data name="Storage.Queued" xml:space="preserve">
     <value>The maintenance job has been queued.</value>
   </data>
+  <data name="DataRoot.Title" xml:space="preserve">
+    <value>Data folder</value>
+  </data>
+  <data name="DataRoot.Help" xml:space="preserve">
+    <value>The database, settings, cache, backups and logs are stored in this folder. You can switch to another folder: an empty folder starts as a new installation, a folder with MediaManager data opens with that data. Existing data is not moved and stays in this folder.</value>
+  </data>
+  <data name="DataRoot.Locked" xml:space="preserve">
+    <value>The data folder is set in the configuration (MediaManager:Storage:DataRoot) and cannot be changed here.</value>
+  </data>
+  <data name="DataRoot.SuperAdminOnly" xml:space="preserve">
+    <value>Only a SuperAdmin can change the data folder.</value>
+  </data>
+  <data name="DataRoot.Path" xml:space="preserve">
+    <value>New data folder</value>
+  </data>
+  <data name="DataRoot.Confirm" xml:space="preserve">
+    <value>I understand that data is not moved and the application restarts.</value>
+  </data>
+  <data name="DataRoot.Change" xml:space="preserve">
+    <value>Change folder and restart</value>
+  </data>
+  <data name="DataRoot.Restarting" xml:space="preserve">
+    <value>The data folder was set to {0}. The application is restarting; refresh the page in a few seconds.</value>
+  </data>
+  <data name="DataRoot.Known" xml:space="preserve">
+    <value>Known data folders</value>
+  </data>
+  <data name="DataRoot.InUse" xml:space="preserve">
+    <value>In use</value>
+  </data>
+  <data name="DataRoot.Browser" xml:space="preserve">
+    <value>Folders on the server</value>
+  </data>
+  <data name="DataRoot.Location" xml:space="preserve">
+    <value>Location</value>
+  </data>
+  <data name="DataRoot.Drives" xml:space="preserve">
+    <value>Drives</value>
+  </data>
+  <data name="DataRoot.Up" xml:space="preserve">
+    <value>Parent folder</value>
+  </data>
+  <data name="DataRoot.Unavailable" xml:space="preserve">
+    <value>This folder cannot be read (missing, access denied or a network path).</value>
+  </data>
+  <data name="DataRoot.NoFolders" xml:space="preserve">
+    <value>No subfolders.</value>
+  </data>
 </root>

@@ -27,16 +27,28 @@ function Set-RecoveryActions([string] $ServiceName) {
     Invoke-Sc failureflag $ServiceName 1
 }
 
-function Set-ServiceEnvironment([string] $ServiceName, [string[]] $Values) {
-    Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\$ServiceName" -Name Environment -Type MultiString -Value $Values
-}
+# Varsayılan veri kökü; seçim dosyası (location.json, ADR-0037) her zaman buradadır.
+function Get-DefaultDataRoot { return Join-Path $env:ProgramData 'MediaManager' }
 
-# Hizmetin veri kökü: kurulumda farklı bir kök verildiyse hizmet ortam değişkeninden okunur.
+function Get-LocationFile { return Join-Path (Get-DefaultDataRoot) 'location.json' }
+
+# Hizmetin veri kökü (uygulamayla aynı sıra): eski kurulumların hizmet ortam değişkeni → location.json'da seçilen kök → varsayılan kök.
 function Get-DataRoot([string] $ServiceName) {
     $environment = (Get-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\$ServiceName" -Name Environment -ErrorAction SilentlyContinue).Environment
     $entry = $environment | Where-Object { $_ -like 'MediaManager__Storage__DataRoot=*' } | Select-Object -First 1
     if ($entry) { return $entry.Substring($entry.IndexOf('=') + 1) }
-    return Join-Path $env:ProgramData 'MediaManager'
+    $locationFile = Get-LocationFile
+    if (Test-Path $locationFile) {
+        $selected = (Get-Content -Raw -Encoding UTF8 $locationFile | ConvertFrom-Json).selected
+        if ($selected) { return $selected }
+    }
+    return Get-DefaultDataRoot
+}
+
+# Kurulumda farklı bir veri kökü verildiyse location.json'a yazılır; kök sonradan yönetim panelinden de değiştirilebilir.
+function Set-DataRootSelection([string] $DataRoot) {
+    $json = ConvertTo-Json -InputObject ([ordered]@{ selected = $DataRoot; history = @($DataRoot) })
+    [System.IO.File]::WriteAllText((Get-LocationFile), $json, (New-Object System.Text.UTF8Encoding $false))
 }
 
 function Get-InstallDirectory([string] $ServiceName) {

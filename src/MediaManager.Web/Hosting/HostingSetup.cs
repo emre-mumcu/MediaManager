@@ -1,6 +1,8 @@
 using MediaManager.Application.Abstractions;
 using MediaManager.Infrastructure.Backup;
+using MediaManager.Application.Storage;
 using MediaManager.Infrastructure.Configuration;
+using MediaManager.Infrastructure.Storage;
 
 namespace MediaManager.Web.Hosting;
 
@@ -13,10 +15,14 @@ internal static class HostingSetup
     /// </summary>
     public static AppPaths AddMediaManagerPaths(this IHostApplicationBuilder builder)
     {
-        // Veri kökü Local dosyası eklenmeden önce okunur: Local dosyası bu kökün içindedir.
-        var dataRoot = builder.Configuration.GetSection(StorageOptions.SectionName)[nameof(StorageOptions.DataRoot)];
+        // Veri kökü Local dosyası eklenmeden önce okunur: Local dosyası bu kökün içindedir. Sıra (ADR-0037): yapılandırmada açıkça
+        // verilen kök → varsayılan kökteki location.json'da seçilen kök → varsayılan kök.
+        var configuredRoot = builder.Configuration.GetSection(StorageOptions.SectionName)[nameof(StorageOptions.DataRoot)];
         var programData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
         var isDevelopment = builder.Environment.IsDevelopment();
+        var defaultRoot = AppPathsResolver.DefaultRoot(isDevelopment, programData);
+        var locationFile = Path.Combine(defaultRoot, DataRootLocationFile.FileName);
+        var (dataRoot, source) = AppPathsResolver.SelectRoot(configuredRoot, () => DataRootLocationFile.Read(locationFile).Selected);
 
         var preliminary = AppPathsResolver.Resolve(new StorageOptions { DataRoot = dataRoot }, isDevelopment, programData);
         // Hazırlanan geri yükleme (İB 10.5, ADR-0036) veritabanı ve yerel ayarlar okunmadan önce uygulanır.
@@ -34,6 +40,7 @@ internal static class HostingSetup
 
         RestoreFiles.ApplyUploads(preliminary.Data, paths.Uploads);
         builder.Services.AddSingleton(paths);
+        builder.Services.AddSingleton(new DataRootLocation(paths.Root, defaultRoot, locationFile, source));
         return paths;
     }
 }

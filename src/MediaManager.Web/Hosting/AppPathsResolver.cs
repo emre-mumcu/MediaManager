@@ -1,4 +1,5 @@
 using MediaManager.Application.Abstractions;
+using MediaManager.Application.Storage;
 
 namespace MediaManager.Web.Hosting;
 
@@ -15,8 +16,7 @@ internal static class AppPathsResolver
     /// <param name="programDataPath">Genellikle <c>C:\ProgramData</c>.</param>
     public static AppPaths Resolve(StorageOptions options, bool isDevelopment, string programDataPath)
     {
-        var root = Absolute(options.DataRoot, nameof(StorageOptions.DataRoot))
-            ?? Path.Combine(programDataPath, isDevelopment ? DevelopmentFolderName : ProductionFolderName);
+        var root = Absolute(options.DataRoot, nameof(StorageOptions.DataRoot)) ?? DefaultRoot(isDevelopment, programDataPath);
 
         return new AppPaths(
             Root: root,
@@ -27,6 +27,24 @@ internal static class AppPathsResolver
             Backups: Absolute(options.BackupDirectory, nameof(StorageOptions.BackupDirectory)) ?? Path.Combine(root, "Backups"),
             Logs: Path.Combine(root, "Logs"));
     }
+
+    /// <summary>
+    /// Veri kökünün kaynağı (ADR-0037): yapılandırmada açıkça verilen kök → seçim dosyasındaki kök → varsayılan kök (<c>null</c>).
+    /// Yapılandırmada kök varsa seçim dosyası okunmaz.
+    /// </summary>
+    public static (string? Root, DataRootSource Source) SelectRoot(string? configuredRoot, Func<string?> readSelectedRoot)
+    {
+        if (!string.IsNullOrWhiteSpace(configuredRoot))
+        {
+            return (configuredRoot, DataRootSource.Configuration);
+        }
+
+        return readSelectedRoot() is { } selected ? (selected, DataRootSource.Selected) : (null, DataRootSource.Default);
+    }
+
+    /// <summary>Varsayılan veri kökü; seçim dosyası (<c>location.json</c>) her zaman burada durur.</summary>
+    public static string DefaultRoot(bool isDevelopment, string programDataPath) =>
+        Path.Combine(programDataPath, isDevelopment ? DevelopmentFolderName : ProductionFolderName);
 
     private static string? Absolute(string? path, string settingName)
     {

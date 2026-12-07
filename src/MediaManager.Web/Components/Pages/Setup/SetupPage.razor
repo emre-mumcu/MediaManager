@@ -4,8 +4,10 @@
 @using System.Net
 @using MediaManager.Application.Abstractions
 @using MediaManager.Application.Setup
+@using MediaManager.Application.Storage
 @using MediaManager.Application.Users
 @inject SetupService Setup
+@inject DataRootService DataRoots
 @inject IFfmpegConfiguration Ffmpeg
 @inject AppPaths Paths
 @inject IConfiguration Configuration
@@ -14,8 +16,8 @@
 @inject IStringLocalizer<EnumText> E
 
 @* İlk kurulum sihirbazı (P0 §5, Architecture §5.6). Yalnızca sunucu bilgisayarından (loopback) kullanılabilir;
-   kurulum tamamlanınca SetupGateMiddleware bu adresi kalıcı olarak kapatır. Veri dizinleri yalnızca gösterilir
-   (kullanıcı kararı, 2026-11-29). Parola alanları hata sonrası sayfaya geri yazılmaz. *@
+   kurulum tamamlanınca SetupGateMiddleware bu adresi kalıcı olarak kapatır. Veri klasörü ilk adımda seçilir (ADR-0037): ayrı bir
+   formdur, çünkü seçim uygulamayı yeniden başlatır. Parola alanları hata sonrası sayfaya geri yazılmaz. *@
 <PageTitle>@T["Setup.Title"]</PageTitle>
 
 @if (!_isLocal)
@@ -24,9 +26,55 @@
     return;
 }
 
+@if (_restarting)
+{
+    <div class="mm-setup mx-auto">
+        <h1 class="h2 mb-4">@T["Setup.Title"]</h1>
+        <div class="alert alert-info" role="status">
+            <p class="mb-2">@T["Setup.DataRoot.Restarting", _selectedRoot ?? string.Empty]</p>
+            <a class="alert-link" href="setup">@T["Setup.DataRoot.Continue"]</a>
+        </div>
+    </div>
+    return;
+}
+
 <div class="mm-setup mx-auto">
 <h1 class="h2 mb-2">@T["Setup.Title"]</h1>
 <p class="text-body-secondary mb-4">@T["Setup.Intro", Configuration["MediaManager:ProductName"] ?? string.Empty]</p>
+
+<section class="card mb-4" id="@DataRootSectionId" aria-labelledby="setup-directories">
+    <div class="card-body">
+        <h2 id="setup-directories" class="h5 card-title"><span class="text-body-secondary me-2">1</span>@T["Setup.Directories"]</h2>
+        <p class="text-body-secondary small">@T[DataRoots.Location.IsLocked ? "Setup.Directories.Locked" : "Setup.Directories.Help"]</p>
+        <dl class="row small">
+            @foreach (var (key, path) in Directories())
+            {
+                <dt class="col-sm-4 fw-normal text-body-secondary">@T[key]</dt>
+                <dd class="col-sm-8 text-break"><code>@path</code></dd>
+            }
+        </dl>
+
+        @if (!DataRoots.Location.IsLocked)
+        {
+            @if (_rootError is { } rootError)
+            {
+                <div class="alert alert-danger" role="alert">@E.Display(rootError)</div>
+            }
+
+            <FolderBrowser Listing="_listing" Candidates="_candidates" BaseUrl="setup" Id="@DataRootSectionId" />
+
+            <EditForm Model="RootForm" FormName="setup-data-root" OnSubmit="ChangeRootAsync" method="post" class="mt-3">
+                <label class="form-label" for="setup-data-root">@T["Setup.DataRoot.Path"]</label>
+                <div class="input-group">
+                    <InputText id="setup-data-root" class="form-control font-monospace" @bind-Value="RootForm.Path" required
+                               aria-describedby="setup-data-root-help" />
+                    <button type="submit" class="btn btn-outline-secondary">@T["Setup.DataRoot.Use"]</button>
+                </div>
+                <div id="setup-data-root-help" class="form-text">@T["Setup.DataRoot.Help"]</div>
+            </EditForm>
+        }
+    </div>
+</section>
 
 <EditForm Model="Form" FormName="setup" OnSubmit="CompleteAsync" method="post" Enhance>
     @if (_errors.Count > 0)
@@ -44,7 +92,7 @@
 
     <section class="card mb-4" aria-labelledby="setup-account">
         <div class="card-body">
-            <h2 id="setup-account" class="h5 card-title"><span class="text-body-secondary me-2">1</span>@T["Setup.Account"]</h2>
+            <h2 id="setup-account" class="h5 card-title"><span class="text-body-secondary me-2">2</span>@T["Setup.Account"]</h2>
             <p class="text-body-secondary small">@T["Setup.Account.Help"]</p>
             <div class="row g-3">
                 <div class="col-md-6">
@@ -74,7 +122,7 @@
 
     <section class="card mb-4" aria-labelledby="setup-language">
         <div class="card-body">
-            <h2 id="setup-language" class="h5 card-title"><span class="text-body-secondary me-2">2</span>@T["Setup.Language"]</h2>
+            <h2 id="setup-language" class="h5 card-title"><span class="text-body-secondary me-2">3</span>@T["Setup.Language"]</h2>
             <label class="visually-hidden" for="setup-culture">@T["Setup.Language"]</label>
             <InputSelect id="setup-culture" class="form-select w-auto" @bind-Value="Form.Culture" aria-describedby="setup-culture-help">
                 @foreach (var culture in AppCultures.Supported)
@@ -88,7 +136,7 @@
 
     <section class="card mb-4" aria-labelledby="setup-ffmpeg">
         <div class="card-body">
-            <h2 id="setup-ffmpeg" class="h5 card-title"><span class="text-body-secondary me-2">3</span>@T["Setup.Ffmpeg"]</h2>
+            <h2 id="setup-ffmpeg" class="h5 card-title"><span class="text-body-secondary me-2">4</span>@T["Setup.Ffmpeg"]</h2>
             <label class="form-label" for="setup-ffmpeg-dir">@T["Setup.Ffmpeg.Directory"]</label>
             <InputText id="setup-ffmpeg-dir" class="form-control" @bind-Value="Form.FfmpegDirectory" aria-describedby="setup-ffmpeg-help setup-ffmpeg-status" />
             <div id="setup-ffmpeg-help" class="form-text">@T["Setup.Ffmpeg.Help"]</div>
@@ -105,20 +153,6 @@
         </div>
     </section>
 
-    <section class="card mb-4" aria-labelledby="setup-directories">
-        <div class="card-body">
-            <h2 id="setup-directories" class="h5 card-title"><span class="text-body-secondary me-2">4</span>@T["Setup.Directories"]</h2>
-            <p class="text-body-secondary small">@T["Setup.Directories.Help"]</p>
-            <dl class="row small mb-0">
-                @foreach (var (key, path) in Directories())
-                {
-                    <dt class="col-sm-4 fw-normal text-body-secondary">@T[key]</dt>
-                    <dd class="col-sm-8 text-break"><code>@path</code></dd>
-                }
-            </dl>
-        </div>
-    </section>
-
     <button type="submit" class="btn btn-mm btn-lg rounded-pill px-4">@T["Setup.Submit"]</button>
 </EditForm>
 </div>
@@ -128,12 +162,25 @@
     private string _localAddress = string.Empty;
     private FfmpegCheck? _ffmpeg;
     private List<string> _errors = [];
+    private const string DataRootSectionId = "data-root";
+    private FolderListing _listing = new(null, null, [], Unavailable: false);
+    private IReadOnlyList<DataRootCandidate> _candidates = [];
+    private DataRootError? _rootError;
+    private bool _restarting;
+    private string? _selectedRoot;
 
     [CascadingParameter]
     private HttpContext? HttpContext { get; set; }
 
     [SupplyParameterFromForm(FormName = "setup")]
     private SetupForm Form { get; set; } = null!;
+
+    [SupplyParameterFromForm(FormName = "setup-data-root")]
+    private DataRootForm RootForm { get; set; } = null!;
+
+    /// <summary>Klasör gezgininde gösterilen klasör (<see cref="FolderBrowser.QueryName"/>).</summary>
+    [SupplyParameterFromQuery(Name = FolderBrowser.QueryName)]
+    private string? BrowsedFolder { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
@@ -149,9 +196,12 @@
             return;
         }
 
-        // Form, ilk await'ten önce hazır olmalıdır: bileşen await sırasında bir kez çizilir.
+        // Formlar ve klasör gezgini ilk await'ten önce hazır olmalıdır: bileşen await sırasında bir kez çizilir.
         var isPostBack = Form is not null;
         Form ??= new SetupForm { Culture = CultureInfo.CurrentUICulture.Name };
+        RootForm ??= new DataRootForm { Path = BrowsedFolder ?? DataRoots.Location.CurrentRoot };
+        _listing = DataRoots.Browse(BrowsedFolder);
+        _candidates = DataRoots.Candidates();
         _ffmpeg = await Ffmpeg.GetCurrentAsync(CancellationToken.None);
         if (!isPostBack)
         {
@@ -192,6 +242,22 @@
         _ffmpeg = await Ffmpeg.GetCurrentAsync(CancellationToken.None);
     }
 
+    /// <summary>Veri klasörünü değiştirir; başarılıysa uygulama yeniden başlar ve sihirbaz yeni klasörde açılır.</summary>
+    private async Task ChangeRootAsync()
+    {
+        if (!_isLocal)
+        {
+            return;
+        }
+
+        _rootError = await DataRoots.ChangeDuringSetupAsync(RootForm.Path, CancellationToken.None);
+        if (_rootError is null)
+        {
+            _restarting = true;
+            _selectedRoot = RootForm.Path?.Trim();
+        }
+    }
+
     private IEnumerable<(string Key, string Path)> Directories() =>
     [
         ("Setup.Dir.Root", Paths.Root),
@@ -216,5 +282,10 @@
         public string Culture { get; set; } = AppCultures.Default.Name;
 
         public string? FfmpegDirectory { get; set; }
+    }
+
+    private sealed class DataRootForm
+    {
+        public string? Path { get; set; }
     }
 }

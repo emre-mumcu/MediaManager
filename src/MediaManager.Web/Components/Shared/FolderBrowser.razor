@@ -1,0 +1,87 @@
+@using MediaManager.Application.Storage
+@inject IStringLocalizer<UiText> T
+@inject IStringLocalizer<EnumText> E
+
+@* Sunucu klasör gezgini (ADR-0037): bilinen veri kökleri ve sürücü/klasör listesi. JavaScript yoktur; her klasör, gezinilen yolu sorgu
+   parametresinde taşıyan bir bağlantıdır. Seçim, sayfanın kendi formuyla (yol alanı) yapılır. *@
+@if (Candidates.Count > 0)
+{
+    <h3 class="h6">@T["DataRoot.Known"]</h3>
+    <ul class="list-group mb-4">
+        @foreach (var candidate in Candidates)
+        {
+            <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
+                <i class="bi bi-database text-body-secondary" aria-hidden="true"></i>
+                <a href="@Link(candidate.Path)" class="font-monospace small text-break">@candidate.Path</a>
+                <span class="badge @ContentBadge(candidate.Content)">@E.Display(candidate.Content)</span>
+                @if (candidate.IsCurrent)
+                {
+                    <span class="badge text-bg-primary">@T["DataRoot.InUse"]</span>
+                }
+            </li>
+        }
+    </ul>
+}
+
+<h3 class="h6" id="@($"{Id}-heading")">@T["DataRoot.Browser"]</h3>
+<nav class="small mb-2" aria-label="@T["DataRoot.Location"]">
+    <a href="@Link(null)"><i class="bi bi-pc-display me-1" aria-hidden="true"></i>@T["DataRoot.Drives"]</a>
+    @if (Listing.Path is not null)
+    {
+        <span class="text-body-secondary mx-1" aria-hidden="true">/</span>
+        <code class="text-break" aria-current="location">@Listing.Path</code>
+    }
+</nav>
+
+<div class="list-group mm-folder-list mb-2" aria-labelledby="@($"{Id}-heading")">
+    @if (Listing.Path is not null)
+    {
+        <a class="list-group-item list-group-item-action" href="@Link(Listing.Parent)">
+            <i class="bi bi-arrow-90deg-up me-2" aria-hidden="true"></i>@T["DataRoot.Up"]
+        </a>
+    }
+    @foreach (var folder in Listing.Folders)
+    {
+        <a class="list-group-item list-group-item-action text-break" href="@Link(folder.Path)">
+            <i class="bi @(Listing.Path is null ? "bi-hdd" : "bi-folder") me-2" aria-hidden="true"></i>@folder.Name
+        </a>
+    }
+</div>
+
+@if (Listing.Unavailable)
+{
+    <p class="small text-warning mb-0" role="status">@T["DataRoot.Unavailable"]</p>
+}
+else if (Listing.Folders.Count == 0)
+{
+    <p class="small text-body-secondary mb-0">@T["DataRoot.NoFolders"]</p>
+}
+
+@code {
+    /// <summary>Gezinilen klasörü taşıyan sorgu parametresi.</summary>
+    public const string QueryName = "folder";
+
+    [Parameter, EditorRequired]
+    public FolderListing Listing { get; set; } = null!;
+
+    [Parameter]
+    public IReadOnlyList<DataRootCandidate> Candidates { get; set; } = [];
+
+    /// <summary>Bağlantıların hedefi olan sayfa (ör. <c>setup</c>).</summary>
+    [Parameter, EditorRequired]
+    public string BaseUrl { get; set; } = string.Empty;
+
+    /// <summary>Sayfadaki bölümün kimliği; bağlantılar bu bölüme kaydırır.</summary>
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = string.Empty;
+
+    private string Link(string? path) =>
+        path is null ? $"{BaseUrl}#{Id}" : $"{BaseUrl}?{QueryName}={Uri.EscapeDataString(path)}#{Id}";
+
+    private static string ContentBadge(DataRootContent content) => content switch
+    {
+        DataRootContent.MediaManagerData => "text-bg-success",
+        DataRootContent.Other => "text-bg-warning",
+        _ => "text-bg-secondary",
+    };
+}

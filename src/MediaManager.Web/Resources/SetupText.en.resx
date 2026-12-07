@@ -46,7 +46,7 @@
     <value>Data folders</value>
   </data>
   <data name="Setup.Directories.Help" xml:space="preserve">
-    <value>The database, cache, backups and logs are stored in these folders. They cannot be changed during setup; use the MediaManager:Storage:DataRoot setting instead (Installation.md).</value>
+    <value>The database, cache, backups and logs are stored in these folders. Choose this folder first: keep the default folder, pick another folder or open a folder you used before.</value>
   </data>
   <data name="Setup.DisplayName" xml:space="preserve">
     <value>Display name</value>
@@ -98,5 +98,23 @@
   </data>
   <data name="Setup.UserName" xml:space="preserve">
     <value>User name</value>
+  </data>
+  <data name="Setup.Directories.Locked" xml:space="preserve">
+    <value>The data folder is set in the configuration (MediaManager:Storage:DataRoot) and cannot be changed during setup.</value>
+  </data>
+  <data name="Setup.DataRoot.Path" xml:space="preserve">
+    <value>Data folder</value>
+  </data>
+  <data name="Setup.DataRoot.Use" xml:space="preserve">
+    <value>Use this folder</value>
+  </data>
+  <data name="Setup.DataRoot.Help" xml:space="preserve">
+    <value>An empty or not yet existing folder starts as a new installation; a MediaManager folder you used before opens with its data. The application restarts; continue the setup afterwards.</value>
+  </data>
+  <data name="Setup.DataRoot.Restarting" xml:space="preserve">
+    <value>The data folder was set to {0}. The application is restarting.</value>
+  </data>
+  <data name="Setup.DataRoot.Continue" xml:space="preserve">
+    <value>Continue the setup in a few seconds</value>
   </data>
 </root>

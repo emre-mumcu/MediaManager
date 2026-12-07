@@ -774,4 +774,52 @@
   <data name="Storage.Queued" xml:space="preserve">
     <value>Bakım işi kuyruğa alındı.</value>
   </data>
+  <data name="DataRoot.Title" xml:space="preserve">
+    <value>Veri klasörü</value>
+  </data>
+  <data name="DataRoot.Help" xml:space="preserve">
+    <value>Veritabanı, ayarlar, önbellek, yedekler ve loglar bu klasördedir. Başka bir klasöre geçebilirsiniz: boş bir klasör yeni kurulum olarak, MediaManager verisi olan bir klasör o veriyle açılır. Mevcut veriler taşınmaz ve bu klasörde kalır.</value>
+  </data>
+  <data name="DataRoot.Locked" xml:space="preserve">
+    <value>Veri klasörü yapılandırmada (MediaManager:Storage:DataRoot) belirlendiği için buradan değiştirilemez.</value>
+  </data>
+  <data name="DataRoot.SuperAdminOnly" xml:space="preserve">
+    <value>Veri klasörünü yalnızca SuperAdmin değiştirebilir.</value>
+  </data>
+  <data name="DataRoot.Path" xml:space="preserve">
+    <value>Yeni veri klasörü</value>
+  </data>
+  <data name="DataRoot.Confirm" xml:space="preserve">
+    <value>Verilerin taşınmayacağını ve uygulamanın yeniden başlayacağını anlıyorum.</value>
+  </data>
+  <data name="DataRoot.Change" xml:space="preserve">
+    <value>Klasörü değiştir ve yeniden başlat</value>
+  </data>
+  <data name="DataRoot.Restarting" xml:space="preserve">
+    <value>Veri klasörü {0} olarak ayarlandı. Uygulama yeniden başlatılıyor; birkaç saniye sonra sayfayı yenileyin.</value>
+  </data>
+  <data name="DataRoot.Known" xml:space="preserve">
+    <value>Bilinen veri klasörleri</value>
+  </data>
+  <data name="DataRoot.InUse" xml:space="preserve">
+    <value>Kullanımda</value>
+  </data>
+  <data name="DataRoot.Browser" xml:space="preserve">
+    <value>Sunucudaki klasörler</value>
+  </data>
+  <data name="DataRoot.Location" xml:space="preserve">
+    <value>Konum</value>
+  </data>
+  <data name="DataRoot.Drives" xml:space="preserve">
+    <value>Sürücüler</value>
+  </data>
+  <data name="DataRoot.Up" xml:space="preserve">
+    <value>Üst klasör</value>
+  </data>
+  <data name="DataRoot.Unavailable" xml:space="preserve">
+    <value>Bu klasör okunamıyor (yok, erişim izni yok veya ağ yolu).</value>
+  </data>
+  <data name="DataRoot.NoFolders" xml:space="preserve">
+    <value>Alt klasör yok.</value>
+  </data>
 </root>

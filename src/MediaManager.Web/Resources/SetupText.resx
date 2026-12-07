@@ -46,7 +46,7 @@
     <value>Veri klasörleri</value>
   </data>
   <data name="Setup.Directories.Help" xml:space="preserve">
-    <value>Veritabanı, önbellek, yedekler ve loglar bu klasörlerdedir. Kurulum sırasında değiştirilemez; değiştirmek için MediaManager:Storage:DataRoot ayarını kullanın (Installation.md).</value>
+    <value>Veritabanı, önbellek, yedekler ve loglar bu klasörlerdedir. Önce bu klasörü seçin: varsayılan klasörü kullanabilir, başka bir klasör seçebilir veya daha önce kullandığınız bir klasörü açabilirsiniz.</value>
   </data>
   <data name="Setup.DisplayName" xml:space="preserve">
     <value>Görünen ad</value>
@@ -98,5 +98,23 @@
   </data>
   <data name="Setup.UserName" xml:space="preserve">
     <value>Kullanıcı adı</value>
+  </data>
+  <data name="Setup.Directories.Locked" xml:space="preserve">
+    <value>Veri klasörü yapılandırmada (MediaManager:Storage:DataRoot) belirlendiği için kurulumda değiştirilemez.</value>
+  </data>
+  <data name="Setup.DataRoot.Path" xml:space="preserve">
+    <value>Veri klasörü</value>
+  </data>
+  <data name="Setup.DataRoot.Use" xml:space="preserve">
+    <value>Bu klasörü kullan</value>
+  </data>
+  <data name="Setup.DataRoot.Help" xml:space="preserve">
+    <value>Boş veya henüz olmayan bir klasör yeni kurulum olarak açılır; daha önce kullandığınız bir MediaManager klasörü o veriyle açılır. Uygulama yeniden başlar; kuruluma ondan sonra devam edin.</value>
+  </data>
+  <data name="Setup.DataRoot.Restarting" xml:space="preserve">
+    <value>Veri klasörü {0} olarak ayarlandı. Uygulama yeniden başlatılıyor.</value>
+  </data>
+  <data name="Setup.DataRoot.Continue" xml:space="preserve">
+    <value>Birkaç saniye sonra kuruluma devam edin</value>
   </data>
 </root>

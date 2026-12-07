@@ -43,6 +43,7 @@ public static class DependencyInjection
         services.AddScoped<Backup.BackupService>();
         services.AddScoped<Backup.RestoreService>();
         services.AddScoped<Storage.StorageService>();
+        services.AddScoped<Storage.DataRootService>();
         services.AddSingleton<Backup.RestoreCoordinator>();
         services.AddScoped<Administration.DashboardService>();
         services.AddSingleton<Jobs.JobChangeNotifier>();

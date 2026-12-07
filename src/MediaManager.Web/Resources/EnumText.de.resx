@@ -381,4 +381,55 @@
   <data name="SearchSort.DateAdded" xml:space="preserve">
     <value>Hinzugefügt</value>
   </data>
+  <data name="DataRootError.Forbidden" xml:space="preserve">
+    <value>Nur ein SuperAdmin kann den Datenordner ändern.</value>
+  </data>
+  <data name="DataRootError.Locked" xml:space="preserve">
+    <value>Der Datenordner ist in der Konfiguration festgelegt und kann nicht geändert werden.</value>
+  </data>
+  <data name="DataRootError.SetupCompleted" xml:space="preserve">
+    <value>Die Einrichtung ist abgeschlossen; der Datenordner wird jetzt in der Verwaltung geändert.</value>
+  </data>
+  <data name="DataRootError.NotAbsolute" xml:space="preserve">
+    <value>Geben Sie einen vollständigen Ordnerpfad ein (z. B. D:\MediaManagerDaten).</value>
+  </data>
+  <data name="DataRootError.NetworkPath" xml:space="preserve">
+    <value>Netzwerkordner können nicht verwendet werden; wählen Sie ein Laufwerk dieses Computers.</value>
+  </data>
+  <data name="DataRootError.SameAsCurrent" xml:space="preserve">
+    <value>Dieser Ordner wird bereits verwendet.</value>
+  </data>
+  <data name="DataRootError.NotEmpty" xml:space="preserve">
+    <value>Der Ordner enthält andere Dateien. Wählen Sie einen leeren Ordner oder einen Ordner mit MediaManager-Daten.</value>
+  </data>
+  <data name="DataRootError.OverlapsLibrary" xml:space="preserve">
+    <value>Der Datenordner darf nicht in einem Bibliotheksordner liegen oder einen enthalten.</value>
+  </data>
+  <data name="DataRootError.NotWritable" xml:space="preserve">
+    <value>Der Ordner konnte nicht erstellt werden, seine Berechtigungen konnten nicht gesetzt werden oder er ist nicht beschreibbar.</value>
+  </data>
+  <data name="DataRootError.ConfirmationRequired" xml:space="preserve">
+    <value>Bestätigen Sie, dass die Daten nicht verschoben werden.</value>
+  </data>
+  <data name="DataRootContent.Missing" xml:space="preserve">
+    <value>Neu</value>
+  </data>
+  <data name="DataRootContent.Empty" xml:space="preserve">
+    <value>Leer</value>
+  </data>
+  <data name="DataRootContent.MediaManagerData" xml:space="preserve">
+    <value>Installiert</value>
+  </data>
+  <data name="DataRootContent.Other" xml:space="preserve">
+    <value>Enthält andere Dateien</value>
+  </data>
+  <data name="DataRootSource.Default" xml:space="preserve">
+    <value>Standardordner</value>
+  </data>
+  <data name="DataRootSource.Selected" xml:space="preserve">
+    <value>Ausgewählter Ordner</value>
+  </data>
+  <data name="DataRootSource.Configuration" xml:space="preserve">
+    <value>In der Konfiguration festgelegter Ordner</value>
+  </data>
 </root>

@@ -36,7 +36,7 @@
 | Uygulama | `C:\Program Files\MediaManager` (`-InstallDirectory` ile değişir) |
 | Hizmet | `MediaManager`, sanal hesap `NT SERVICE\MediaManager`, gecikmeli otomatik başlatma. Bilgisayar açıldığında kendiliğinden başlar |
 | Kurtarma | Hizmet çökerse 5 sn, 10 sn, 60 sn sonra yeniden başlatılır. Geri yükleme sonrası yeniden başlatma da bu ayarla çalışır |
-| Veri dizini | `C:\ProgramData\MediaManager` (`-DataRoot` ile değişir). Yalnızca SYSTEM, Administrators ve hizmet hesabı erişir |
+| Veri dizini | `C:\ProgramData\MediaManager`. `-DataRoot` başka bir klasör verirse seçim `C:\ProgramData\MediaManager\location.json` dosyasına yazılır; sonradan **Yönetim → Depolama → Veri klasörü** ekranından değiştirilebilir (ADR-0037). Yalnızca SYSTEM, Administrators ve hizmet hesabı erişir |
 | Medya klasörleri | Hizmet hesabına yalnızca **okuma** izni. Uygulama medya klasörlerine hiçbir şey yazmaz |
 | Güvenlik duvarı | Uygulamaya gelen bağlantılar yalnızca **Özel** ağ profilinde ve **yerel alt ağdan** kabul edilir |
 | Giden bağlantı engeli | İsteğe bağlı: `-BlockOutbound` verilirse uygulama, `ffmpeg.exe` ve `ffprobe.exe` için internete giden bağlantılar engellenir. Uygulama zaten dışarıya bağlanmaz; bu ek bir güvencedir |
@@ -198,8 +198,9 @@ giriş yapabilen bir yönetici "Kullanıcılar" sayfasından sıfırlar.
 
 ### Veri dizini farklıysa
 
-Sunucu varsayılan veri dizini (`C:\ProgramData\MediaManager`) dışında bir dizin kullanıyorsa, komut aynı yapılandırmayı
-(`appsettings.json`) okur. Gerekirse dizini komutta belirtebilirsiniz:
+Sunucu varsayılan veri dizini (`C:\ProgramData\MediaManager`) dışında bir dizin kullanıyorsa komut onu kendisi bulur: uygulama gibi
+önce yapılandırmaya (`appsettings.json`, ortam değişkenleri), sonra arayüzde seçilen klasörün yazıldığı `location.json` dosyasına bakar.
+Gerekirse dizini komutta belirtebilirsiniz:
 
 ```
 MediaManager.Web.exe reset-admin --user <kullanıcı adı> --MediaManager:Storage:DataRoot=D:\MediaManagerVeri

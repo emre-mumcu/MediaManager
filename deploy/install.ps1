@@ -50,13 +50,18 @@ New-Service -Name $ServiceName -BinaryPathName "`"$exe`"" -DisplayName $ServiceN
 Invoke-Sc config $ServiceName "obj=" "NT SERVICE\$ServiceName" "start=" 'delayed-auto'
 Invoke-Sc description $ServiceName 'Yerel ağ medya sunucusu ve fotoğraf galerisi.'
 Set-RecoveryActions -ServiceName $ServiceName
-if ($DataRoot -ne (Join-Path $env:ProgramData 'MediaManager')) {
-    Set-ServiceEnvironment -ServiceName $ServiceName -Values @("MediaManager__Storage__DataRoot=$DataRoot")
+
+# Varsayılan kök her zaman hazırlanır: seçim dosyası (location.json) oradadır ve hizmet onu yazabilmelidir (ADR-0037).
+$defaultRoot = Get-DefaultDataRoot
+foreach ($root in @($defaultRoot, $DataRoot) | Select-Object -Unique) {
+    Write-Step "Veri dizini hazırlanıyor: $root"
+    New-Item -ItemType Directory -Force -Path $root | Out-Null
+    Protect-DataRoot -Path $root -ServiceName $ServiceName
 }
 
-Write-Step "Veri dizini hazırlanıyor: $DataRoot"
-New-Item -ItemType Directory -Force -Path $DataRoot | Out-Null
-Protect-DataRoot -Path $DataRoot -ServiceName $ServiceName
+if ($DataRoot -ne $defaultRoot) {
+    Set-DataRootSelection -DataRoot $DataRoot
+}
 
 foreach ($folder in $MediaFolder) {
     Grant-ReadAccess -Path $folder -ServiceName $ServiceName

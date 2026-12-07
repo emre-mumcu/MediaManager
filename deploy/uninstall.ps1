@@ -38,6 +38,8 @@ Remove-Item -Path "$installDirectory.previous" -Recurse -Force -ErrorAction Sile
 if ($RemoveData -and $PSCmdlet.ShouldProcess($dataRoot, 'Veri dizinini (veritabanı, ayarlar, yedekler, loglar) kalıcı olarak sil')) {
     Write-Step "Veri dizini siliniyor: $dataRoot"
     Remove-Item -Path $dataRoot -Recurse -Force
+    # Seçim dosyası kalırsa yeniden kurulum silinen köke yönelir. Daha önce kullanılan diğer kökler silinmez.
+    Remove-Item -Path (Get-LocationFile) -Force -ErrorAction SilentlyContinue
 }
 else {
     Write-Host "Veri dizini korundu: $dataRoot"

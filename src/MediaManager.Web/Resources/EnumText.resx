@@ -381,4 +381,55 @@
   <data name="SearchSort.DateAdded" xml:space="preserve">
     <value>Eklenme tarihine göre</value>
   </data>
+  <data name="DataRootError.Forbidden" xml:space="preserve">
+    <value>Veri klasörünü yalnızca SuperAdmin değiştirebilir.</value>
+  </data>
+  <data name="DataRootError.Locked" xml:space="preserve">
+    <value>Veri klasörü yapılandırmada belirlendiği için değiştirilemez.</value>
+  </data>
+  <data name="DataRootError.SetupCompleted" xml:space="preserve">
+    <value>Kurulum tamamlandı; veri klasörü artık yönetim panelinden değiştirilir.</value>
+  </data>
+  <data name="DataRootError.NotAbsolute" xml:space="preserve">
+    <value>Tam bir klasör yolu girin (ör. D:\MediaManagerVeri).</value>
+  </data>
+  <data name="DataRootError.NetworkPath" xml:space="preserve">
+    <value>Ağ klasörü kullanılamaz; bu bilgisayardaki bir sürücüyü seçin.</value>
+  </data>
+  <data name="DataRootError.SameAsCurrent" xml:space="preserve">
+    <value>Bu klasör zaten kullanılıyor.</value>
+  </data>
+  <data name="DataRootError.NotEmpty" xml:space="preserve">
+    <value>Klasörde başka dosyalar var. Boş bir klasör veya MediaManager verisi olan bir klasör seçin.</value>
+  </data>
+  <data name="DataRootError.OverlapsLibrary" xml:space="preserve">
+    <value>Veri klasörü bir kütüphane klasörünün içinde olamaz ve kütüphane klasörü içeremez.</value>
+  </data>
+  <data name="DataRootError.NotWritable" xml:space="preserve">
+    <value>Klasör oluşturulamadı, izinleri ayarlanamadı veya klasöre yazılamıyor.</value>
+  </data>
+  <data name="DataRootError.ConfirmationRequired" xml:space="preserve">
+    <value>Verilerin taşınmayacağını onaylayın.</value>
+  </data>
+  <data name="DataRootContent.Missing" xml:space="preserve">
+    <value>Yeni</value>
+  </data>
+  <data name="DataRootContent.Empty" xml:space="preserve">
+    <value>Boş</value>
+  </data>
+  <data name="DataRootContent.MediaManagerData" xml:space="preserve">
+    <value>Kurulu</value>
+  </data>
+  <data name="DataRootContent.Other" xml:space="preserve">
+    <value>Başka dosyalar var</value>
+  </data>
+  <data name="DataRootSource.Default" xml:space="preserve">
+    <value>Varsayılan klasör</value>
+  </data>
+  <data name="DataRootSource.Selected" xml:space="preserve">
+    <value>Seçilen klasör</value>
+  </data>
+  <data name="DataRootSource.Configuration" xml:space="preserve">
+    <value>Yapılandırmada belirlenen klasör</value>
+  </data>
 </root>

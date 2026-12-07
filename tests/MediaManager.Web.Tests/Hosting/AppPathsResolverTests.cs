@@ -1,3 +1,4 @@
+using MediaManager.Application.Storage;
 using MediaManager.Web.Hosting;
 
 namespace MediaManager.Web.Tests.Hosting;
@@ -80,5 +81,16 @@ public sealed class AppPathsResolverTests
         var paths = AppPathsResolver.Resolve(options, isDevelopment: false, ProgramData);
 
         Assert.Equal(@"C:\ProgramData\MediaManager\Cache", paths.Cache);
+    }
+
+    [Fact]
+    public void Root_comes_from_configuration_then_location_file_then_default()
+    {
+        Assert.Equal(
+            (@"D:\Yapilandirma", DataRootSource.Configuration),
+            AppPathsResolver.SelectRoot(@"D:\Yapilandirma", () => throw new InvalidOperationException("Seçim dosyası okunmamalı.")));
+        Assert.Equal((@"E:\Secilen", DataRootSource.Selected), AppPathsResolver.SelectRoot(" ", () => @"E:\Secilen"));
+        Assert.Equal(((string?)null, DataRootSource.Default), AppPathsResolver.SelectRoot(null, () => null));
+        Assert.Equal(@"C:\ProgramData\MediaManager-Dev", AppPathsResolver.DefaultRoot(isDevelopment: true, ProgramData));
     }
 }

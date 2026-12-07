@@ -46,7 +46,7 @@
     <value>Datenordner</value>
   </data>
   <data name="Setup.Directories.Help" xml:space="preserve">
-    <value>Datenbank, Cache, Sicherungen und Protokolle liegen in diesen Ordnern. Sie können während der Einrichtung nicht geändert werden; verwenden Sie dazu die Einstellung MediaManager:Storage:DataRoot (Installation.md).</value>
+    <value>Datenbank, Cache, Sicherungen und Protokolle liegen in diesen Ordnern. Wählen Sie diesen Ordner zuerst: Behalten Sie den Standardordner, wählen Sie einen anderen Ordner oder öffnen Sie einen früher verwendeten Ordner.</value>
   </data>
   <data name="Setup.DisplayName" xml:space="preserve">
     <value>Anzeigename</value>
@@ -98,5 +98,23 @@
   </data>
   <data name="Setup.UserName" xml:space="preserve">
     <value>Benutzername</value>
+  </data>
+  <data name="Setup.Directories.Locked" xml:space="preserve">
+    <value>Der Datenordner ist in der Konfiguration (MediaManager:Storage:DataRoot) festgelegt und kann während der Einrichtung nicht geändert werden.</value>
+  </data>
+  <data name="Setup.DataRoot.Path" xml:space="preserve">
+    <value>Datenordner</value>
+  </data>
+  <data name="Setup.DataRoot.Use" xml:space="preserve">
+    <value>Diesen Ordner verwenden</value>
+  </data>
+  <data name="Setup.DataRoot.Help" xml:space="preserve">
+    <value>Ein leerer oder noch nicht vorhandener Ordner startet als neue Installation; ein früher verwendeter MediaManager-Ordner wird mit seinen Daten geöffnet. Die Anwendung startet neu; setzen Sie die Einrichtung danach fort.</value>
+  </data>
+  <data name="Setup.DataRoot.Restarting" xml:space="preserve">
+    <value>Der Datenordner wurde auf {0} gesetzt. Die Anwendung wird neu gestartet.</value>
+  </data>
+  <data name="Setup.DataRoot.Continue" xml:space="preserve">
+    <value>Einrichtung in einigen Sekunden fortsetzen</value>
   </data>
 </root>

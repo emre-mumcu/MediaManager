@@ -19,6 +19,8 @@ public sealed class EnumDisplayTests
         typeof(LibraryKind), typeof(MediaItemKind), typeof(SourceStatus), typeof(JobKind), typeof(JobStatus),
         typeof(MediaStreamType), typeof(HdrFormat), typeof(LibraryError), typeof(JobMessageKind),
         typeof(MediaManager.Application.Setup.SetupError), typeof(MediaManager.Application.Abstractions.AccountError),
+        typeof(MediaManager.Application.Storage.DataRootError), typeof(MediaManager.Application.Storage.DataRootContent),
+        typeof(MediaManager.Application.Storage.DataRootSource),
     ];
 
     public static TheoryData<string> Cultures() => ["tr-TR", "en-US", "de-DE"];

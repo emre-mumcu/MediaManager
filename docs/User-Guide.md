@@ -80,7 +80,7 @@ Kütüphane erişimi, yaş sınırı, dönüştürme izni ve en yüksek yayın k
 - **Sunucu ayarları ve sunucu bilgisi:** İzleme eşikleri, eşzamanlı dönüştürme sayısı, kodlayıcı, FFmpeg yolu, sertifika parmak izi ([Configuration.md](Configuration.md)).
 - **Denetim kaydı:** Girişler, rol değişiklikleri, silmeler, yedekleme ve geri yükleme; log dosyalarını indirme.
 - **Yedekleme ve geri yükleme:** [Backup-Restore.md](Backup-Restore.md).
-- **Depolama:** Önbellek boyutu, artık önbellek temizliği ve veritabanı bakımı.
+- **Depolama:** Önbellek boyutu, artık önbellek temizliği ve veritabanı bakımı. SuperAdmin burada veri klasörünü değiştirebilir: veriler taşınmaz, uygulama yeniden başlar; boş klasör yeni kurulum, daha önce kullanılan klasör o veriyle açılır.
 
 Yönetici parolası unutulursa sunucu bilgisayarında `MediaManager.Web.exe reset-admin` komutu kullanılır ([Installation.md](Installation.md)).
 

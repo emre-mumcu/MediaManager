@@ -180,17 +180,9 @@ public sealed class BackupService(
 
     private async Task<bool> IsInsideLibraryFolderAsync(string directory, CancellationToken cancellationToken)
     {
-        var target = WithSeparator(Path.GetFullPath(directory));
         var folders = await db.LibraryFolders.AsNoTracking().Select(f => f.Path).ToListAsync(cancellationToken);
-        return folders.Any(folder =>
-        {
-            var root = WithSeparator(folder);
-            return target.StartsWith(root, StringComparison.OrdinalIgnoreCase) || root.StartsWith(target, StringComparison.OrdinalIgnoreCase);
-        });
+        return folders.Any(folder => Storage.FolderPaths.Overlap(folder, directory));
     }
-
-    private static string WithSeparator(string path) =>
-        Path.EndsInDirectorySeparator(path) ? path : path + Path.DirectorySeparatorChar;
 
     private void Audit(string action, Guid? userId, DateTime now, Guid? recordId, object details) =>
         db.AuditLog.Add(AuditEntry.Create(

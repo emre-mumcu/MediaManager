@@ -774,4 +774,52 @@
   <data name="Storage.Queued" xml:space="preserve">
     <value>Die Wartung wurde eingereiht.</value>
   </data>
+  <data name="DataRoot.Title" xml:space="preserve">
+    <value>Datenordner</value>
+  </data>
+  <data name="DataRoot.Help" xml:space="preserve">
+    <value>Datenbank, Einstellungen, Cache, Sicherungen und Protokolle liegen in diesem Ordner. Sie können zu einem anderen Ordner wechseln: Ein leerer Ordner startet als neue Installation, ein Ordner mit MediaManager-Daten wird mit diesen Daten geöffnet. Vorhandene Daten werden nicht verschoben und bleiben in diesem Ordner.</value>
+  </data>
+  <data name="DataRoot.Locked" xml:space="preserve">
+    <value>Der Datenordner ist in der Konfiguration (MediaManager:Storage:DataRoot) festgelegt und kann hier nicht geändert werden.</value>
+  </data>
+  <data name="DataRoot.SuperAdminOnly" xml:space="preserve">
+    <value>Nur ein SuperAdmin kann den Datenordner ändern.</value>
+  </data>
+  <data name="DataRoot.Path" xml:space="preserve">
+    <value>Neuer Datenordner</value>
+  </data>
+  <data name="DataRoot.Confirm" xml:space="preserve">
+    <value>Mir ist bewusst, dass die Daten nicht verschoben werden und die Anwendung neu startet.</value>
+  </data>
+  <data name="DataRoot.Change" xml:space="preserve">
+    <value>Ordner ändern und neu starten</value>
+  </data>
+  <data name="DataRoot.Restarting" xml:space="preserve">
+    <value>Der Datenordner wurde auf {0} gesetzt. Die Anwendung wird neu gestartet; laden Sie die Seite in einigen Sekunden neu.</value>
+  </data>
+  <data name="DataRoot.Known" xml:space="preserve">
+    <value>Bekannte Datenordner</value>
+  </data>
+  <data name="DataRoot.InUse" xml:space="preserve">
+    <value>In Verwendung</value>
+  </data>
+  <data name="DataRoot.Browser" xml:space="preserve">
+    <value>Ordner auf dem Server</value>
+  </data>
+  <data name="DataRoot.Location" xml:space="preserve">
+    <value>Speicherort</value>
+  </data>
+  <data name="DataRoot.Drives" xml:space="preserve">
+    <value>Laufwerke</value>
+  </data>
+  <data name="DataRoot.Up" xml:space="preserve">
+    <value>Übergeordneter Ordner</value>
+  </data>
+  <data name="DataRoot.Unavailable" xml:space="preserve">
+    <value>Dieser Ordner kann nicht gelesen werden (nicht vorhanden, kein Zugriff oder Netzwerkpfad).</value>
+  </data>
+  <data name="DataRoot.NoFolders" xml:space="preserve">
+    <value>Keine Unterordner.</value>
+  </data>
 </root>

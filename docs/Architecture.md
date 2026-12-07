@@ -84,6 +84,7 @@ Tur 2'de kabul edilenler (her biri `docs/adr/` altında ayrı dosya):
 | 0034 | Sunucu ayarları `ServerSetting` satırlarından yapılandırmaya eklenir (en son kaynak); tüketiciler `IOptionsMonitor` ile canlı okur | Yeniden başlatmadan geçerli olur; ayarlar yedekte; audit kaydı |
 | 0035 | Yedek tek zip: `VACUUM INTO` anlık görüntüsü, ayarlar, anahtarlar, yüklemeler; yedek parolasıyla (PBKDF2 + AES-GCM) taşınabilir anahtar | Başka makinede restore (S8, T1); zamanlanmış yedek de taşınabilir anahtar üretir |
 | 0036 | Geri yükleme arka planda hazırlanır (bakım modu, öncesinde yedek), dosyalar yeniden başlarken veritabanı açılmadan uygulanır; anahtarlar birleştirilir | Canlı dosya değiştirme riski yok; başka makinede taşınabilir anahtar veya onaylı 2FA sıfırlama |
+| 0037 | Veri kökü sihirbazda ve yönetim panelinde (SuperAdmin) seçilir; seçim varsayılan kökteki `location.json` dosyasında durur; öncelik: yapılandırma → `location.json` → varsayılan; veriler taşınmaz, uygulama yeniden başlar | Kök arayüzden değişir ve açılışta veritabanından önce bilinir; yeni kök kısıtlı izinlerle hazırlanır |
 
 ---
 
@@ -306,7 +307,7 @@ Uygulama (İB 6.5b): "Metadata düzenleme" satırı `UserAccessContext.CanEditMe
   - SuperAdmin hesabı.
   - Sunucunun varsayılan dili (`Localization.DefaultCulture`); dil seçmemiş kullanıcılar için kültür sağlayıcısı olarak kullanılır.
   - FFmpeg klasörü: denetlenir, `appsettings.Local.json` dosyasına yazılır ve `FfmpegEnvironment.Reconfigure` ile yeniden başlatmadan uygulanır.
-  - Veri dizinleri yalnızca gösterilir (kullanıcı kararı). Parola alanları hata sonrası sayfaya geri yazılmaz.
+  - Veri kökü ilk adımda, ayrı bir formla seçilir (ADR-0037): varsayılan, sunucu klasör gezginiyle seçilen veya daha önce kullanılan klasör. Seçim `location.json` dosyasına yazılır ve uygulama yeniden başlar. Yapılandırmada verilen kök yalnızca gösterilir. Parola alanları hata sonrası sayfaya geri yazılmaz.
 - **Davet kodu:** 12 karakterlik base32 rastgele değer; veritabanında SHA-256 hash olarak saklanır. Varsayılan süre 7 gün, tek kullanımlık. Rol, kütüphane erişimleri ve (FamilyAdmin oluşturduysa) `ManagedByUserId` önceden atanır.
 - **Uygulama (İB 5.5):**
   - `Users/UserManagementPolicy` yetki tablosunu (K2) saf kurallar olarak tutar. `UserManagementService` ve `InvitationService` buna göre çalışır. Sayfalar `ManageUsers` policy'si (SuperAdmin, Admin, FamilyAdmin) ile korunur; kapsam servis katmanında daraltılır ve yönetilemeyen hesap 404 döner.
@@ -595,7 +596,7 @@ Ayrıca:
 ## 7. Başlatma, port ve ağ
 
 1. Komut satırı argümanları ayrıştırılır (`reset-admin` → CLI yolu).
-2. Veri dizinleri hazırlanır (`AppPathsResolver` → `AppPaths`). Varsayılan yol üretimde `C:\ProgramData\MediaManager`, `Development` ortamında `C:\ProgramData\MediaManager-Dev`. Yapılandırma sırası: `appsettings.json` → `appsettings.{Env}.json` → `Data\appsettings.Local.json` → ortam değişkenleri → komut satırı. Veri kökü (`MediaManager:Storage:DataRoot`) Local dosyasından okunmaz, çünkü Local dosyası bu kökün içindedir.
+2. Veri dizinleri hazırlanır (`AppPathsResolver` → `AppPaths`). Varsayılan yol üretimde `C:\ProgramData\MediaManager`, `Development` ortamında `C:\ProgramData\MediaManager-Dev`. Yapılandırma sırası: `appsettings.json` → `appsettings.{Env}.json` → `Data\appsettings.Local.json` → ortam değişkenleri → komut satırı. Veri kökü (`MediaManager:Storage:DataRoot`) Local dosyasından okunmaz, çünkü Local dosyası bu kökün içindedir. Kökün sırası (ADR-0037): yapılandırmada açıkça verilen kök → varsayılan kökteki `location.json` dosyasında seçilen kök → varsayılan kök.
 3. Serilog başlatılır (`Logs\mm-.log`, günlük rotasyon, 30 gün saklama).
 4. Migration öncesi otomatik backup alınır (bekleyen migration varsa), ardından migration uygulanır.
 5. **PortSelector:** Port yapılandırmada sabitlenmişse yalnızca o port denenir. Sabitlenmemişse 11977, 12977, … 19977 sırasıyla `TcpListener` ile denenir ve ilk boş port seçilir. Kestrel o porta bağlanır. Seçilen port log, konsol ve Server Information sayfasında gösterilir.

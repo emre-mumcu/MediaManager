@@ -35,4 +35,5 @@ public static class AuditActions
     public const string BackupPasswordCleared = "backup.password.cleared";
     public const string BackupRestored = "backup.restored";
     public const string AdminRecovered = "cli.reset_admin";
+    public const string DataRootChanged = "settings.data_root.changed";
 }

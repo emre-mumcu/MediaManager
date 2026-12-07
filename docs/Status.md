@@ -1638,3 +1638,24 @@ Phase 5 için kullanıcı testleri:
 - Eklenen: Kestrel başladıktan sonra `Adres: https://localhost:<port>` satırı (yerel ağa açıkken LAN IPv4 adresleri de). Kurulum yapılmadıysa `/setup` adresi uyarı olarak yazılır (`Hosting/AccessUrls.cs`).
 - Karar: kullanıcı adı ve parola loglanmaz (CLAUDE.md §5). Varsayılan hesap yoktur; SuperAdmin `/setup` sihirbazında oluşturulur.
 - Test: `AccessUrlsTests` (3 test); Web.Tests Hosting testleri geçti; 0 uyarı.
+
+### Veri kökü seçimi (ADR-0037, 2026-12-07)
+
+- **Karar (kullanıcı, 2026-12-07):** Veri kökü sihirbazda ve yönetim panelinde seçilir. Bu karar P0 §5'teki 2026-11-29 kararının yerine geçer.
+  - Panelde veriler taşınmaz; yalnızca klasör değişir ve uygulama yeniden başlar.
+  - Seçim sunucu klasör gezginiyle yapılır.
+- Seçim, varsayılan kökteki `location.json` dosyasında durur. Öncelik: yapılandırma → `location.json` → varsayılan. Yapılandırmada kök verildiyse arayüzde kilitli görünür.
+- Sihirbaz: ilk adım "Veri klasörleri" (ayrı form, yalnızca loopback, kurulum tamamlanmamışken).
+- `/admin/storage` → "Veri klasörü": yalnızca SuperAdmin, onay kutusu zorunlu, audit `settings.data_root.changed`.
+- Kurallar:
+  - mutlak yol, ağ yolu değil, kütüphane klasörüyle iç içe değil;
+  - klasör boş/yok ya da MediaManager verisi içeriyor (başka dosyalar varsa reddedilir);
+  - yeni/boş klasör SYSTEM + Administrators + uygulama hesabıyla sınırlanır.
+- Betikler: `install.ps1 -DataRoot` artık `location.json` yazar; `update.ps1` ve `uninstall.ps1` `location.json`'ı okur; `-RemoveData` dosyayı da siler.
+- Kod:
+  - Application: `Storage/DataRoot.cs`, `Storage/DataRootService.cs`.
+  - Infrastructure: `Storage/DataRootLocationFile.cs`, `Storage/DataRootStore.cs`.
+  - Web: `Components/Shared/FolderBrowser.razor`, sihirbaz ve depolama sayfası, `AppPathsResolver.SelectRoot`.
+  - `BackupService` kütüphane çakışma denetimi ortak `FolderPaths.Overlap` yardımcısına taşındı.
+- Testler: `DataRootServiceTests`, `DataRootStoreTests`, `DataRootPageTests`, `AppPathsResolverTests`.
+- Açık (kullanıcı kontrolü): gerçek süreçte yeniden başlama (konsolda yeni pencere) ve hizmet modunda panelden kök değiştirme elle denenmedi.

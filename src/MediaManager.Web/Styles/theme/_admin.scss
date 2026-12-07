@@ -65,3 +65,9 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: .25rem 1.5rem;
 }
+
+// Veri klasörü seçimi (ADR-0037): sunucu klasör gezgini; uzun klasör listesi kendi içinde kayar.
+.mm-folder-list {
+  max-height: 20rem;
+  overflow-y: auto;
+}

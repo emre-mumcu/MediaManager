@@ -15,6 +15,21 @@ Ayarlar aşağıdaki sırayla okunur. Sonraki kaynak öncekini ezer (Architectur
 
 Veri kökü (`MediaManager:Storage:DataRoot`) `appsettings.Local.json` dosyasından okunmaz, çünkü o dosya bu kökün içindedir.
 
+### Veri kökünü seçmek
+
+Veri kökü genellikle arayüzden seçilir (ADR-0037):
+- **Kurulum sihirbazının ilk adımında:** varsayılan klasör, sunucu klasör gezginiyle seçilen başka bir klasör ya da daha önce kullanılan bir klasör.
+- **Kurulumdan sonra:** **Yönetim → Depolama → Veri klasörü** (yalnızca SuperAdmin).
+
+Seçim `C:\ProgramData\MediaManager\location.json` dosyasına yazılır (geliştirmede `…\MediaManager-Dev\location.json`) ve uygulama yeniden başlar. Veriler taşınmaz:
+- boş bir klasör yeni kurulum olarak açılır,
+- içinde `Data\mediamanager.db` bulunan bir klasör o veriyle açılır,
+- eski klasör diskte olduğu gibi kalır.
+
+İçinde başka dosyalar bulunan klasör, ağ klasörü ve kütüphane klasörüyle iç içe olan klasör kabul edilmez. Yeni ya da boş bir klasörün erişimi SYSTEM, Administrators ve uygulamanın hesabıyla sınırlanır.
+
+Kökün belirlenme sırası: yapılandırmada açıkça verilen `MediaManager:Storage:DataRoot` → `location.json` → varsayılan klasör. Yapılandırmada kök verildiyse arayüz onu yalnızca gösterir.
+
 ## Başlangıç ayarları
 
 Bu ayarlar yalnızca açılışta okunur. Değiştirdikten sonra uygulamayı yeniden başlatın.
