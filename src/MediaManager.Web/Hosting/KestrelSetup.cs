@@ -24,10 +24,11 @@ internal static class KestrelSetup
     /// yenilenir (<see cref="ServerCertificates"/>). Sertifika Kestrel gerçekten başlarken yüklenir; bellekte çalışan test
     /// sunucusu sertifika üretmez.
     /// </summary>
-    public static PortSelection ConfigureMediaManagerKestrel(this WebApplicationBuilder builder)
+    public static ListenSettings ConfigureMediaManagerKestrel(this WebApplicationBuilder builder)
     {
         var options = builder.Configuration.GetSection(NetworkOptions.SectionName).Get<NetworkOptions>() ?? new NetworkOptions();
-        var addresses = ListenAddresses(options.ListenOnLocalNetwork ?? !builder.Environment.IsDevelopment());
+        var localNetwork = options.ListenOnLocalNetwork ?? !builder.Environment.IsDevelopment();
+        var addresses = ListenAddresses(localNetwork);
         var productName = builder.Configuration["MediaManager:ProductName"] ?? string.Empty;
 
         var selection = PortSelector.Select(options.Port, port => TcpPortProbe.IsFree(addresses, port));
@@ -41,6 +42,6 @@ internal static class KestrelSetup
             }
         });
 
-        return selection;
+        return new ListenSettings(selection, localNetwork);
     }
 }

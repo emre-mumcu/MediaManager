@@ -1631,3 +1631,10 @@ Phase 5 için kullanıcı testleri:
 | Tarama/oynatma/dönüştürme sırasında dış bağlantı izleme | Security-Audit.md |
 | Erişilebilirlik elle kontrolleri ve Lighthouse | Accessibility.md |
 | Tarayıcı kontrolleri: galeri görüntüleyici, bildirim zili, işler ekranı, yönetim ekranları; telefonla 2FA (Phase 5 kriter 3, 9) | — |
+
+### Açılış logu: bağlanma adresleri (2026-12-07)
+
+- Sorun: `dotnet run` NVENC satırında takılıyor gibi görünüyordu. Aslında sunucu çalışıyordu; FFmpeg algılaması açılıştan sonra arka planda bittiği için son satır o oluyordu.
+- Eklenen: Kestrel başladıktan sonra `Adres: https://localhost:<port>` satırı (yerel ağa açıkken LAN IPv4 adresleri de). Kurulum yapılmadıysa `/setup` adresi uyarı olarak yazılır (`Hosting/AccessUrls.cs`).
+- Karar: kullanıcı adı ve parola loglanmaz (CLAUDE.md §5). Varsayılan hesap yoktur; SuperAdmin `/setup` sihirbazında oluşturulur.
+- Test: `AccessUrlsTests` (3 test); Web.Tests Hosting testleri geçti; 0 uyarı.

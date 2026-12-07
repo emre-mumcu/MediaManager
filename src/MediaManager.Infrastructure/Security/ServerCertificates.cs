@@ -64,7 +64,7 @@ public sealed class ServerCertificates(AppPaths paths, IDataProtectionProvider d
     /// Sunucunun adresleri: loopback ve etkin arayüzlerin IPv4 adresleri. IPv6 gizlilik adresleri sık değiştiği için eklenmez;
     /// yerel ağdaki cihazlar IPv4 adresiyle veya makine adıyla bağlanır.
     /// </summary>
-    internal static IReadOnlyList<IPAddress> LocalAddresses()
+    public static IReadOnlyList<IPAddress> LocalAddresses()
     {
         var addresses = new List<IPAddress> { IPAddress.Loopback, IPAddress.IPv6Loopback };
         foreach (var networkInterface in NetworkInterface.GetAllNetworkInterfaces())

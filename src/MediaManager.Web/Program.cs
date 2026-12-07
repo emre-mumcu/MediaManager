@@ -43,7 +43,8 @@ try
     // Yönetim ekranında kaydedilen sunucu ayarları (İB 10.2) appsettings değerlerinin üstüne biner.
     builder.Configuration.AddMediaManagerDatabaseSettings(builder.Services, paths);
     builder.AddMediaManagerLogging(paths);
-    var portSelection = builder.ConfigureMediaManagerKestrel();
+    var listen = builder.ConfigureMediaManagerKestrel();
+    var portSelection = listen.Port;
 
     builder.Services.AddLocalNetworkRestriction();
     builder.Services.AddMediaManagerAuthentication();
@@ -61,12 +62,14 @@ try
 
     var app = builder.Build();
 
+    bool setupCompleted;
     await using (var scope = app.Services.CreateAsyncScope())
     {
         await scope.ServiceProvider.GetRequiredService<DatabaseMigrator>().MigrateAsync(app.Lifetime.ApplicationStopping);
         await scope.ServiceProvider.GetRequiredService<MediaManager.Infrastructure.Backup.RestoreFinalizer>().FinalizeAsync(app.Lifetime.ApplicationStopping);
         await scope.ServiceProvider.GetRequiredService<SetupService>().AdoptLegacyDevelopmentDataAsync(app.Lifetime.ApplicationStopping);
         await scope.ServiceProvider.GetRequiredService<MediaManager.Application.Search.ISearchIndex>().RebuildIfEmptyAsync(app.Lifetime.ApplicationStopping);
+        setupCompleted = await scope.ServiceProvider.GetRequiredService<SetupService>().IsCompletedAsync(app.Lifetime.ApplicationStopping);
     }
 
     // Sıra: korelasyon kimliği → güvenlik başlıkları (her yanıta) → istek logu → hata sayfası → yerel ağ kısıtı (reddedilen istekler de loglanır;
@@ -117,6 +120,23 @@ try
             PortSelector.DefaultPort,
             portSelection.Port);
     }
+
+    // Kestrel dinlemeye başladıktan sonra: bağlanma adresleri ve (kurulum yapılmadıysa) kurulum sihirbazı adresi.
+    // Varsayılan hesap yoktur; SuperAdmin kurulum sihirbazında oluşturulur. Kimlik bilgileri loglanmaz (CLAUDE.md §5).
+    app.Lifetime.ApplicationStarted.Register(() =>
+    {
+        foreach (var url in AccessUrls.Build(portSelection.Port, listen.LocalNetwork, MediaManager.Infrastructure.Security.ServerCertificates.LocalAddresses()))
+        {
+            app.Logger.LogInformation("Adres: {Url}", url);
+        }
+
+        if (!setupCompleted)
+        {
+            app.Logger.LogWarning(
+                "İlk kurulum yapılmadı. Yönetici hesabını oluşturmak için bu bilgisayarda açın: {SetupUrl}",
+                AccessUrls.Setup(portSelection.Port));
+        }
+    });
 
     await app.RunAsync();
 }
